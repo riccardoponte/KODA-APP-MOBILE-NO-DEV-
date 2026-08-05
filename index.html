@@ -3454,62 +3454,6 @@
         .util-sign-preview { margin-top: 10px; width: 100%; }
         .util-sign-canvas-holder canvas { width: 100%; display: block; border-radius: 8px; cursor: crosshair; }
 
-        /* MarkItDown — conversione documenti in Markdown */
-        .util-dropzone.util-dropzone-active {
-            background: color-mix(in srgb, var(--Koda-accent) 14%, transparent);
-            border-color: var(--Koda-accent);
-        }
-        .util-md-loader { margin-top: 16px; width: 100%; }
-        .util-md-loader-bar {
-            width: 100%; height: 6px; border-radius: 999px;
-            background: rgba(128,128,128,.18); overflow: hidden; margin-top: 10px;
-        }
-        .util-md-loader-fill {
-            height: 100%; border-radius: 999px;
-            background: linear-gradient(90deg, var(--Koda-accent), color-mix(in srgb, var(--Koda-accent) 65%, #fff));
-            transition: width .35s ease;
-        }
-        .util-md-panels { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; width: 100%; }
-        .util-md-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-        .util-md-panel-head {
-            display: flex; align-items: center; justify-content: space-between; gap: 8px;
-            font-size: 11px; font-weight: 800; letter-spacing: .08em;
-            text-transform: uppercase; color: var(--Koda-text-secondary);
-        }
-        .util-md-source {
-            background: var(--Koda-bg); border: 1px solid rgba(128,128,128,.14);
-            border-radius: 12px; padding: 14px; max-height: 320px; overflow: auto;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 12px; line-height: 1.55; color: var(--Koda-text-secondary);
-            white-space: pre-wrap; word-break: break-word; margin: 0;
-        }
-        .util-md-preview {
-            background: var(--Koda-bg); border: 1px solid rgba(128,128,128,.14);
-            border-radius: 12px; padding: 16px; max-height: 320px; overflow: auto;
-            font-size: 14px; line-height: 1.65; color: var(--Koda-text);
-        }
-        .util-md-preview h1, .util-md-preview h2, .util-md-preview h3 {
-            color: var(--Koda-text); font-weight: 800; margin: 1em 0 .45em;
-        }
-        .util-md-preview h1 { font-size: 1.35rem; border-bottom: 1px solid rgba(128,128,128,.2); padding-bottom: .35em; }
-        .util-md-preview h2 { font-size: 1.15rem; }
-        .util-md-preview p { margin: .55em 0; }
-        .util-md-preview table { width: 100%; border-collapse: collapse; font-size: 13px; margin: .75em 0; }
-        .util-md-preview th, .util-md-preview td {
-            border: 1px solid rgba(128,128,128,.22); padding: 6px 8px; text-align: left;
-        }
-        .util-md-preview pre {
-            background: color-mix(in srgb, var(--Koda-card) 88%, #000);
-            border-radius: 8px; padding: 10px; overflow: auto; font-size: 12px;
-        }
-        .util-md-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-        .util-md-actions .util-btn-secondary { flex: 1; min-width: 120px; text-align: center; }
-        @media (min-width: 768px) {
-            .util-md-panels { flex-direction: row; align-items: stretch; }
-            .util-md-panel { flex: 1; }
-            .util-md-source, .util-md-preview { max-height: 420px; }
-        }
-
         .menu-footer {
             margin-top: auto;
             padding-top: 16px;
@@ -13294,17 +13238,8 @@ window.mountChatbotApp = (container, props) => {
                 pdflib: 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',
                 pdfjs: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
                 pdfjsWorker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
-                qrcode: 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
-                jszip: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
-                xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
-                mammoth: 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js',
-                turndown: 'https://unpkg.com/turndown/dist/turndown.js',
-                papaparse: 'https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js',
-                marked: 'https://cdn.jsdelivr.net/npm/marked/marked.min.js',
-                tesseract: 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'
+                qrcode: 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'
             };
-            const MAX_MARKITDOWN_FILES = 8;
-            const MAX_MARKITDOWN_BYTES = 50 * 1024 * 1024;
             const UTIL_LOAD_TIMEOUT_MS = 15000;
             const MAX_IMAGE_FILES = 20;
             const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
@@ -13346,22 +13281,6 @@ window.mountChatbotApp = (container, props) => {
                 return window.pdfjsLib;
             };
             const ensureQRCode = async () => { await utilLoadScript(UTIL_CDN.qrcode); return window.QRCode; };
-            const ensureJSZip = async () => { await utilLoadScript(UTIL_CDN.jszip); return window.JSZip; };
-            const ensureXLSX = async () => { await utilLoadScript(UTIL_CDN.xlsx); return window.XLSX; };
-            const ensureMammoth = async () => { await utilLoadScript(UTIL_CDN.mammoth); return window.mammoth; };
-            const ensureTurndown = async () => {
-                await utilLoadScript(UTIL_CDN.turndown);
-                return new window.TurndownService({ headingStyle: 'atx', hr: '---', bulletListMarker: '-' });
-            };
-            const ensurePapaParse = async () => { await utilLoadScript(UTIL_CDN.papaparse); return window.Papa; };
-            const ensureMarked = async () => { await utilLoadScript(UTIL_CDN.marked); return window.marked; };
-            const ensureTesseract = async () => { await utilLoadScript(UTIL_CDN.tesseract); return window.Tesseract; };
-
-            const MARKITDOWN_EXTENSIONS = ['pdf', 'pptx', 'docx', 'png', 'jpg', 'jpeg', 'webp', 'xlsx', 'xls', 'csv', 'json', 'txt', 'md'];
-            const isMarkItDownFile = (file) => {
-                const ext = file.name.split('.').pop().toLowerCase();
-                return MARKITDOWN_EXTENSIONS.includes(ext);
-            };
 
             // Helper file/download
             const readFileAsDataURL = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
@@ -13428,8 +13347,7 @@ window.mountChatbotApp = (container, props) => {
                     { id: 'img2pdf', label: it ? 'Immagini → PDF' : 'Images → PDF', desc: it ? 'Crea un PDF dalle foto' : 'Build a PDF from photos', icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>' },
                     { id: 'signpdf', label: it ? 'Firma PDF' : 'Sign PDF', desc: it ? 'Aggiungi la tua firma' : 'Add your signature', icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>' },
                     { id: 'mergepdf', label: it ? 'Unisci PDF' : 'Merge PDF', desc: it ? 'Combina più PDF' : 'Combine multiple PDFs', icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4v-2H5V6h4V4zm10 0h-4v2h4v12h-4v2h4a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm-7 3h2v4h4v2h-4v4h-2v-4H8v-2h4V7z"/></svg>' },
-                    { id: 'pdf2img', label: it ? 'PDF → Immagini' : 'PDF → Images', desc: it ? 'Estrai le pagine come PNG' : 'Export pages as PNG', icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-2 14l1.79 2.15L16 14l3 4H7l3-4 2 2zM13 9V3.5L18.5 9H13z"/></svg>' },
-                    { id: 'markitdown', label: 'MarkItDown', desc: it ? 'Converti documenti in Markdown' : 'Convert documents to Markdown', icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm4 18H6V4h7v5h5v11zM8 13h8v2H8v-2zm0-4h5v2H8V9z"/></svg>' }
+                    { id: 'pdf2img', label: it ? 'PDF → Immagini' : 'PDF → Images', desc: it ? 'Estrai le pagine come PNG' : 'Export pages as PNG', icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-2 14l1.79 2.15L16 14l3 4H7l3-4 2 2zM13 9V3.5L18.5 9H13z"/></svg>' }
                 ];
             };
 
@@ -13494,7 +13412,6 @@ window.mountChatbotApp = (container, props) => {
                     case 'mergepdf': return openMergePdfTool();
                     case 'pdf2img': return openPdfToImagesTool();
                     case 'signpdf': return openSignPdfTool();
-                    case 'markitdown': return openMarkItDownTool();
                 }
             };
 
@@ -13918,239 +13835,6 @@ window.mountChatbotApp = (container, props) => {
                         showToast(it ? 'Errore durante la firma.' : 'Signing error.');
                     }
                     applyBtn.disabled = false; applyBtn.textContent = it ? 'Applica e scarica' : 'Apply & download';
-                });
-            };
-
-            // --- Strumento: MarkItDown (documenti → Markdown) ---
-            const openMarkItDownTool = () => {
-                const it = currentLanguage === 'it';
-                const body = openUtilityShell(`📝 MarkItDown`, 'markitdown');
-                body.innerHTML = `
-                    <label class="util-dropzone" id="markitdown-dropzone" for="markitdown-input">
-                        <span>📂 ${it ? 'Trascina o seleziona file' : 'Drag or select files'}</span>
-                        <small>${it ? 'PDF, Word, Excel, PPTX, immagini (OCR), CSV, JSON' : 'PDF, Word, Excel, PPTX, images (OCR), CSV, JSON'}</small>
-                    </label>
-                    <input type="file" id="markitdown-input" accept=".pdf,.docx,.pptx,.xlsx,.xls,.csv,.json,.txt,.md,.png,.jpg,.jpeg,.webp" multiple hidden>
-                    <div id="markitdown-loader" class="util-md-loader" hidden>
-                        <p class="util-hint" id="markitdown-status">${it ? 'Analisi in corso...' : 'Processing...'}</p>
-                        <div class="util-md-loader-bar"><div id="markitdown-progress" class="util-md-loader-fill" style="width:0%"></div></div>
-                    </div>
-                    <div id="markitdown-result" class="util-md-panels" hidden>
-                        <div class="util-md-panel">
-                            <div class="util-md-panel-head">
-                                <span>${it ? 'Markdown' : 'Markdown'}</span>
-                                <button type="button" id="markitdown-copy" class="util-btn-secondary">${it ? 'Copia' : 'Copy'}</button>
-                            </div>
-                            <pre class="util-md-source" id="markitdown-source"></pre>
-                        </div>
-                        <div class="util-md-panel">
-                            <div class="util-md-panel-head">
-                                <span>${it ? 'Anteprima' : 'Preview'}</span>
-                                <button type="button" id="markitdown-download" class="util-btn-secondary">${it ? 'Scarica .md' : 'Download .md'}</button>
-                            </div>
-                            <div class="util-md-preview" id="markitdown-preview"></div>
-                        </div>
-                    </div>`;
-
-                const dropzone = body.querySelector('#markitdown-dropzone');
-                const input = body.querySelector('#markitdown-input');
-                const loader = body.querySelector('#markitdown-loader');
-                const statusEl = body.querySelector('#markitdown-status');
-                const progressEl = body.querySelector('#markitdown-progress');
-                const resultEl = body.querySelector('#markitdown-result');
-                const sourceEl = body.querySelector('#markitdown-source');
-                const previewEl = body.querySelector('#markitdown-preview');
-                let lastMarkdown = '';
-
-                const updateStatus = (text, progress) => {
-                    statusEl.textContent = text;
-                    if (progress !== undefined) progressEl.style.width = `${Math.min(100, Math.max(0, progress))}%`;
-                };
-                const showLoader = (show) => {
-                    loader.hidden = !show;
-                    if (show) resultEl.hidden = true;
-                };
-                const csvToMd = (csv, Papa) => {
-                    const data = Papa.parse(csv, { header: false }).data;
-                    if (!data || !data.length) return '';
-                    let md = '| ' + data[0].join(' | ') + ' |\n| ' + data[0].map(() => '---').join(' | ') + ' |\n';
-                    for (let i = 1; i < data.length; i++) {
-                        if (data[i].some(c => String(c).trim() !== '')) md += '| ' + data[i].join(' | ') + ' |\n';
-                    }
-                    return md;
-                };
-                const processMarkItDownFile = async (file, onStatus) => {
-                    const ext = file.name.split('.').pop().toLowerCase();
-                    if (ext === 'pdf') {
-                        onStatus(it ? `Analisi PDF: ${file.name}` : `Analyzing PDF: ${file.name}`);
-                        const pdfjsLib = await ensurePdfJs();
-                        const pdf = await pdfjsLib.getDocument({ data: await readFileAsArrayBuffer(file) }).promise;
-                        let allItems = [];
-                        for (let i = 1; i <= pdf.numPages; i++) {
-                            const page = await pdf.getPage(i);
-                            allItems.push(...(await page.getTextContent()).items);
-                        }
-                        const avgFontSize = allItems.reduce((acc, item) => acc + (item.transform[0] || 12), 0) / (allItems.length || 1);
-                        let fullText = '';
-                        for (let i = 1; i <= pdf.numPages; i++) {
-                            const page = await pdf.getPage(i);
-                            const content = await page.getTextContent();
-                            let lastY = -1;
-                            let pageText = '';
-                            const sortedItems = content.items.sort((a, b) => {
-                                if (Math.abs(a.transform[5] - b.transform[5]) < 5) return a.transform[4] - b.transform[4];
-                                return b.transform[5] - a.transform[5];
-                            });
-                            sortedItems.forEach(item => {
-                                const fontSize = item.transform[0];
-                                const currentY = item.transform[5];
-                                let prefix = '';
-                                let suffix = '';
-                                if (lastY !== -1 && Math.abs(lastY - currentY) > fontSize * 1.2) pageText += '\n\n';
-                                else if (lastY !== -1 && Math.abs(lastY - currentY) > 5) pageText += '\n';
-                                else if (lastY !== -1) pageText += ' ';
-                                if (fontSize > avgFontSize * 1.5) { prefix = '## '; suffix = '\n'; }
-                                else if (fontSize > avgFontSize * 1.2) { prefix = '### '; suffix = '\n'; }
-                                pageText += prefix + item.str + suffix;
-                                lastY = currentY;
-                            });
-                            fullText += pageText + '\n\n---\n\n';
-                        }
-                        await pdf.destroy();
-                        return fullText.trim() || (it ? 'Nessun testo rilevato.' : 'No text detected.');
-                    }
-                    if (ext === 'pptx') {
-                        onStatus(it ? `Analisi PPTX: ${file.name}` : `Analyzing PPTX: ${file.name}`);
-                        const JSZip = await ensureJSZip();
-                        const zip = await JSZip.loadAsync(file);
-                        let md = '';
-                        const slideFiles = Object.keys(zip.files)
-                            .filter(name => name.startsWith('ppt/slides/slide') && name.endsWith('.xml'))
-                            .sort((a, b) => parseInt(a.match(/\d+/)[0], 10) - parseInt(b.match(/\d+/)[0], 10));
-                        for (let i = 0; i < slideFiles.length; i++) {
-                            const content = await zip.files[slideFiles[i]].async('string');
-                            const xmlDoc = new DOMParser().parseFromString(content, 'text/xml');
-                            const titles = Array.from(xmlDoc.getElementsByTagName('p:nvSpPr')).map(node => {
-                                const isTitle = node.querySelector('p:ph[type="title"], p:ph[type="ctrTitle"]');
-                                if (isTitle) {
-                                    const sp = node.closest('p:sp');
-                                    return Array.from(sp.getElementsByTagName('a:t')).map(t => t.textContent).join('');
-                                }
-                                return null;
-                            }).filter(Boolean);
-                            const allTexts = Array.from(xmlDoc.getElementsByTagName('a:t')).map(t => t.textContent).join(' ');
-                            md += `## Slide ${i + 1}: ${titles[0] || (it ? 'Senza titolo' : 'Untitled')}\n\n`;
-                            if (titles[0]) md += allTexts.replace(titles[0], '').trim() + '\n\n';
-                            else md += allTexts + '\n\n';
-                        }
-                        return md;
-                    }
-                    if (ext === 'docx') {
-                        onStatus(it ? `Conversione Word: ${file.name}` : `Converting Word: ${file.name}`);
-                        const mammoth = await ensureMammoth();
-                        const turndownService = await ensureTurndown();
-                        const result = await mammoth.convertToHtml({ arrayBuffer: await readFileAsArrayBuffer(file) });
-                        return turndownService.turndown(result.value);
-                    }
-                    if (['png', 'jpg', 'jpeg', 'webp'].includes(ext)) {
-                        onStatus(it ? `OCR su ${file.name}...` : `OCR on ${file.name}...`);
-                        const Tesseract = await ensureTesseract();
-                        const worker = await Tesseract.createWorker('ita+eng');
-                        const ret = await worker.recognize(file);
-                        await worker.terminate();
-                        return `## ${it ? 'Risultato OCR' : 'OCR result'}\n\n${ret.data.text}`;
-                    }
-                    if (ext === 'xlsx' || ext === 'xls') {
-                        onStatus(it ? `Conversione Excel: ${file.name}` : `Converting Excel: ${file.name}`);
-                        const XLSX = await ensureXLSX();
-                        const Papa = await ensurePapaParse();
-                        const workbook = XLSX.read(await readFileAsArrayBuffer(file));
-                        return workbook.SheetNames.map(name => `## ${it ? 'Foglio' : 'Sheet'}: ${name}\n\n${csvToMd(XLSX.utils.sheet_to_csv(workbook.Sheets[name]), Papa)}`).join('\n\n');
-                    }
-                    if (ext === 'csv') {
-                        const Papa = await ensurePapaParse();
-                        return csvToMd(await file.text(), Papa);
-                    }
-                    if (ext === 'json') return '```json\n' + await file.text() + '\n```';
-                    return await file.text();
-                };
-                const displayResult = async (md) => {
-                    lastMarkdown = md;
-                    sourceEl.textContent = md;
-                    try {
-                        const marked = await ensureMarked();
-                        previewEl.innerHTML = marked.parse(md);
-                    } catch (e) {
-                        previewEl.textContent = md;
-                    }
-                    resultEl.hidden = false;
-                };
-                const handleFiles = async (fileList) => {
-                    const incoming = Array.from(fileList || []);
-                    const selection = selectFilesWithinLimits(incoming, [], {
-                        isAllowed: isMarkItDownFile,
-                        maxFiles: MAX_MARKITDOWN_FILES,
-                        maxBytes: MAX_MARKITDOWN_BYTES,
-                        maxTotalBytes: MAX_MARKITDOWN_BYTES * MAX_MARKITDOWN_FILES
-                    });
-                    if (!selection.accepted.length) {
-                        if (selection.rejectedCount) showFileLimitToast(it);
-                        return;
-                    }
-                    if (selection.rejectedCount) showFileLimitToast(it);
-                    showLoader(true);
-                    let fullMarkdown = '';
-                    try {
-                        for (let i = 0; i < selection.accepted.length; i++) {
-                            const file = selection.accepted[i];
-                            updateStatus(
-                                it ? `Analisi ${file.name}...` : `Processing ${file.name}...`,
-                                (i / selection.accepted.length) * 100
-                            );
-                            try {
-                                const content = await processMarkItDownFile(file, (msg) => updateStatus(msg, ((i + 0.5) / selection.accepted.length) * 100));
-                                fullMarkdown += `\n# ${it ? 'File' : 'File'}: ${file.name}\n\n${content}\n\n---\n`;
-                            } catch (err) {
-                                fullMarkdown += `\n# ${it ? 'Errore in' : 'Error in'} ${file.name}\n\n${it ? 'Impossibile convertire' : 'Unable to convert'}: ${err.message}\n\n---\n`;
-                            }
-                        }
-                        updateStatus(it ? 'Completato!' : 'Done!', 100);
-                        await displayResult(fullMarkdown.trim());
-                        if (window.triggerHaptic) window.triggerHaptic('medium');
-                    } catch (e) {
-                        showToast(it ? 'Errore durante la conversione.' : 'Conversion error.');
-                    } finally {
-                        showLoader(false);
-                        input.value = '';
-                    }
-                };
-
-                ['dragenter', 'dragover'].forEach(evt => {
-                    dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.add('util-dropzone-active'); });
-                });
-                ['dragleave', 'drop'].forEach(evt => {
-                    dropzone.addEventListener(evt, () => dropzone.classList.remove('util-dropzone-active'));
-                });
-                dropzone.addEventListener('drop', (e) => {
-                    e.preventDefault();
-                    handleFiles(e.dataTransfer.files);
-                });
-                input.addEventListener('change', () => handleFiles(input.files));
-                body.querySelector('#markitdown-copy').addEventListener('click', async () => {
-                    if (!lastMarkdown) return;
-                    try {
-                        await navigator.clipboard.writeText(lastMarkdown);
-                        showToast(it ? '✅ Markdown copiato!' : '✅ Markdown copied!');
-                        if (window.triggerHaptic) window.triggerHaptic('light');
-                    } catch (e) {
-                        showToast(it ? 'Impossibile copiare negli appunti.' : 'Unable to copy to clipboard.');
-                    }
-                });
-                body.querySelector('#markitdown-download').addEventListener('click', () => {
-                    if (!lastMarkdown) return;
-                    downloadBlob(new Blob([lastMarkdown], { type: 'text/markdown' }), 'koda-markdown.md');
-                    if (window.triggerHaptic) window.triggerHaptic('light');
-                    showToast(it ? '✅ File scaricato!' : '✅ File downloaded!');
                 });
             };
 
