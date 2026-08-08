@@ -149,7 +149,8 @@
             touch-action: none;
         }
 
-        body.koda-scroll-locked .modal-overlay.visible {
+        body.koda-scroll-locked .modal-overlay.visible,
+        body.koda-scroll-locked .utility-modal-overlay.visible {
             overscroll-behavior: contain;
             touch-action: pan-y;
         }
@@ -3228,6 +3229,230 @@
             background-color: var(--Koda-card);
             color: var(--Koda-text);
         }
+
+        /* ===== Sezione Strumenti/Utility nel menu laterale ===== */
+        .utility-tools-section {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-shrink: 0;
+        }
+        .utility-tools-section::-webkit-scrollbar { display: none; }
+        .side-menu-section-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            width: 100%;
+            padding: 10px 2px;
+            border: none;
+            background: none;
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--Koda-text-secondary);
+            cursor: pointer;
+            text-align: left;
+        }
+        .side-menu-section-toggle .section-toggle-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .side-menu-section-toggle .section-toggle-chevron {
+            width: 18px;
+            height: 18px;
+            transition: transform .2s ease;
+        }
+        .side-menu-section-toggle[aria-expanded="true"] .section-toggle-chevron {
+            transform: rotate(180deg);
+        }
+        .side-menu-section-content[hidden] {
+            display: none;
+        }
+        .side-menu-section-content {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .utility-tool-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--Koda-card);
+            border: none;
+            border-radius: 12px;
+            padding: 10px 12px;
+            cursor: pointer;
+            color: var(--Koda-text);
+            text-align: left;
+            width: 100%;
+            transition: background-color .2s, transform .1s;
+        }
+        .utility-tool-item:active { transform: scale(.97); }
+        .utility-tool-item .uti-ic {
+            width: 34px; height: 34px;
+            border-radius: 9px;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(128,128,128,.15);
+            flex-shrink: 0;
+        }
+        .utility-tool-item .uti-ic svg { width: 18px; height: 18px; color: var(--Koda-accent); }
+        .utility-tool-item .uti-tx b { font-size: 13px; font-weight: 700; display: block; }
+        .utility-tool-item .uti-tx small { font-size: 11px; color: var(--Koda-text-secondary); }
+
+        /* ===== Modale Strumenti/Utility ===== */
+        .utility-modal-overlay {
+            position: fixed; inset: 0;
+            background:
+                radial-gradient(130% 55% at 50% -8%, color-mix(in srgb, var(--Koda-accent) 16%, transparent) 0%, transparent 62%),
+                var(--Koda-bg);
+            z-index: 10010;
+            opacity: 0;
+            transition: opacity .25s;
+            overflow-y: auto;
+        }
+        .utility-modal-overlay.visible { opacity: 1; }
+        .utility-modal-content {
+            max-width: 600px; margin: 0 auto;
+            min-height: 100%;
+            display: flex; flex-direction: column;
+        }
+        .utility-modal-header {
+            position: sticky; top: 0;
+            background: color-mix(in srgb, var(--Koda-bg) 85%, transparent);
+            backdrop-filter: saturate(160%) blur(12px);
+            -webkit-backdrop-filter: saturate(160%) blur(12px);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 16px;
+            border-bottom: 1px solid rgba(128,128,128,.12);
+            z-index: 5;
+        }
+        .utility-modal-header h2 { font-size: 17px; font-weight: 800; margin: 0; text-align: center; flex: 1; }
+        .utility-back-btn { background: none; border: none; color: var(--Koda-text); font-size: 24px; cursor: pointer; width: 36px; }
+        .utility-modal-body { padding: 20px 16px 48px; display: flex; flex-direction: column; flex: 1; }
+
+        /* Intestazione "hero" del tool */
+        .util-hero { display: flex; align-items: center; gap: 14px; padding: 4px 2px 18px; }
+        .util-hero-ic {
+            width: 58px; height: 58px; border-radius: 18px; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(145deg, color-mix(in srgb, var(--Koda-accent) 78%, #fff), var(--Koda-accent));
+            box-shadow: 0 10px 24px color-mix(in srgb, var(--Koda-accent) 38%, transparent);
+        }
+        .util-hero-ic svg { width: 28px; height: 28px; color: #000; }
+        .util-hero-tx h3 { margin: 0; font-size: 21px; font-weight: 900; letter-spacing: -.4px; }
+        .util-hero-tx p { margin: 3px 0 0; font-size: 13px; color: var(--Koda-text-secondary); }
+
+        /* Pannello contenuto */
+        .util-card {
+            background: var(--Koda-card);
+            border: 1px solid rgba(128,128,128,.14);
+            border-radius: 20px;
+            padding: 18px 16px 22px;
+            box-shadow: 0 14px 34px rgba(0,0,0,.20);
+            flex: 1;
+            display: flex; flex-direction: column;
+        }
+        .util-label { font-size: 13px; font-weight: 700; color: var(--Koda-text-secondary); margin: 16px 0 7px; display: block; }
+        .util-label:first-child { margin-top: 2px; }
+        .util-input {
+            width: 100%;
+            background: var(--Koda-bg);
+            border: 1.5px solid rgba(128,128,128,.2);
+            border-radius: 12px;
+            padding: 13px 14px;
+            color: var(--Koda-text);
+            font-size: 14px;
+            font-family: inherit;
+            box-sizing: border-box;
+            transition: border-color .15s, box-shadow .15s;
+        }
+        .util-input:focus {
+            outline: none;
+            border-color: var(--Koda-accent);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--Koda-accent) 22%, transparent);
+        }
+        textarea.util-input { resize: vertical; }
+        .util-btn-primary {
+            width: 100%; margin-top: auto;
+            padding: 15px; border-radius: 500px;
+            background: linear-gradient(135deg, color-mix(in srgb, var(--Koda-accent) 80%, #fff), var(--Koda-accent));
+            color: #000;
+            font-size: 15px; font-weight: 800;
+            border: none; cursor: pointer;
+            box-shadow: 0 8px 22px color-mix(in srgb, var(--Koda-accent) 32%, transparent);
+            transition: transform .12s ease, box-shadow .12s ease, opacity .12s;
+        }
+        .util-btn-primary:active { transform: translateY(1px) scale(.99); box-shadow: 0 4px 14px color-mix(in srgb, var(--Koda-accent) 26%, transparent); }
+        .util-btn-primary:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+        .util-btn-secondary {
+            padding: 10px 16px; border-radius: 500px;
+            background: var(--Koda-bg); color: var(--Koda-text);
+            font-weight: 700; border: 1.5px solid rgba(128,128,128,.22); cursor: pointer;
+            transition: border-color .15s, background .15s;
+        }
+        .util-btn-secondary:active { border-color: var(--Koda-accent); }
+        .util-dropzone {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 6px;
+            border: 2px dashed color-mix(in srgb, var(--Koda-accent) 42%, rgba(128,128,128,.4));
+            border-radius: 16px;
+            padding: 30px 16px;
+            cursor: pointer; text-align: center;
+            margin-top: 6px;
+            background: color-mix(in srgb, var(--Koda-accent) 6%, transparent);
+            transition: background .15s, border-color .15s;
+        }
+        .util-dropzone:active { background: color-mix(in srgb, var(--Koda-accent) 13%, transparent); border-color: var(--Koda-accent); }
+        .util-dropzone span { font-size: 15px; font-weight: 700; color: var(--Koda-text); }
+        .util-dropzone small { font-size: 12px; color: var(--Koda-text-secondary); }
+        .util-result { margin-top: 18px; display: flex; flex-direction: column; align-items: center; }
+        .util-result img { max-width: 100%; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+        .util-thumb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 10px; margin-top: 12px; width: 100%; }
+        .util-thumb { position: relative; border-radius: 12px; overflow: hidden; background: var(--Koda-bg); border: 1px solid rgba(128,128,128,.14); }
+        .util-thumb img { width: 100%; display: block; }
+        .util-thumb > span { position: absolute; top: 4px; left: 4px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 6px; }
+        .util-thumb-dl { display: flex; flex-direction: column; }
+        .util-mini-dl { border: none; background: var(--Koda-accent); color: #000; font-size: 11px; font-weight: 700; padding: 6px; cursor: pointer; }
+        .util-file-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+        .util-file-row { background: var(--Koda-bg); border: 1px solid rgba(128,128,128,.14); border-radius: 12px; padding: 12px 14px; font-size: 13px; word-break: break-all; }
+        /* Riordino + eliminazione singola */
+        .util-reorder-item { cursor: grab; }
+        .util-reorder-item:active { cursor: grabbing; }
+        .util-thumb-idx { position: absolute; top: 4px; left: 4px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 6px; z-index: 2; }
+        .util-thumb-del {
+            position: absolute; top: 4px; right: 4px;
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            background: rgba(0,0,0,.65); color: #fff;
+            border: none; cursor: pointer;
+            font-size: 16px; line-height: 1;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 3; padding: 0;
+        }
+        .util-drag-badge { color: var(--Koda-text-secondary); font-size: 16px; cursor: grab; user-select: none; }
+        .util-thumb .util-drag-badge { position: absolute; bottom: 4px; right: 6px; color: #fff; opacity: .85; text-shadow: 0 1px 2px rgba(0,0,0,.6); z-index: 2; }
+        .util-file-row { display: flex; align-items: center; gap: 10px; }
+        .util-file-name { flex: 1; min-width: 0; }
+        .util-row-del { position: static; flex-shrink: 0; }
+        .sortable-ghost { opacity: .4; }
+        .util-spinner { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px; color: var(--Koda-text-secondary); }
+        .util-error { color: #e2556a; font-size: 13px; }
+        .util-hint { font-size: 13px; color: var(--Koda-text-secondary); }
+        .util-steps {
+            margin: 0 0 16px; padding: 12px 14px 12px 32px;
+            font-size: 13px; color: var(--Koda-text-secondary); line-height: 1.8;
+            list-style-position: inside;
+            background: color-mix(in srgb, var(--Koda-accent) 7%, transparent);
+            border: 1px solid color-mix(in srgb, var(--Koda-accent) 18%, transparent);
+            border-radius: 12px;
+        }
+        .util-sign-pad { width: 100%; height: 150px; background: #fff; border-radius: 10px; border: 1px solid rgba(128,128,128,.25); touch-action: none; cursor: crosshair; display: block; }
+        .util-sign-preview { margin-top: 10px; width: 100%; }
+        .util-sign-canvas-holder canvas { width: 100%; display: block; border-radius: 8px; cursor: crosshair; }
 
         .menu-footer {
             margin-top: auto;
@@ -9640,6 +9865,7 @@
                 <h3>Menu</h3>
                 <button class="new-chat-btn" data-action="new-chat" data-translate="newChat">Nuova chat</button>
             </div>
+            <div id="utility-tools-container" class="utility-tools-section"></div>
             <section id="history-menu-section">
                 <button class="side-menu-section-toggle" id="history-section-title" type="button" data-action="toggle-side-menu-section" data-section="history" aria-expanded="false" aria-controls="history-section-content">
                     <span class="section-toggle-label"><span data-translate="history">Cronologia</span></span>
@@ -11786,7 +12012,7 @@ window.mountChatbotApp = (container, props) => {
             let selectedTools = new Set(); // Set di tool IDs selezionati
             let reactRoot = null;
             let conversations = {};
-            const sideMenuSectionsExpanded = { history: false };
+            const sideMenuSectionsExpanded = { tools: false, history: false };
             let activeConversationId = null;
             let currentLanguage = readStoredValue('koda-lang', 'it', value => ['it', 'en'].includes(value));
             let currentTheme = readStoredValue('koda-theme', 'dark', value => ['dark', 'light'].includes(value));
@@ -11837,6 +12063,7 @@ window.mountChatbotApp = (container, props) => {
 
             const ACCESSIBLE_MODAL_SELECTOR = [
                 '.modal-overlay.visible',
+                '.utility-modal-overlay.visible',
                 '.review-modal.visible',
                 '.confirm-modal.visible',
                 '.privacy-modal.visible',
@@ -13003,6 +13230,614 @@ window.mountChatbotApp = (container, props) => {
                 }
             };
 
+            /* =====================================================================
+               STRUMENTI / UTILITY (QR, PDF) — librerie caricate da CDN on-demand
+               ===================================================================== */
+            const UTIL_CDN = {
+                jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+                pdflib: 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',
+                pdfjs: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+                pdfjsWorker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+                qrcode: 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'
+            };
+            const UTIL_LOAD_TIMEOUT_MS = 15000;
+            const MAX_IMAGE_FILES = 20;
+            const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+            const MAX_IMAGE_TOTAL_BYTES = 80 * 1024 * 1024;
+            const MAX_PDF_FILES = 10;
+            const MAX_PDF_BYTES = 50 * 1024 * 1024;
+            const MAX_PDF_TOTAL_BYTES = 150 * 1024 * 1024;
+            const MAX_PDF_EXPORT_PAGES = 40;
+            const MAX_MERGED_PDF_PAGES = 500;
+            const MAX_STORED_IMAGE_BYTES = 8 * 1024 * 1024;
+            const MAX_STORED_IMAGE_DATA_LENGTH = 1500000;
+            const _utilLoadedScripts = {};
+            const utilLoadScript = (src) => {
+                if (_utilLoadedScripts[src]) return _utilLoadedScripts[src];
+                _utilLoadedScripts[src] = new Promise((resolve, reject) => {
+                    const s = document.createElement('script');
+                    s.src = src;
+                    s.async = true;
+                    const timer = setTimeout(() => {
+                        s.remove();
+                        delete _utilLoadedScripts[src];
+                        reject(new Error('load timed out: ' + src));
+                    }, UTIL_LOAD_TIMEOUT_MS);
+                    s.onload = () => { clearTimeout(timer); resolve(); };
+                    s.onerror = () => {
+                        clearTimeout(timer);
+                        delete _utilLoadedScripts[src];
+                        reject(new Error('load failed: ' + src));
+                    };
+                    document.head.appendChild(s);
+                });
+                return _utilLoadedScripts[src];
+            };
+            const ensureJsPDF = async () => { await utilLoadScript(UTIL_CDN.jspdf); return window.jspdf.jsPDF; };
+            const ensurePDFLib = async () => { await utilLoadScript(UTIL_CDN.pdflib); return window.PDFLib; };
+            const ensurePdfJs = async () => {
+                await utilLoadScript(UTIL_CDN.pdfjs);
+                window.pdfjsLib.GlobalWorkerOptions.workerSrc = UTIL_CDN.pdfjsWorker;
+                return window.pdfjsLib;
+            };
+            const ensureQRCode = async () => { await utilLoadScript(UTIL_CDN.qrcode); return window.QRCode; };
+
+            // Helper file/download
+            const readFileAsDataURL = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+            const readFileAsArrayBuffer = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsArrayBuffer(file); });
+            const loadImageEl = (src) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+            const isSupportedImageFile = (file) => ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
+            const isPdfFile = (file) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+            const selectFilesWithinLimits = (incoming, existing, { isAllowed, maxFiles, maxBytes, maxTotalBytes }) => {
+                const accepted = [];
+                let totalBytes = existing.reduce((sum, file) => sum + file.size, 0);
+                for (const file of incoming) {
+                    if (!isAllowed(file) || existing.length + accepted.length >= maxFiles || file.size > maxBytes || totalBytes + file.size > maxTotalBytes) continue;
+                    accepted.push(file);
+                    totalBytes += file.size;
+                }
+                return { accepted, rejectedCount: incoming.length - accepted.length };
+            };
+            const showFileLimitToast = (it) => showToast(it
+                ? 'Alcuni file non sono supportati o superano i limiti di dimensione.'
+                : 'Some files are unsupported or exceed the size limits.');
+            const prepareImageForStorage = async (file, maxDimension = 1024) => {
+                if (!isSupportedImageFile(file) || file.size > MAX_STORED_IMAGE_BYTES) throw new Error('image-limit');
+                const objectUrl = URL.createObjectURL(file);
+                try {
+                    const image = await loadImageEl(objectUrl);
+                    const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+                    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+                    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+                    const dataUrl = canvas.toDataURL('image/webp', 0.82);
+                    if (dataUrl.length > MAX_STORED_IMAGE_DATA_LENGTH) throw new Error('image-limit');
+                    return dataUrl;
+                } finally {
+                    URL.revokeObjectURL(objectUrl);
+                }
+            };
+            const downloadBlob = (blob, filename) => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = filename;
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1500);
+            };
+            const downloadDataUrl = (dataUrl, filename) => {
+                if (typeof dataUrl !== 'string' || !/^data:image\/png;base64,[a-z0-9+/]+={0,2}$/i.test(dataUrl)) return false;
+                try {
+                    if (atob(dataUrl.slice('data:image/png;base64,'.length, 'data:image/png;base64,'.length + 12)).slice(0, 8) !== '\x89PNG\r\n\x1a\n') return false;
+                } catch (error) {
+                    return false;
+                }
+                const a = document.createElement('a');
+                a.href = dataUrl; a.download = filename;
+                document.body.appendChild(a); a.click(); a.remove();
+                return true;
+            };
+            const utilSpinner = (text) => `<div class="util-spinner"><div class="chat-bubble loading"><span></span><span></span><span></span></div><p>${text || ''}</p></div>`;
+
+            // Definizione degli strumenti per il menu laterale
+            const getUtilityToolsDefs = () => {
+                const it = currentLanguage === 'it';
+                return [
+                    { id: 'qr', label: it ? 'QR Code' : 'QR Code', desc: it ? 'Genera codici QR' : 'Generate QR codes', icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 11h8V3H3v8zm2-6h4v4H5V5zM3 21h8v-8H3v8zm2-6h4v4H5v-4zM13 3v8h8V3h-8zm6 6h-4V5h4v4zM21 13h-2v2h2v-2zM15 13h-2v2h2v-2zM17 15h-2v2h2v-2zM13 17h2v2h-2zM15 19h2v2h-2zM17 17h2v2h-2zM19 19h2v2h-2zM19 15h2v2h-2z"/></svg>' },
+                    { id: 'img2pdf', label: it ? 'Immagini → PDF' : 'Images → PDF', desc: it ? 'Crea un PDF dalle foto' : 'Build a PDF from photos', icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>' },
+                    { id: 'signpdf', label: it ? 'Firma PDF' : 'Sign PDF', desc: it ? 'Aggiungi la tua firma' : 'Add your signature', icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>' },
+                    { id: 'mergepdf', label: it ? 'Unisci PDF' : 'Merge PDF', desc: it ? 'Combina più PDF' : 'Combine multiple PDFs', icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4v-2H5V6h4V4zm10 0h-4v2h4v12h-4v2h4a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm-7 3h2v4h4v2h-4v4h-2v-4H8v-2h4V7z"/></svg>' },
+                    { id: 'pdf2img', label: it ? 'PDF → Immagini' : 'PDF → Images', desc: it ? 'Estrai le pagine come PNG' : 'Export pages as PNG', icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-2 14l1.79 2.15L16 14l3 4H7l3-4 2 2zM13 9V3.5L18.5 9H13z"/></svg>' }
+                ];
+            };
+
+            // Render della sezione Strumenti nel menu laterale
+            const renderUtilityToolsMenu = () => {
+                const container = document.getElementById('utility-tools-container');
+                if (!container) return;
+                const it = currentLanguage === 'it';
+                const items = getUtilityToolsDefs().map(t => `
+                    <button class="utility-tool-item" data-action="open-utility-tool" data-utility="${t.id}">
+                        <span class="uti-ic">${t.icon}</span>
+                        <span class="uti-tx"><b>${t.label}</b><small>${t.desc}</small></span>
+                    </button>`).join('');
+                container.innerHTML = `
+                    <button class="side-menu-section-toggle" type="button" data-action="toggle-side-menu-section" data-section="tools" aria-expanded="${sideMenuSectionsExpanded.tools}" aria-controls="utility-tools-content">
+                        <span class="section-toggle-label">${kodaIcon('tools')} ${it ? 'Strumenti' : 'Tools'}</span>
+                        <svg class="section-toggle-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                    <div id="utility-tools-content" class="side-menu-section-content" ${sideMenuSectionsExpanded.tools ? '' : 'hidden'}>${items}</div>`;
+            };
+
+            // Shell generico del modale Strumenti
+            const closeUtilityModal = () => {
+                const m = document.getElementById('utility-modal');
+                if (m) {
+                    m.dispatchEvent(new Event('utilitycleanup'));
+                    m.remove();
+                }
+            };
+            const openUtilityShell = (titleHTML, toolId) => {
+                closeUtilityModal();
+                const it = currentLanguage === 'it';
+                const def = (getUtilityToolsDefs().find(t => t.id === toolId)) || null;
+                const heroHTML = def ? `
+                        <div class="util-hero">
+                            <div class="util-hero-ic">${def.icon}</div>
+                            <div class="util-hero-tx">
+                                <h3>${def.label}</h3>
+                                <p>${def.desc}</p>
+                            </div>
+                        </div>` : '';
+                const html = `
+                <div id="utility-modal" class="utility-modal-overlay visible" role="dialog" aria-modal="true" aria-label="${escapeHTML(def ? def.label : titleHTML)}">
+                    <div class="utility-modal-content">
+                        <div class="utility-modal-header">
+                            <button class="utility-back-btn" data-action="close-utility" aria-label="${it ? 'Chiudi' : 'Close'}">&larr;</button>
+                            <h2>${titleHTML}</h2>
+                            <span style="width:36px"></span>
+                        </div>
+                        <div class="utility-modal-body" id="utility-body">${heroHTML}<div class="util-card" id="utility-card"></div></div>
+                    </div>
+                </div>`;
+                el.modalContainer.insertAdjacentHTML('beforeend', html);
+                history.pushState({ modal: 'utility' }, '', '');
+                return document.getElementById('utility-card');
+            };
+
+            const openUtilityTool = (type) => {
+                switch (type) {
+                    case 'qr': return openQRTool();
+                    case 'img2pdf': return openImagesToPdfTool();
+                    case 'mergepdf': return openMergePdfTool();
+                    case 'pdf2img': return openPdfToImagesTool();
+                    case 'signpdf': return openSignPdfTool();
+                }
+            };
+
+            // --- Strumento: QR Code Generator ---
+            const openQRTool = () => {
+                const it = currentLanguage === 'it';
+                const body = openUtilityShell('🔳 QR Code', 'qr');
+                body.innerHTML = `
+                    <label class="util-label">${it ? 'Testo o URL' : 'Text or URL'}</label>
+                    <textarea id="qr-input" class="util-input" rows="3" placeholder="https://..."></textarea>
+                    <button id="qr-generate" class="util-btn-primary">${it ? 'Genera QR' : 'Generate QR'}</button>
+                    <div id="qr-result" class="util-result"></div>`;
+                body.querySelector('#qr-generate').addEventListener('click', async () => {
+                    const text = body.querySelector('#qr-input').value.trim();
+                    if (!text) { showToast(it ? 'Inserisci un testo o URL' : 'Enter text or URL'); return; }
+                    const size = 256;
+                    const result = body.querySelector('#qr-result');
+                    result.innerHTML = utilSpinner(it ? 'Generazione...' : 'Generating...');
+                    try {
+                        const QRCode = await ensureQRCode();
+                        result.innerHTML = '<div id="qr-holder"></div>';
+                        const holder = result.querySelector('#qr-holder');
+                        new QRCode(holder, { text, width: size, height: size, correctLevel: QRCode.CorrectLevel.H });
+                        setTimeout(() => {
+                            const canvas = holder.querySelector('canvas');
+                            const img = holder.querySelector('img');
+                            const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : null);
+                            if (!dataUrl) return;
+                            result.insertAdjacentHTML('beforeend', `<button id="qr-download" class="util-btn-primary">${it ? '⬇️ Scarica PNG' : '⬇️ Download PNG'}</button>`);
+                            result.querySelector('#qr-download').addEventListener('click', () => {
+                                downloadDataUrl(dataUrl, 'koda-qrcode.png');
+                                if (window.triggerHaptic) window.triggerHaptic('light');
+                            });
+                        }, 120);
+                    } catch (e) {
+                        result.innerHTML = `<p class="util-error">${it ? 'Errore nel caricamento della libreria QR.' : 'Failed to load QR library.'}</p>`;
+                    }
+                });
+            };
+
+            // --- Strumento: Immagini → PDF ---
+            const openImagesToPdfTool = () => {
+                const it = currentLanguage === 'it';
+                const body = openUtilityShell(`🖼️ ${it ? 'Immagini → PDF' : 'Images → PDF'}`, 'img2pdf');
+                body.innerHTML = `
+                    <label class="util-dropzone" for="img2pdf-input">
+                        <span>📂 ${it ? 'Aggiungi immagini' : 'Add images'}</span>
+                        <small>${it ? 'JPG, PNG · trascina per riordinare' : 'JPG, PNG · drag to reorder'}</small>
+                    </label>
+                    <input type="file" id="img2pdf-input" accept="image/jpeg,image/png,image/webp" multiple hidden>
+                    <div id="img2pdf-list" class="util-thumb-grid util-reorder-grid"></div>
+                    <label class="util-label">${it ? 'Formato pagina' : 'Page size'}</label>
+                    <select id="img2pdf-size" class="util-input">
+                        <option value="a4" selected>A4</option>
+                        <option value="fit">${it ? "Adatta all'immagine" : 'Fit to image'}</option>
+                    </select>
+                    <button id="img2pdf-generate" class="util-btn-primary" disabled>${it ? 'Crea PDF' : 'Create PDF'}</button>`;
+                let items = [];
+                let uid = 0;
+                const input = body.querySelector('#img2pdf-input');
+                const list = body.querySelector('#img2pdf-list');
+                const genBtn = body.querySelector('#img2pdf-generate');
+                body.closest('#utility-modal')?.addEventListener('utilitycleanup', () => {
+                    items.forEach(item => URL.revokeObjectURL(item.url));
+                }, { once: true });
+
+                const render = () => {
+                    list.innerHTML = items.map((it2, i) => `
+                        <div class="util-thumb util-reorder-item" data-uid="${it2.id}">
+                            <img src="${safeImageSrc(it2.url)}" alt="">
+                            <span class="util-thumb-idx">${i + 1}</span>
+                            <button class="util-thumb-del" data-del="${it2.id}" title="${it ? 'Rimuovi' : 'Remove'}">&times;</button>
+                            <span class="util-drag-badge">⠿</span>
+                        </div>`).join('');
+                    genBtn.disabled = items.length === 0;
+                };
+                list.addEventListener('click', (e) => {
+                    const incoming = Array.from(input.files || []);
+                    const selection = selectFilesWithinLimits(incoming, items.map(item => item.file), {
+                        isAllowed: isSupportedImageFile,
+                        maxFiles: MAX_IMAGE_FILES,
+                        maxBytes: MAX_IMAGE_BYTES,
+                        maxTotalBytes: MAX_IMAGE_TOTAL_BYTES
+                    });
+                    selection.accepted.forEach(file => items.push({ id: ++uid, file, url: URL.createObjectURL(file) }));
+                    if (selection.rejectedCount) showFileLimitToast(it);
+                    if (!del) return;
+                    const id = parseInt(del.dataset.del, 10);
+                    const idx = items.findIndex(x => x.id === id);
+                    if (idx > -1) { URL.revokeObjectURL(items[idx].url); items.splice(idx, 1); render(); }
+                });
+                if (window.Sortable) {
+                    new Sortable(list, {
+                        animation: 150, ghostClass: 'sortable-ghost', delay: 120, delayOnTouchOnly: true,
+                        onEnd: () => {
+                            const order = Array.from(list.children).map(c => parseInt(c.dataset.uid, 10));
+                            items.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+                            render();
+                        }
+                    });
+                }
+                input.addEventListener('change', () => {
+                    Array.from(input.files || []).forEach(f => items.push({ id: ++uid, file: f, url: URL.createObjectURL(f) }));
+                    input.value = '';
+                    render();
+                });
+                genBtn.addEventListener('click', async () => {
+                    if (!items.length) return;
+                    genBtn.disabled = true; genBtn.textContent = it ? 'Creazione...' : 'Creating...';
+                    try {
+                        const jsPDF = await ensureJsPDF();
+                        const sizeMode = body.querySelector('#img2pdf-size').value;
+                        let pdf = null;
+                        for (let i = 0; i < items.length; i++) {
+                            const dataUrl = await readFileAsDataURL(items[i].file);
+                            const img = await loadImageEl(dataUrl);
+                            const fmt = dataUrl.indexOf('image/png') > -1 ? 'PNG' : 'JPEG';
+                            if (sizeMode === 'fit') {
+                                const orient = img.width >= img.height ? 'l' : 'p';
+                                if (i === 0) pdf = new jsPDF({ orientation: orient, unit: 'px', format: [img.width, img.height] });
+                                else pdf.addPage([img.width, img.height], orient);
+                                pdf.addImage(dataUrl, fmt, 0, 0, img.width, img.height);
+                            } else {
+                                if (i === 0) pdf = new jsPDF({ orientation: 'p', unit: 'pt', format: 'a4' });
+                                else pdf.addPage('a4', 'p');
+                                const pw = pdf.internal.pageSize.getWidth();
+                                const ph = pdf.internal.pageSize.getHeight();
+                                const margin = 20;
+                                const ratio = Math.min((pw - margin * 2) / img.width, (ph - margin * 2) / img.height);
+                                const w = img.width * ratio, h = img.height * ratio;
+                                pdf.addImage(dataUrl, fmt, (pw - w) / 2, (ph - h) / 2, w, h);
+                            }
+                        }
+                        pdf.save('koda-immagini.pdf');
+                        if (window.triggerHaptic) window.triggerHaptic('medium');
+                        showToast(it ? '✅ PDF creato!' : '✅ PDF created!');
+                    } catch (e) {
+                        showToast(it ? 'Errore nella creazione del PDF.' : 'Error creating PDF.');
+                    }
+                    genBtn.disabled = false; genBtn.textContent = it ? 'Crea PDF' : 'Create PDF';
+                });
+            };
+
+            // --- Strumento: Unisci PDF ---
+            const openMergePdfTool = () => {
+                const it = currentLanguage === 'it';
+                const body = openUtilityShell(`🔗 ${it ? 'Unisci PDF' : 'Merge PDF'}`, 'mergepdf');
+                body.innerHTML = `
+                    <label class="util-dropzone" for="merge-input">
+                        <span>📂 ${it ? 'Aggiungi PDF' : 'Add PDFs'}</span>
+                        <small>${it ? '2 o più file · trascina per riordinare' : '2+ files · drag to reorder'}</small>
+                    </label>
+                    <input type="file" id="merge-input" accept="application/pdf" multiple hidden>
+                    <div id="merge-list" class="util-file-list"></div>
+                    <button id="merge-generate" class="util-btn-primary" disabled>${it ? 'Unisci' : 'Merge'}</button>`;
+                let items = [];
+                let uid = 0;
+                const input = body.querySelector('#merge-input');
+                const list = body.querySelector('#merge-list');
+                const genBtn = body.querySelector('#merge-generate');
+
+                const render = () => {
+                    list.innerHTML = items.map((it2, i) => `
+                        <div class="util-file-row util-reorder-item" data-uid="${it2.id}">
+                            <span class="util-drag-badge">⠿</span>
+                            <span class="util-file-name">📄 ${i + 1}. ${escapeHTML(it2.file.name)}</span>
+                            <button class="util-thumb-del util-row-del" data-del="${it2.id}" title="${it ? 'Rimuovi' : 'Remove'}">&times;</button>
+                        </div>`).join('');
+                    genBtn.disabled = items.length < 2;
+                };
+                list.addEventListener('click', (e) => {
+                    const incoming = Array.from(input.files || []);
+                    const selection = selectFilesWithinLimits(incoming, items.map(item => item.file), {
+                        isAllowed: isPdfFile,
+                        maxFiles: MAX_PDF_FILES,
+                        maxBytes: MAX_PDF_BYTES,
+                        maxTotalBytes: MAX_PDF_TOTAL_BYTES
+                    });
+                    selection.accepted.forEach(file => items.push({ id: ++uid, file }));
+                    if (selection.rejectedCount) showFileLimitToast(it);
+                    if (!del) return;
+                    const id = parseInt(del.dataset.del, 10);
+                    const idx = items.findIndex(x => x.id === id);
+                    if (idx > -1) { items.splice(idx, 1); render(); }
+                });
+                if (window.Sortable) {
+                    new Sortable(list, {
+                        animation: 150, ghostClass: 'sortable-ghost', handle: '.util-drag-badge',
+                        onEnd: () => {
+                            const order = Array.from(list.children).map(c => parseInt(c.dataset.uid, 10));
+                            items.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+                            render();
+                        }
+                    });
+                }
+                input.addEventListener('change', () => {
+                    Array.from(input.files || []).forEach(f => items.push({ id: ++uid, file: f }));
+                    input.value = '';
+                    render();
+                });
+                genBtn.addEventListener('click', async () => {
+                    if (items.length < 2) { showToast(it ? 'Seleziona almeno 2 PDF' : 'Select at least 2 PDFs'); return; }
+                    genBtn.disabled = true; genBtn.textContent = it ? 'Unione...' : 'Merging...';
+                    try {
+                        const PDFLib = await ensurePDFLib();
+                        const merged = await PDFLib.PDFDocument.create();
+                        let totalPages = 0;
+                        for (const it2 of items) {
+                            const buf = await readFileAsArrayBuffer(it2.file);
+                            const src = await PDFLib.PDFDocument.load(buf);
+                            totalPages += src.getPageCount();
+                            if (totalPages > MAX_MERGED_PDF_PAGES) throw new Error('pdf-page-limit');
+                            const pages = await merged.copyPages(src, src.getPageIndices());
+                            pages.forEach(p => merged.addPage(p));
+                        }
+                        const bytes = await merged.save();
+                        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), 'koda-unione.pdf');
+                        if (window.triggerHaptic) window.triggerHaptic('medium');
+                        showToast(it ? '✅ PDF uniti!' : '✅ PDFs merged!');
+                    } catch (e) {
+                        showToast(it ? "Errore durante l'unione." : 'Merge error.');
+                    }
+                    genBtn.disabled = false; genBtn.textContent = it ? 'Unisci' : 'Merge';
+                });
+            };
+
+            // --- Strumento: PDF → Immagini ---
+            const openPdfToImagesTool = () => {
+                const it = currentLanguage === 'it';
+                const body = openUtilityShell(`🖼️ ${it ? 'PDF → Immagini' : 'PDF → Images'}`, 'pdf2img');
+                body.innerHTML = `
+                    <label class="util-dropzone" for="pdf2img-input"><span>📂 ${it ? 'Seleziona un PDF' : 'Select a PDF'}</span></label>
+                    <input type="file" id="pdf2img-input" accept="application/pdf" hidden>
+                    <div id="pdf2img-result" class="util-result"></div>`;
+                const input = body.querySelector('#pdf2img-input');
+                const result = body.querySelector('#pdf2img-result');
+                input.addEventListener('change', async () => {
+                    const file = input.files && input.files[0];
+                    if (!file) return;
+                    if (!isPdfFile(file) || file.size > MAX_PDF_BYTES) { showFileLimitToast(it); input.value = ''; return; }
+                    result.innerHTML = utilSpinner(it ? 'Elaborazione PDF...' : 'Processing PDF...');
+                    try {
+                        const pdfjsLib = await ensurePdfJs();
+                        const buf = await readFileAsArrayBuffer(file);
+                        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+                        if (pdf.numPages > MAX_PDF_EXPORT_PAGES) {
+                            await pdf.destroy();
+                            throw new Error('pdf-page-limit');
+                        }
+                        result.innerHTML = `<p class="util-hint" id="pdf2img-count">${pdf.numPages} ${it ? 'pagine' : 'pages'}</p><div id="pdf2img-pages" class="util-thumb-grid"></div>`;
+                        const pagesEl = result.querySelector('#pdf2img-pages');
+                        const countEl = result.querySelector('#pdf2img-count');
+                        const updateCount = () => {
+                            const n = pagesEl.children.length;
+                            countEl.textContent = `${n} ${n === 1 ? (it ? 'pagina' : 'page') : (it ? 'pagine' : 'pages')}`;
+                        };
+                        for (let n = 1; n <= pdf.numPages; n++) {
+                            const page = await pdf.getPage(n);
+                            const viewport = page.getViewport({ scale: 2 });
+                            const canvas = document.createElement('canvas');
+                            canvas.width = viewport.width; canvas.height = viewport.height;
+                            await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+                            const dataUrl = canvas.toDataURL('image/png');
+                            const wrap = document.createElement('div');
+                            wrap.className = 'util-thumb util-thumb-dl';
+                            wrap.innerHTML = `
+                                <button class="util-thumb-del" title="${it ? 'Rimuovi' : 'Remove'}">&times;</button>
+                                <img src="${dataUrl}">
+                                <button class="util-mini-dl">⬇️ ${it ? 'Pag.' : 'Pg.'} ${n}</button>`;
+                            wrap.querySelector('.util-mini-dl').addEventListener('click', () => downloadDataUrl(dataUrl, `koda-pagina-${n}.png`));
+                            wrap.querySelector('.util-thumb-del').addEventListener('click', () => { wrap.remove(); updateCount(); });
+                            pagesEl.appendChild(wrap);
+                        }
+                        await pdf.destroy();
+                        if (window.triggerHaptic) window.triggerHaptic('light');
+                    } catch (e) {
+                        result.innerHTML = `<p class="util-error">${it ? 'Errore nella lettura del PDF.' : 'Error reading PDF.'}</p>`;
+                    }
+                });
+            };
+
+            // --- Strumento: Firma PDF ---
+            const openSignPdfTool = () => {
+                const it = currentLanguage === 'it';
+                const body = openUtilityShell(`✍️ ${it ? 'Firma PDF' : 'Sign PDF'}`, 'signpdf');
+                body.innerHTML = `
+                    <ol class="util-steps">
+                        <li>${it ? 'Carica il PDF' : 'Upload the PDF'}</li>
+                        <li>${it ? 'Disegna la firma' : 'Draw your signature'}</li>
+                        <li>${it ? 'Tocca sulla pagina dove posizionarla' : 'Tap on the page where to place it'}</li>
+                    </ol>
+                    <label class="util-dropzone" for="sign-input"><span>📂 ${it ? 'Seleziona un PDF' : 'Select a PDF'}</span></label>
+                    <input type="file" id="sign-input" accept="application/pdf" hidden>
+                    <div id="sign-config" style="display:none">
+                        <label class="util-label">${it ? 'Disegna qui la firma' : 'Draw your signature here'}</label>
+                        <canvas id="sign-pad" class="util-sign-pad"></canvas>
+                        <div style="margin-top:8px"><button id="sign-clear" class="util-btn-secondary">${it ? 'Cancella firma' : 'Clear'}</button></div>
+                        <label class="util-label">${it ? 'Pagina' : 'Page'}</label>
+                        <select id="sign-page" class="util-input"></select>
+                        <label class="util-label">${it ? 'Dimensione firma' : 'Signature size'}: <span id="sign-size-val">160</span> px</label>
+                        <input type="range" id="sign-size" class="util-input" min="60" max="320" value="160" style="padding:6px 0">
+                        <div id="sign-preview-wrap" class="util-sign-preview"></div>
+                        <button id="sign-apply" class="util-btn-primary" disabled>${it ? 'Applica e scarica' : 'Apply & download'}</button>
+                    </div>`;
+
+                let pdfBytes = null, pdfjsDoc = null, currentPageNum = 1, placeRel = null, previewScale = 1, previewCanvas = null;
+
+                const input = body.querySelector('#sign-input');
+                const config = body.querySelector('#sign-config');
+                body.closest('#utility-modal')?.addEventListener('utilitycleanup', () => {
+                    if (pdfjsDoc) pdfjsDoc.destroy();
+                }, { once: true });
+
+                const setupPad = () => {
+                    const canvas = body.querySelector('#sign-pad');
+                    canvas.width = (canvas.clientWidth || 300) * 2;
+                    canvas.height = 150 * 2;
+                    const ctx = canvas.getContext('2d');
+                    ctx.scale(2, 2);
+                    ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111';
+                    let drawing = false, last = null, hasInk = false;
+                    const pos = (e) => { const r = canvas.getBoundingClientRect(); const p = e.touches ? e.touches[0] : e; return { x: p.clientX - r.left, y: p.clientY - r.top }; };
+                    const start = (e) => { drawing = true; last = pos(e); e.preventDefault(); };
+                    const move = (e) => { if (!drawing) return; const p = pos(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; hasInk = true; e.preventDefault(); };
+                    const end = () => { drawing = false; };
+                    canvas.addEventListener('mousedown', start); canvas.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
+                    canvas.addEventListener('touchstart', start, { passive: false }); canvas.addEventListener('touchmove', move, { passive: false }); canvas.addEventListener('touchend', end);
+                    body.querySelector('#sign-clear').addEventListener('click', () => { ctx.clearRect(0, 0, canvas.width, canvas.height); hasInk = false; });
+                    canvas._hasInk = () => hasInk;
+                };
+
+                const drawPlacementMarker = (holder, relx, rely) => {
+                    holder.querySelectorAll('.util-sign-marker').forEach(n => n.remove());
+                    const pad = body.querySelector('#sign-pad');
+                    const signWidthPt = parseInt(body.querySelector('#sign-size').value, 10);
+                    const aspect = pad.height / pad.width;
+                    const wCss = signWidthPt * previewScale;
+                    const hCss = wCss * aspect;
+                    const marker = document.createElement('div');
+                    marker.className = 'util-sign-marker';
+                    marker.style.cssText = `position:absolute;left:${relx * 100}%;top:${rely * 100}%;transform:translate(-50%,-50%);width:${wCss}px;height:${hCss}px;background-image:url(${pad.toDataURL('image/png')});background-size:contain;background-repeat:no-repeat;background-position:center;border:1px dashed var(--Koda-accent);pointer-events:none;`;
+                    holder.appendChild(marker);
+                };
+
+                const renderSignPreview = async (pageNum) => {
+                    currentPageNum = pageNum; placeRel = null;
+                    const wrap = body.querySelector('#sign-preview-wrap');
+                    wrap.innerHTML = utilSpinner(it ? 'Caricamento pagina...' : 'Loading page...');
+                    body.querySelector('#sign-apply').disabled = true;
+                    const page = await pdfjsDoc.getPage(pageNum);
+                    const containerW = wrap.clientWidth || 320;
+                    const base = page.getViewport({ scale: 1 });
+                    previewScale = containerW / base.width;
+                    const viewport = page.getViewport({ scale: previewScale });
+                    const canvas = document.createElement('canvas');
+                    canvas.width = viewport.width; canvas.height = viewport.height;
+                    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+                    wrap.innerHTML = '';
+                    const holder = document.createElement('div');
+                    holder.className = 'util-sign-canvas-holder';
+                    holder.style.position = 'relative';
+                    holder.appendChild(canvas);
+                    wrap.appendChild(holder);
+                    previewCanvas = canvas;
+                    holder.addEventListener('click', (e) => {
+                        const r = canvas.getBoundingClientRect();
+                        placeRel = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+                        drawPlacementMarker(holder, placeRel.x, placeRel.y);
+                        body.querySelector('#sign-apply').disabled = false;
+                    });
+                };
+
+                input.addEventListener('change', async () => {
+                    const file = input.files && input.files[0];
+                    if (!file) return;
+                    if (!isPdfFile(file) || file.size > MAX_PDF_BYTES) { showFileLimitToast(it); input.value = ''; return; }
+                    config.style.display = 'block';
+                    body.querySelector('#sign-preview-wrap').innerHTML = utilSpinner(it ? 'Caricamento PDF...' : 'Loading PDF...');
+                    try {
+                        const ab = await readFileAsArrayBuffer(file);
+                        pdfBytes = new Uint8Array(ab);
+                        const pdfjsLib = await ensurePdfJs();
+                        pdfjsDoc = await pdfjsLib.getDocument({ data: pdfBytes.slice() }).promise;
+                        const sel = body.querySelector('#sign-page');
+                        sel.innerHTML = Array.from({ length: pdfjsDoc.numPages }, (_, i) => `<option value="${i + 1}">${(it ? 'Pagina ' : 'Page ') + (i + 1)}</option>`).join('');
+                        setupPad();
+                        await renderSignPreview(1);
+                    } catch (e) {
+                        body.querySelector('#sign-preview-wrap').innerHTML = `<p class="util-error">${it ? 'Errore nella lettura del PDF.' : 'Error reading PDF.'}</p>`;
+                    }
+                });
+
+                body.querySelector('#sign-page').addEventListener('change', (e) => renderSignPreview(parseInt(e.target.value, 10)));
+                body.querySelector('#sign-size').addEventListener('input', (e) => {
+                    body.querySelector('#sign-size-val').textContent = e.target.value;
+                    if (placeRel && previewCanvas) drawPlacementMarker(previewCanvas.parentElement, placeRel.x, placeRel.y);
+                });
+
+                body.querySelector('#sign-apply').addEventListener('click', async () => {
+                    const pad = body.querySelector('#sign-pad');
+                    if (!placeRel) { showToast(it ? 'Tocca dove posizionare la firma' : 'Tap to place the signature'); return; }
+                    if (pad._hasInk && !pad._hasInk()) { showToast(it ? 'Disegna prima la firma' : 'Draw a signature first'); return; }
+                    const applyBtn = body.querySelector('#sign-apply');
+                    applyBtn.disabled = true; applyBtn.textContent = it ? 'Elaborazione...' : 'Processing...';
+                    try {
+                        const PDFLib = await ensurePDFLib();
+                        const pdfDoc = await PDFLib.PDFDocument.load(pdfBytes.slice());
+                        const page = pdfDoc.getPage(currentPageNum - 1);
+                        const { width: pw, height: ph } = page.getSize();
+                        const pngImage = await pdfDoc.embedPng(pad.toDataURL('image/png'));
+                        const sigW = parseInt(body.querySelector('#sign-size').value, 10);
+                        const sigH = sigW * (pngImage.height / pngImage.width);
+                        const cx = placeRel.x * pw;
+                        const cy = ph - placeRel.y * ph;
+                        page.drawImage(pngImage, { x: cx - sigW / 2, y: cy - sigH / 2, width: sigW, height: sigH });
+                        const bytes = await pdfDoc.save();
+                        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), 'koda-firmato.pdf');
+                        if (window.triggerHaptic) window.triggerHaptic('medium');
+                        showToast(it ? '✅ PDF firmato!' : '✅ PDF signed!');
+                    } catch (e) {
+                        showToast(it ? 'Errore durante la firma.' : 'Signing error.');
+                    }
+                    applyBtn.disabled = false; applyBtn.textContent = it ? 'Applica e scarica' : 'Apply & download';
+                });
+            };
+
             const getPricingBadgeHTML = (pricing) => {
                 if (!pricing) return '';
                 const t = translations[currentLanguage];
@@ -13957,6 +14792,7 @@ window.mountChatbotApp = (container, props) => {
                 }
                 if (historyContent) historyContent.hidden = !sideMenuSectionsExpanded.history;
                 el.conversationListContainer.querySelector(`[data-id="${activeConversationId}"]`)?.classList.add('active');
+                renderUtilityToolsMenu(); // NUOVO: sezione Strumenti/Utility
                 applyTranslations(currentLanguage); // Apply translations to menu items
             };
 
@@ -15298,7 +16134,7 @@ window.mountChatbotApp = (container, props) => {
                 };
 
                 const blockedByOverlay = () => !!document.querySelector(
-                    '.modal-overlay.visible, #notifications-modal, #side-menu.visible, #video-catalog-modal.visible, .category-modal.visible'
+                    '.modal-overlay.visible, .utility-modal-overlay, #notifications-modal, #side-menu.visible, #video-catalog-modal.visible, .category-modal.visible'
                 );
 
                 document.addEventListener('touchstart', (e) => {
@@ -19851,6 +20687,13 @@ ${filtersHTML}
                     return;
                 }
 
+                // 1b. Gestisci il modale Strumenti/Utility
+                const utilityModal = document.getElementById('utility-modal');
+                if (utilityModal) {
+                    utilityModal.remove();
+                    return;
+                }
+
                 // 2. Gestisci i modali custom (review-modal, confirm-modal, etc.)
                 const customModals = document.querySelectorAll('.review-modal.visible, .confirm-modal.visible, .privacy-modal.visible, .privacy-reminder-modal.visible, .playlist-modal.visible, .category-modal.visible, .add-to-collection-modal.visible, .news-detail-modal.visible');
                 if (customModals.length > 0) {
@@ -20769,11 +21612,17 @@ ${filtersHTML}
                             if (window.history.state && window.history.state.modal === 'shared-playlist') window.history.back();
                             break;
                         }
-
+                        case 'open-utility-tool':
+                            toggleSideMenu(false);
+                            openUtilityTool(actionTarget.dataset.utility);
+                            break;
                         case 'toggle-side-menu-section':
                             toggleSideMenuSection(actionTarget.dataset.section);
                             break;
-
+                        case 'close-utility':
+                            if (window.history.state && window.history.state.modal === 'utility') window.history.back();
+                            else closeUtilityModal();
+                            break;
                         case 'back-to-collections':
                             activeCollectionId = null;
                             selectionMode = false;
