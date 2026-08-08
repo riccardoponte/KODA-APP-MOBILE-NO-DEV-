@@ -3232,6 +3232,59 @@
 
         
 
+        /* Stile pulsante e sezione Cronologia nel menu laterale */
+        .side-menu-section-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            width: 100%;
+            padding: 12px 14px;
+            border: none;
+            background: var(--Koda-card);
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--Koda-text);
+            cursor: pointer;
+            text-align: left;
+            margin-bottom: 12px;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .side-menu-section-toggle:hover {
+            background-color: var(--Koda-bg);
+            color: var(--Koda-accent);
+        }
+
+        .side-menu-section-toggle .section-toggle-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .side-menu-section-toggle .section-toggle-chevron {
+            width: 18px;
+            height: 18px;
+            transition: transform 0.2s ease;
+        }
+
+        .side-menu-section-toggle[aria-expanded="true"] .section-toggle-chevron {
+            transform: rotate(180deg);
+        }
+
+        .side-menu-section-content[hidden] {
+            display: none;
+        }
+
+        .side-menu-section-content {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
         .menu-footer {
             margin-top: auto;
             padding-top: 16px;
