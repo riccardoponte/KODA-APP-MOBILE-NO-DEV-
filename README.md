@@ -1,3 +1,122 @@
+🌐 **Lingua / Language:** [🇮🇹 Italiano](#italiano) · [🇬🇧 English](#english)
+
+---
+
+<a id="italiano"></a>
+
+# Koda AI
+
+Koda AI è una progressive web app (PWA) statica per scoprire e confrontare strumenti di intelligenza artificiale e riscrivere prompt. Il modello linguistico viene eseguito direttamente nel browser. L'applicazione non richiede una chiave API per l'IA né un server applicativo.
+
+## Funzionalità
+
+- Ricerca nel catalogo basata su Firestore con ranking deterministico per specializzazione e funzionalità dichiarate di creazione/lettura/modifica (`create`/`read`/`edit`).
+- Confronti strutturati degli strumenti basati su loghi con matrici di funzionalità responsive.
+- Dettagli degli strumenti con collegamenti incrociati a video correlati, notizie, confronti esplicabili e prompt pronti da copiare. Gli articoli di notizie mostrano gli strumenti citati con azioni di apertura e salvataggio.
+- Notizie redatte manualmente in italiano e in inglese con esattamente tre hashtag per elemento.
+- Caricamento progressivo da Firestore per strumenti, video e notizie, con pagine basate su cursore completate durante i periodi di inattività (idle time) del browser.
+- Generazione locale di testo tramite WebGPU e un Web Worker dedicato.
+- Router deterministico bilingue per conoscenza generale, calcoli, percentuali, conversioni di unità, data/ora locale, metriche del testo, riassunti, template, limiti di sicurezza (safety boundaries) e task di scrittura strutturata.
+- Un catalogo guidato e impaginato di 22 concetti di IA, tra cui Progetti, assistenti personalizzati, Connettori, Plugin, Skill, uso di strumenti (tool use), memoria, Deep Research, grounding e fondamenti dei modelli. Ciascun concetto include una spiegazione deterministica bilingue, un diagramma animato responsive e supporto per la riduzione del movimento (reduced-motion).
+- Modalità inline Prompt Optimizer che riscrive un prompt senza abbandonare la conversazione corrente.
+- Cronologia locale delle conversazioni, preferenze e caching PWA.
+- Interfaccia in italiano e inglese.
+
+## Esecuzione locale
+
+L'applicazione utilizza moduli JavaScript, un service worker e WebGPU. Servi la cartella tramite HTTP anziché aprire direttamente `index.html`.
+
+```powershell
+python -m http.server 8080
+```
+
+Apri `http://localhost:8080/` in un browser aggiornato. SmolLM2 utilizza WebGPU quando disponibile e ricorre a WASM come fallback. Anche il recupero del catalogo, i template di prompt e i confronti rimangono disponibili tramite fallback deterministici.
+
+Non è richiesta alcuna installazione di pacchetti né alcuna fase di compilazione (build).
+
+## Test
+
+La suite di regressione locale per l'IA utilizza il test runner integrato di Node e un Worker simulato. Non scarica né esegue SmolLM2.
+
+```powershell
+node --test tests/local-ai.test.mjs
+```
+
+La suite copre il routing in italiano e inglese, i metadati di presentazione dei concetti di IA, le funzionalità del catalogo e i confronti, il Prompt Optimizer, le trasformazioni, la convalida delle conversazioni aperte, le richieste di file bloccate e l'output del modello respinto.
+
+## Architettura
+
+| File | Responsabilità |
+| --- | --- |
+| `index.html` | UI dell'applicazione, chat React, catalogo Firestore, persistenza locale, UI privacy |
+| `local-ai.js` | Routing deterministico, RAG del catalogo, confronto strumenti, riscrittura prompt, prompt del modello, logica di convalida e fallback |
+| `ai-worker.js` | Caricamento di SmolLM2, caching e inferenza al di fuori del thread della UI |
+| `sw.js` | Shell della PWA e runtime caching |
+
+Le specifiche dettagliate del modello si trovano in [AI-MODEL.md](AI-MODEL.md).
+
+## Contratti Dati Firestore
+
+I record degli strumenti possono dichiarare formati e operazioni supportati. Le chiavi di specializzazione stabili sono `excel`, `word`, `pptx`, `pdf`, `images`, `video`, `audio`, `code`, `data` e `automation`.
+
+```json
+{
+	"specializations": [
+		{
+			"type": "pptx",
+			"capabilities": {
+				"create": true,
+				"read": true,
+				"edit": false
+			}
+		}
+	]
+}
+```
+
+Le richieste al catalogo per strumenti che creano file Excel o modificano presentazioni PPTX vengono confrontate con questi campi. Se esistono strumenti per la specializzazione richiesta ma nessuno conferma l'operazione richiesta, Koda segnala tale discrepanza invece di presentare una funzionalità non verificata. I record degli strumenti meno recenti senza `specializations` rimangono leggibili e possono comunque essere individuati tramite corrispondenza di nome, categoria e descrizione.
+
+I record delle notizie memorizzano testo in italiano e inglese inserito manualmente più tre hashtag distinti:
+
+```json
+{
+	"title": { "it": "Titolo italiano", "en": "English title" },
+	"content": { "it": "Contenuto italiano", "en": "English content" },
+	"hashtags": ["AI", "News", "Tecnologia"]
+}
+```
+
+I record di notizie legacy i cui campi `title` e `content` sono stringhe continuano a essere supportati.
+
+## Richieste di file
+
+Le richieste dirette di generazione di un file restituiscono una risposta deterministica di indisponibilità e non invocano il modello locale. Le richieste di scoperta nel catalogo come "consiglia uno strumento per creare file Excel" rimangono supportate e vengono confrontate con le capacità dichiarate degli strumenti.
+
+## Privacy
+
+La chat normale, il recupero del catalogo, la riscrittura dei prompt e l'inferenza del modello vengono eseguiti nel browser. La cronologia delle conversazioni viene memorizzata nel local storage del browser.
+
+Le richieste di rete sono ancora necessarie per la shell dell'applicazione, il catalogo Firestore, il runtime e un download esplicitamente approvato di SmolLM2. I prompt della chat non vengono inviati con tali richieste. Koda non include alcuna chiave API privata per l'IA nel sito statico.
+
+## Distribuzione
+
+Il workflow in `.github/workflows/deploy.yml` pubblica la root del repository su GitHub Pages. Tutti i percorsi dell'applicazione sono relativi, quindi è supportata la distribuzione sotto un sottopercorso del repository.
+
+Dopo aver modificato un modulo applicativo memorizzato nella cache, incrementa `CACHE_VERSION` in `sw.js` affinché le PWA installate ricevano la nuova shell.
+
+## Limitazioni note
+
+- SmolLM2 135M è l'unico modello locale e può essere eseguito tramite WebGPU o WASM.
+- Il testo generato può essere incompleto, incoerente o fattualmente errato. Le informazioni importanti devono essere verificate in modo indipendente.
+- La generazione basata sul modello richiede l'approvazione esplicita di un download di circa 118 MB. Fino all'approvazione, Koda restituisce la bozza deterministica verificata senza avviare il download nel Worker.
+- SmolLM2 è principalmente in lingua inglese e ha una qualità limitata per l'italiano e la conoscenza generale. La convalida di argomento, lingua e ripetizioni può sostituire l'output respinto con un fallback deterministico.
+- Traduzione aperta, riscrittura e conversazione libera possono restituire una bozza verificata qualora l'output del modello alteri nomi o numeri protetti, inventi un URL, divulghi testo del prompt, si ripeta o cambi lingua.
+- L'aggiornamento del catalogo e il caricamento del modello non in cache richiedono una connessione di rete. Le risorse dell'app precedentemente memorizzate nella cache possono funzionare offline.
+
+---
+
+<a id="english"></a>
+
 # Koda AI
 
 Koda AI is a static progressive web app for discovering and comparing AI tools and rewriting prompts. The language model runs in the browser. The app does not require an AI API key or an application server.
