@@ -1,0 +1,1990 @@
+<!DOCTYPE html>
+<html lang="it" class="dark h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Image Studio · Koda</title>
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="image-studio-icon.svg" type="image/svg+xml">
+    <!-- App della sezione Apps di Koda. Originale: "Image Studio" (Applicazioni Desktop e Portable).
+         Tutto avviene nel browser: le immagini non vengono caricate su alcun server. -->
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            accent: '#6366f1'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js"></script>
+    
+    <!-- ImageTracerJS CDN for Raster to SVG Vectorization -->
+    <script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.js"></script>
+    
+    <!-- JSZip CDN for Batch Zip Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <style>
+        .slider-handle {
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(255, 255, 255, 0.8);
+        }
+        
+        .bg-checkerboard {
+            background-color: #1e293b;
+            background-image: 
+                linear-gradient(45deg, #0f172a 25%, transparent 25%), 
+                linear-gradient(-45deg, #0f172a 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #0f172a 75%), 
+                linear-gradient(-45deg, transparent 75%, #0f172a 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+
+        input[type=range] {
+            accent-color: #6366f1;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col" style="padding-bottom: env(safe-area-inset-bottom, 0px);">
+
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <img src="image-studio-icon.svg" alt="" class="w-10 h-10 rounded-xl shadow-lg shadow-indigo-500/20">
+                <div>
+                    <h1 class="text-lg font-bold bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">Image Studio</h1>
+                    <p class="text-xs text-slate-400 hidden sm:block">Toolkit Multi-Immagine Client-Side</p>
+                </div>
+            </div>
+
+            <div id="headerActions" class="flex items-center space-x-3 hidden">
+                <button id="btnAddMoreHeader" class="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition shadow-sm">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Aggiungi Immagini</span>
+                </button>
+                <button id="btnNewSession" class="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition border border-slate-700 shadow-sm">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4 text-indigo-400"></i>
+                    <span class="hidden md:inline">Nuova Sessione</span>
+                </button>
+                <div class="h-5 w-px bg-slate-800 hidden sm:block"></div>
+                <div class="hidden sm:flex items-center space-x-2 text-xs text-slate-400">
+                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Elaborazione Locale Sicura</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 flex flex-col max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- INITIAL DROPZONE VIEW -->
+        <div id="dropzoneView" class="flex-1 flex flex-col items-center justify-center min-h-[500px] border-2 border-dashed border-slate-700 hover:border-indigo-500/80 rounded-2xl bg-slate-900/40 hover:bg-slate-900/80 transition-all p-8 text-center cursor-pointer relative group">
+            <input type="file" id="fileInput" accept="image/*" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+            
+            <div class="w-20 h-20 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:border-indigo-500 transition-all shadow-xl shadow-black/40">
+                <i data-lucide="images" class="w-10 h-10 text-indigo-400 group-hover:text-indigo-300"></i>
+            </div>
+            
+            <h2 class="text-xl font-bold text-white mb-2">Trascina qui le tue immagini (Import Multiplo)</h2>
+            <p class="text-sm text-slate-400 max-w-md mb-6">
+                Seleziona o trascina una o più immagini contemporaneamente (PNG, JPEG, WebP, SVG, GIF). Elaborazione 100% lato client in locale.
+            </p>
+
+            <div class="flex flex-wrap items-center justify-center gap-3 relative z-20">
+                <button onclick="document.getElementById('fileInput').click()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm transition shadow-lg shadow-indigo-600/30 flex items-center space-x-2">
+                    <i data-lucide="folder-open" class="w-4 h-4"></i>
+                    <span>Sfoglia Immagine/i</span>
+                </button>
+                <button id="btnLoadDemo" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-sm transition border border-slate-700 flex items-center space-x-2">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+                    <span>Carica Demo Multi-Immagine</span>
+                </button>
+            </div>
+
+            <div class="mt-8 flex items-center gap-6 text-xs text-slate-500">
+                <span class="flex items-center gap-1.5"><i data-lucide="files" class="w-4 h-4 text-emerald-500"></i> Supporto File Multipli</span>
+                <span class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i> Privacy Totale</span>
+                <span class="flex items-center gap-1.5"><i data-lucide="archive" class="w-4 h-4 text-emerald-500"></i> Export ZIP Batch</span>
+            </div>
+        </div>
+
+        <!-- WORKSPACE VIEW -->
+        <div id="workspaceView" class="hidden flex-1 flex flex-col gap-6">
+            
+            <!-- Asset Gallery Manager Strip -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col gap-3 shadow-md">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <i data-lucide="library" class="w-4 h-4 text-indigo-400"></i>
+                        <span class="text-xs font-bold text-slate-200 uppercase tracking-wider">Galleria Risorse Caricate</span>
+                        <span id="assetCountBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-950 text-indigo-300 border border-indigo-800">0 Immagini</span>
+                    </div>
+
+                    <div class="flex items-center space-x-2">
+                        <button id="btnBatchDownloadResized" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-medium transition flex items-center space-x-1.5 shadow">
+                            <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">Esporta Tutte Ridimensionate (ZIP)</span>
+                        </button>
+                        <button id="btnAddMoreGallery" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition flex items-center space-x-1.5">
+                            <i data-lucide="plus" class="w-3.5 h-3.5 text-indigo-400"></i>
+                            <span>Aggiungi</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Scrollable Asset Cards Carousel -->
+                <div id="assetCarousel" class="flex items-center gap-3 overflow-x-auto pb-2 pt-1">
+                    <!-- Dynamic Asset Thumbnails Cards JS -->
+                </div>
+            </div>
+
+            <!-- Active File Info & Tabs Header -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+                <div class="flex items-center space-x-4">
+                    <div id="thumbnailMini" class="w-12 h-12 rounded-lg bg-checkerboard border border-slate-700 overflow-hidden flex items-center justify-center shrink-0">
+                        <!-- Canvas thumbnail -->
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center space-x-2">
+                            <h3 id="infoFileName" class="font-semibold text-sm text-slate-200 truncate max-w-xs">immagine.png</h3>
+                            <span id="infoFileFormat" class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-950 text-indigo-300 border border-indigo-800">PNG</span>
+                        </div>
+                        <p id="infoDimensions" class="text-xs text-slate-400 mt-0.5 truncate">Originale: 1920 x 1080 px • 1.45 MB</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 overflow-x-auto">
+                    <button data-tab="resize" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold flex items-center space-x-2 transition bg-indigo-600 text-white shadow">
+                        <i data-lucide="sliders" class="w-4 h-4"></i>
+                        <span>Ridimensionamento</span>
+                    </button>
+                    <button data-tab="vector" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold flex items-center space-x-2 transition text-slate-400 hover:text-slate-200">
+                        <i data-lucide="pen-tool" class="w-4 h-4"></i>
+                        <span>Vettorializza SVG</span>
+                    </button>
+                    <button data-tab="icons" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold flex items-center space-x-2 transition text-slate-400 hover:text-slate-200">
+                        <i data-lucide="app-window" class="w-4 h-4"></i>
+                        <span>Icone & Favicon</span>
+                    </button>
+                    <button data-tab="base64" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold flex items-center space-x-2 transition text-slate-400 hover:text-slate-200">
+                        <i data-lucide="code" class="w-4 h-4"></i>
+                        <span>Base64 Data URL</span>
+                    </button>
+                    <button data-tab="base64-batch" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold flex items-center space-x-2 transition text-slate-400 hover:text-slate-200">
+                        <i data-lucide="layers-3" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Batch Data URL</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 1: RESIZE & BEFORE/AFTER SLIDER VIEW -->
+            <div id="tabContent-resize" class="tab-content flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left Controls Panel -->
+                <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-6">
+                    <div class="space-y-5">
+                        <h3 class="text-sm font-bold text-white flex items-center space-x-2 border-b border-slate-800 pb-3">
+                            <i data-lucide="scaling" class="w-4 h-4 text-indigo-400"></i>
+                            <span>Parametri di Ridimensionamento</span>
+                        </h3>
+
+                        <!-- Dimension Inputs -->
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-medium text-slate-300">Dimensioni Target (px)</label>
+                                <button id="btnLockAspect" class="text-xs text-indigo-400 flex items-center space-x-1 hover:text-indigo-300">
+                                    <i data-lucide="link" class="w-3.5 h-3.5" id="aspectIcon"></i>
+                                    <span id="aspectText">Mantieni Proporzioni</span>
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <span class="text-[10px] text-slate-400 block mb-1">Larghezza</span>
+                                    <input type="number" id="inputWidth" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                </div>
+                                <div>
+                                    <span class="text-[10px] text-slate-400 block mb-1">Altezza</span>
+                                    <input type="number" id="inputHeight" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 font-mono">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Presets -->
+                        <div class="space-y-2">
+                            <label class="text-xs font-medium text-slate-300 block">Preset Rapidi Scale</label>
+                            <div class="grid grid-cols-4 gap-2">
+                                <button onclick="applyScalePreset(0.25)" class="px-2 py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-xs text-slate-300 font-mono transition">25%</button>
+                                <button onclick="applyScalePreset(0.50)" class="px-2 py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-xs text-slate-300 font-mono transition">50%</button>
+                                <button onclick="applyScalePreset(0.75)" class="px-2 py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-xs text-slate-300 font-mono transition">75%</button>
+                                <button onclick="applyScalePreset(2.00)" class="px-2 py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-xs text-indigo-300 border border-indigo-900 font-mono transition">200%</button>
+                            </div>
+                        </div>
+
+                        <!-- Format & Quality -->
+                        <div class="space-y-4 pt-2">
+                            <div>
+                                <label class="text-xs font-medium text-slate-300 block mb-1.5">Formato di Esportazione</label>
+                                <select id="selectExportFormat" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                    <option value="image/png">PNG (Senza perdita / Trasparenza)</option>
+                                    <option value="image/jpeg" selected>JPEG (Compresso web)</option>
+                                    <option value="image/webp">WebP (Formato moderno ottimizzato)</option>
+                                </select>
+                            </div>
+
+                            <div id="qualityContainer">
+                                <div class="flex justify-between items-center mb-1">
+                                    <label class="text-xs font-medium text-slate-300">Qualità di Compressione</label>
+                                    <span id="qualityVal" class="text-xs font-mono text-indigo-400">85%</span>
+                                </div>
+                                <input type="range" id="inputQuality" min="1" max="100" value="85" class="w-full">
+                            </div>
+
+                            <div>
+                                <label class="text-xs font-medium text-slate-300 block mb-1.5">Algoritmo di Smoothing Canvas</label>
+                                <select id="selectSmoothing" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                    <option value="high">Bicubico / Smooth (Qualità Alta)</option>
+                                    <option value="medium">Bilineare (Medio)</option>
+                                    <option value="pixelated">Nearest Neighbor (Pixel Art / Nitido)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Size Stats & Download -->
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="text-slate-400">Dimensione Stimata:</span>
+                            <span id="estimatedSize" class="font-mono text-emerald-400 font-bold">--- KB</span>
+                        </div>
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="text-slate-400">Variazione peso:</span>
+                            <span id="sizeDifference" class="font-mono text-slate-300">0%</span>
+                        </div>
+                        <button id="btnDownloadResized" class="w-full py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-sm rounded-xl transition shadow-lg shadow-indigo-600/25 flex items-center justify-center space-x-2">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>Scarica Immagine Corrente</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Visual Comparison Split Viewer -->
+                <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col items-center justify-center relative min-h-[450px] overflow-hidden select-none">
+                    <div class="absolute top-6 left-6 z-20 bg-slate-950/80 backdrop-blur border border-slate-800 text-slate-300 px-3 py-1 rounded-full text-xs font-medium">
+                        Prima (Originale)
+                    </div>
+                    <div class="absolute top-6 right-6 z-20 bg-indigo-950/80 backdrop-blur border border-indigo-800 text-indigo-300 px-3 py-1 rounded-full text-xs font-medium">
+                        Dopo (Elaborata)
+                    </div>
+
+                    <div id="compareContainer" class="relative w-full h-full min-h-[400px] flex items-center justify-center bg-checkerboard rounded-xl overflow-hidden cursor-ew-resize">
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <img id="imgOriginalCompare" class="max-w-full max-h-full object-contain pointer-events-none" alt="Originale">
+                        </div>
+                        <div id="modifiedCompareWrapper" class="absolute inset-0 flex items-center justify-center overflow-hidden" style="clip-path: polygon(50% 0, 100% 0, 100% 100%, 50% 100%);">
+                            <img id="imgModifiedCompare" class="max-w-full max-h-full object-contain pointer-events-none" alt="Modificata">
+                        </div>
+                        <div id="sliderHandle" class="absolute top-0 bottom-0 w-0.5 bg-white z-30 pointer-events-none" style="left: 50%;">
+                            <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-9 h-9 bg-white rounded-full flex items-center justify-center text-slate-900 shadow-2xl slider-handle">
+                                <i data-lucide="chevrons-left-right" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: VECTORIZATION (SVG) -->
+            <div id="tabContent-vector" class="tab-content hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-6">
+                    <div class="space-y-5">
+                        <h3 class="text-sm font-bold text-white flex items-center space-x-2 border-b border-slate-800 pb-3">
+                            <i data-lucide="pen-tool" class="w-4 h-4 text-indigo-400"></i>
+                            <span>Tracciamento Vettoriale SVG</span>
+                        </h3>
+
+                        <div>
+                            <label class="text-xs font-medium text-slate-300 block mb-2">Modalità di Vettorializzazione</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button data-vec-mode="color" class="vec-mode-btn px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold text-center border border-indigo-500">
+                                    Colori
+                                </button>
+                                <button data-vec-mode="bw" class="vec-mode-btn px-3 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold text-center border border-slate-700 hover:bg-slate-700">
+                                    Bianco & Nero
+                                </button>
+                                <button data-vec-mode="grayscale" class="vec-mode-btn px-3 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold text-center border border-slate-700 hover:bg-slate-700">
+                                    Grigi
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="vecColorsContainer">
+                            <div class="flex justify-between items-center mb-1">
+                                <label class="text-xs font-medium text-slate-300">Numero Colori Tavolozza</label>
+                                <span id="vecColorsVal" class="text-xs font-mono text-indigo-400">16</span>
+                            </div>
+                            <input type="range" id="inputVecColors" min="2" max="64" value="16" class="w-full">
+                        </div>
+
+                        <div id="vecThresholdContainer" class="hidden">
+                            <div class="flex justify-between items-center mb-1">
+                                <label class="text-xs font-medium text-slate-300">Soglia Monocromatica</label>
+                                <span id="vecThresholdVal" class="text-xs font-mono text-indigo-400">128</span>
+                            </div>
+                            <input type="range" id="inputVecThreshold" min="1" max="254" value="128" class="w-full">
+                        </div>
+
+                        <div>
+                            <label class="text-xs font-medium text-slate-300 block mb-1.5">Livello di Dettaglio Linee</label>
+                            <select id="selectVecDetail" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                <option value="default">Standard / Bilanciato</option>
+                                <option value="sharp">Bordi Nitidi (Geometrico)</option>
+                                <option value="curvy">Curve Morbide (Organico)</option>
+                                <option value="detailed">Massimo Dettaglio</option>
+                            </select>
+                        </div>
+
+                        <button id="btnGenerateVector" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm rounded-xl transition shadow-lg shadow-indigo-600/25 flex items-center justify-center space-x-2">
+                            <i data-lucide="refresh-cw" class="w-4 h-4" id="vecSpinIcon"></i>
+                            <span>Rigenera Vettoriale SVG</span>
+                        </button>
+                    </div>
+
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="text-slate-400">Dimensione SVG File:</span>
+                            <span id="svgFileSize" class="font-mono text-emerald-400 font-bold">--- KB</span>
+                        </div>
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="text-slate-400">Nodi / Tracciati:</span>
+                            <span id="svgPathCount" class="font-mono text-slate-300">0</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="btnCopySvg" class="py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg transition border border-slate-700 flex items-center justify-center space-x-1.5">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span>Copia SVG</span>
+                            </button>
+                            <button id="btnDownloadSvg" class="py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg transition flex items-center justify-center space-x-1.5">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                <span>Scarica SVG</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col items-center justify-center relative min-h-[450px]">
+                    <div id="svgPreviewBox" class="w-full h-full min-h-[400px] bg-checkerboard rounded-xl p-4 flex items-center justify-center overflow-auto">
+                        <div id="svgContainer" class="max-w-full max-h-full flex items-center justify-center">
+                            <span class="text-sm text-slate-500 flex items-center gap-2">
+                                <i data-lucide="loader" class="w-5 h-5 animate-spin text-indigo-400"></i> Generazione vettoriale in corso...
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: ICON & FAVICON GENERATOR -->
+            <div id="tabContent-icons" class="tab-content hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-6">
+                    <div class="space-y-5">
+                        <h3 class="text-sm font-bold text-white flex items-center space-x-2 border-b border-slate-800 pb-3">
+                            <i data-lucide="app-window" class="w-4 h-4 text-indigo-400"></i>
+                            <span>Configuratore Icone Web & App</span>
+                        </h3>
+
+                        <div>
+                            <label class="text-xs font-medium text-slate-300 block mb-2">Forma dei Bordi Icona</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button data-icon-shape="square" class="icon-shape-btn px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-medium text-center border border-indigo-500">
+                                    Squadrata
+                                </button>
+                                <button data-icon-shape="rounded" class="icon-shape-btn px-3 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium text-center border border-slate-700 hover:bg-slate-700">
+                                    Arrotondata
+                                </button>
+                                <button data-icon-shape="circle" class="icon-shape-btn px-3 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium text-center border border-slate-700 hover:bg-slate-700">
+                                    Circolare
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-xs font-medium text-slate-300 block mb-1.5">Colore di Sfondo</label>
+                            <div class="flex items-center space-x-3">
+                                <select id="selectIconBgType" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                    <option value="transparent">Trasparente</option>
+                                    <option value="white">Bianco (#FFFFFF)</option>
+                                    <option value="black">Nero (#000000)</option>
+                                    <option value="custom">Personalizzato</option>
+                                </select>
+                                <input type="color" id="inputIconBgColor" value="#6366f1" class="w-10 h-9 rounded bg-slate-950 border border-slate-700 cursor-pointer hidden">
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <label class="text-xs font-medium text-slate-300">Margine Interno (Padding)</label>
+                                <span id="iconPaddingVal" class="text-xs font-mono text-indigo-400">0%</span>
+                            </div>
+                            <input type="range" id="inputIconPadding" min="0" max="35" value="0" class="w-full">
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
+                        <p class="text-xs text-slate-400">Genera simultaneamente 7 dimensioni standard per Favicon, Android PWA e Apple Touch.</p>
+                        <button id="btnDownloadAllIcons" class="w-full py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-sm rounded-xl transition shadow-lg shadow-indigo-600/25 flex items-center justify-center space-x-2">
+                            <i data-lucide="archive" class="w-4 h-4"></i>
+                            <span>Scarica Pacchetto Icone (ZIP)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-5 overflow-y-auto max-h-[600px]">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4" id="iconGridContainer">
+                        <!-- Dynamic Icon Cards inserted via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: BASE64 DATA URL ENCODER -->
+            <div id="tabContent-base64" class="tab-content hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-6">
+                    <div class="space-y-5">
+                        <h3 class="text-sm font-bold text-white flex items-center space-x-2 border-b border-slate-800 pb-3">
+                            <i data-lucide="code" class="w-4 h-4 text-indigo-400"></i>
+                            <span>Opzioni Stringa Base64</span>
+                        </h3>
+
+                        <div>
+                            <label class="text-xs font-medium text-slate-300 block mb-1.5">Formato Immagine Codificata</label>
+                            <select id="selectB64Format" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                <option value="image/png">PNG</option>
+                                <option value="image/jpeg">JPEG</option>
+                                <option value="image/webp">WebP</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="text-xs font-medium text-slate-300 block mb-1.5">Formattazione Codice</label>
+                            <select id="selectB64Snippet" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                                <option value="raw">Data URL Puro (data:image/...)</option>
+                                <option value="html">Tag HTML (&lt;img src="..." /&gt;)</option>
+                                <option value="css">CSS (background-image)</option>
+                            </select>
+                        </div>
+
+                        <button id="btnCopyBase64" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm rounded-xl transition shadow-lg shadow-indigo-600/25 flex items-center justify-center space-x-2">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                            <span>Copia Stringa Base64</span>
+                        </button>
+                    </div>
+
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2 text-xs">
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-400">Lunghezza Caratteri:</span>
+                            <span id="b64CharCount" class="font-mono text-indigo-400 font-bold">0</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-400">Dimensione Dati:</span>
+                            <span id="b64ByteSize" class="font-mono text-emerald-400 font-bold">0 KB</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between relative min-h-[350px]">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-slate-300">Anteprima Stringa Generata</span>
+                        <span class="text-[10px] text-slate-500">Pronta per Copia o Embed Diretto</span>
+                    </div>
+                    <textarea id="b64OutputTextarea" readonly class="flex-1 w-full bg-slate-950 border border-slate-800 rounded-xl p-4 font-mono text-xs text-indigo-300 leading-relaxed focus:outline-none resize-none select-all min-h-[250px]"></textarea>
+                </div>
+            </div>
+
+            <!-- TAB 5: BATCH BASE64 DATA URL ENCODER & UNIFIED FILE EXPORT -->
+            <div id="tabContent-base64-batch" class="tab-content hidden flex-1 flex flex-col space-y-6">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col gap-4 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-950 border border-indigo-800 flex items-center justify-center text-indigo-400 shadow-md">
+                                <i data-lucide="layers-3" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-white">Elaborazione Data URL in Serie</h3>
+                                <p class="text-xs text-slate-400">Genera e scarica un file unico contenente tutti i Data URL dell'intera galleria</p>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div>
+                                <span class="text-[10px] text-slate-400 block mb-0.5">Formato</span>
+                                <select id="selectB64BatchFormat" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-medium">
+                                    <option value="image/png">PNG</option>
+                                    <option value="image/jpeg">JPEG</option>
+                                    <option value="image/webp">WebP</option>
+                                </select>
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-400 block mb-0.5">Formattazione Export</span>
+                                <select id="selectB64BatchSnippet" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-medium">
+                                    <option value="json">Struttura JSON (.json)</option>
+                                    <option value="raw">Lista Data URL Puri (.txt)</option>
+                                    <option value="html">Tag HTML (&lt;img src="..." /&gt;)</option>
+                                    <option value="css">Classi CSS (background-image)</option>
+                                </select>
+                            </div>
+
+                            <div class="flex items-center space-x-2 pt-3 sm:pt-0">
+                                <button id="btnProcessBatchBase64" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-xl transition shadow-lg shadow-indigo-600/20 flex items-center space-x-1.5">
+                                    <i data-lucide="play" class="w-4 h-4" id="iconProcessBatch"></i>
+                                    <span id="textProcessBatch">Avvia Elaborazione in Serie</span>
+                                </button>
+
+                                <button id="btnDownloadBatchBase64SingleFile" disabled class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-xl transition shadow-lg shadow-emerald-600/20 flex items-center space-x-1.5">
+                                    <i data-lucide="file-output" class="w-4 h-4"></i>
+                                    <span>Scarica File Unico</span>
+                                </button>
+
+                                <button id="btnCopyBatchBase64All" disabled class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 text-xs font-semibold rounded-xl transition border border-slate-700 flex items-center space-x-1.5">
+                                    <i data-lucide="copy" class="w-4 h-4 text-indigo-400"></i>
+                                    <span>Copia Tutti</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar Container -->
+                    <div id="batchProgressBarContainer" class="hidden space-y-2 pt-2 border-t border-slate-800">
+                        <div class="flex justify-between items-center text-xs">
+                            <span id="batchProgressStatus" class="text-indigo-400 font-medium">In attesa...</span>
+                            <span id="batchProgressPercent" class="font-mono text-slate-300">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-800">
+                            <div id="batchProgressBar" class="bg-gradient-to-r from-indigo-500 to-emerald-400 h-full w-0 transition-all duration-200"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Videata Unica con Lista Immagini Originali e Data URL Generati -->
+                <div id="batchB64ListContainer" class="flex-1 space-y-4 overflow-y-auto max-h-[650px] pr-1">
+                    <!-- Dynamic batch card items populated via JS -->
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Hidden Offscreen Working Canvas -->
+    <canvas id="workCanvas" class="hidden"></canvas>
+
+    <script>
+        // Global Application State (Supports Multi-Image Batch)
+        const state = {
+            images: [], // Array of loaded image objects
+            activeIndex: 0,
+
+            // Resize tab global parameters
+            aspectLocked: true,
+            exportFormat: 'image/jpeg',
+            exportQuality: 0.85,
+            smoothing: 'high',
+
+            // Vector tab global parameters
+            vecMode: 'color',
+            vecColors: 16,
+            vecThreshold: 128,
+            vecDetail: 'default',
+            currentSvgString: '',
+
+            // Icon tab global parameters
+            iconShape: 'square',
+            iconBgType: 'transparent',
+            iconBgCustomColor: '#6366f1',
+            iconPaddingPercent: 0,
+            iconSizes: [16, 32, 48, 64, 128, 192, 512],
+
+            // Base64 tab global parameters
+            b64Format: 'image/png',
+            b64Snippet: 'raw',
+
+            // Batch Base64 parameters
+            b64BatchFormat: 'image/png',
+            b64BatchSnippet: 'json',
+            b64BatchItems: [], // Cached batch items list { fileName, format, width, height, dataUrl, snippet }
+            isBatchProcessing: false, // Prevents concurrent batch executions
+
+            // Comparison Slider state
+            sliderPos: 50,
+            isDraggingSlider: false
+        };
+
+        // DOM Elements
+        const dropzoneView = document.getElementById('dropzoneView');
+        const workspaceView = document.getElementById('workspaceView');
+        const headerActions = document.getElementById('headerActions');
+        const fileInput = document.getElementById('fileInput');
+        const btnAddMoreHeader = document.getElementById('btnAddMoreHeader');
+        const btnAddMoreGallery = document.getElementById('btnAddMoreGallery');
+        const btnNewSession = document.getElementById('btnNewSession');
+        const btnLoadDemo = document.getElementById('btnLoadDemo');
+        const workCanvas = document.getElementById('workCanvas');
+        const workCtx = workCanvas ? workCanvas.getContext('2d') : null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            setupEventListeners();
+        });
+
+        // Safe event listener binder helper
+        function addEv(id, event, fn) {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener(event, fn);
+        }
+
+        function setupEventListeners() {
+            // File selection & Drag/drop for multi-image import
+            if (fileInput) fileInput.addEventListener('change', handleFileSelect);
+            if (btnAddMoreHeader) btnAddMoreHeader.addEventListener('click', () => fileInput && fileInput.click());
+            if (btnAddMoreGallery) btnAddMoreGallery.addEventListener('click', () => fileInput && fileInput.click());
+            if (btnNewSession) btnNewSession.addEventListener('click', resetSession);
+            if (btnLoadDemo) btnLoadDemo.addEventListener('click', loadDemoImages);
+
+            if (dropzoneView) {
+                dropzoneView.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    dropzoneView.classList.add('border-indigo-500', 'bg-slate-900/90');
+                });
+
+                dropzoneView.addEventListener('dragleave', () => {
+                    dropzoneView.classList.remove('border-indigo-500', 'bg-slate-900/90');
+                });
+
+                dropzoneView.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dropzoneView.classList.remove('border-indigo-500', 'bg-slate-900/90');
+                    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                        loadMultipleFiles(e.dataTransfer.files);
+                    }
+                });
+            }
+
+            // Tab switching listeners
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const tabKey = btn.dataset.tab;
+                    switchTab(tabKey);
+                });
+            });
+
+            // Resize Tab Inputs
+            addEv('inputWidth', 'input', (e) => {
+                const active = getActiveImage();
+                if (!active) return;
+                const w = parseInt(e.target.value) || 1;
+                active.targetWidth = w;
+                if (state.aspectLocked && active.aspectRatio) {
+                    active.targetHeight = Math.round(w / active.aspectRatio);
+                    const hInput = document.getElementById('inputHeight');
+                    if (hInput) hInput.value = active.targetHeight;
+                }
+                updateResizedPreview();
+            });
+
+            addEv('inputHeight', 'input', (e) => {
+                const active = getActiveImage();
+                if (!active) return;
+                const h = parseInt(e.target.value) || 1;
+                active.targetHeight = h;
+                if (state.aspectLocked && active.aspectRatio) {
+                    active.targetWidth = Math.round(h * active.aspectRatio);
+                    const wInput = document.getElementById('inputWidth');
+                    if (wInput) wInput.value = active.targetWidth;
+                }
+                updateResizedPreview();
+            });
+
+            addEv('btnLockAspect', 'click', toggleAspectLock);
+            addEv('selectExportFormat', 'change', (e) => {
+                state.exportFormat = e.target.value;
+                const qCont = document.getElementById('qualityContainer');
+                if (qCont) qCont.style.display = e.target.value === 'image/png' ? 'none' : 'block';
+                updateResizedPreview();
+            });
+
+            addEv('inputQuality', 'input', (e) => {
+                state.exportQuality = parseInt(e.target.value) / 100;
+                const qVal = document.getElementById('qualityVal');
+                if (qVal) qVal.textContent = `${e.target.value}%`;
+                updateResizedPreview();
+            });
+
+            addEv('selectSmoothing', 'change', (e) => {
+                state.smoothing = e.target.value;
+                updateResizedPreview();
+            });
+
+            addEv('btnDownloadResized', 'click', downloadResizedImage);
+            addEv('btnBatchDownloadResized', 'click', batchDownloadResizedZip);
+
+            // Compare Split Slider Drag Events
+            const compareContainer = document.getElementById('compareContainer');
+            if (compareContainer) {
+                compareContainer.addEventListener('mousedown', startSliderDrag);
+                compareContainer.addEventListener('touchstart', startSliderDrag, { passive: true });
+            }
+            window.addEventListener('mousemove', handleSliderMove);
+            window.addEventListener('touchmove', handleSliderMove, { passive: true });
+            window.addEventListener('mouseup', stopSliderDrag);
+            window.addEventListener('touchend', stopSliderDrag);
+
+            // Vector Tab Inputs
+            document.querySelectorAll('.vec-mode-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.vec-mode-btn').forEach(b => {
+                        b.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-500');
+                        b.classList.add('bg-slate-800', 'text-slate-300', 'border-slate-700');
+                    });
+                    btn.classList.remove('bg-slate-800', 'text-slate-300', 'border-slate-700');
+                    btn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-500');
+
+                    state.vecMode = btn.dataset.vecMode;
+                    const cCont = document.getElementById('vecColorsContainer');
+                    const tCont = document.getElementById('vecThresholdContainer');
+                    if (cCont) cCont.style.display = state.vecMode === 'color' ? 'block' : 'none';
+                    if (tCont) tCont.style.display = state.vecMode === 'bw' ? 'block' : 'none';
+                    generateVectorSvg();
+                });
+            });
+
+            addEv('inputVecColors', 'input', (e) => {
+                state.vecColors = parseInt(e.target.value);
+                const val = document.getElementById('vecColorsVal');
+                if (val) val.textContent = state.vecColors;
+            });
+            addEv('inputVecColors', 'change', generateVectorSvg);
+
+            addEv('inputVecThreshold', 'input', (e) => {
+                state.vecThreshold = parseInt(e.target.value);
+                const val = document.getElementById('vecThresholdVal');
+                if (val) val.textContent = state.vecThreshold;
+            });
+            addEv('inputVecThreshold', 'change', generateVectorSvg);
+
+            addEv('selectVecDetail', 'change', (e) => {
+                state.vecDetail = e.target.value;
+                generateVectorSvg();
+            });
+
+            addEv('btnGenerateVector', 'click', generateVectorSvg);
+            addEv('btnDownloadSvg', 'click', downloadSvgFile);
+            addEv('btnCopySvg', 'click', copySvgToClipboard);
+
+            // Icon Tab Inputs
+            document.querySelectorAll('.icon-shape-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.icon-shape-btn').forEach(b => {
+                        b.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-500');
+                        b.classList.add('bg-slate-800', 'text-slate-300', 'border-slate-700');
+                    });
+                    btn.classList.remove('bg-slate-800', 'text-slate-300', 'border-slate-700');
+                    btn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-500');
+                    
+                    state.iconShape = btn.dataset.iconShape;
+                    renderIconsGrid();
+                });
+            });
+
+            addEv('selectIconBgType', 'change', (e) => {
+                state.iconBgType = e.target.value;
+                const customCol = document.getElementById('inputIconBgColor');
+                if (customCol) customCol.classList.toggle('hidden', state.iconBgType !== 'custom');
+                renderIconsGrid();
+            });
+
+            addEv('inputIconBgColor', 'input', (e) => {
+                state.iconBgCustomColor = e.target.value;
+                renderIconsGrid();
+            });
+
+            addEv('inputIconPadding', 'input', (e) => {
+                state.iconPaddingPercent = parseInt(e.target.value);
+                const padVal = document.getElementById('iconPaddingVal');
+                if (padVal) padVal.textContent = `${state.iconPaddingPercent}%`;
+                renderIconsGrid();
+            });
+
+            addEv('btnDownloadAllIcons', 'click', downloadAllIconsZip);
+
+            // Base64 Tab Inputs
+            addEv('selectB64Format', 'change', (e) => {
+                state.b64Format = e.target.value;
+                updateBase64Code();
+            });
+            addEv('selectB64Snippet', 'change', (e) => {
+                state.b64Snippet = e.target.value;
+                updateBase64Code();
+            });
+            addEv('btnCopyBase64', 'click', copyBase64ToClipboard);
+
+            // Batch Base64 Tab Inputs
+            addEv('selectB64BatchFormat', 'change', (e) => {
+                state.b64BatchFormat = e.target.value;
+                if (state.b64BatchItems.length > 0) {
+                    processBatchBase64Sequential();
+                }
+            });
+            addEv('selectB64BatchSnippet', 'change', (e) => {
+                state.b64BatchSnippet = e.target.value;
+                if (state.b64BatchItems.length > 0) {
+                    reformatBatchSnippets();
+                }
+            });
+            addEv('btnProcessBatchBase64', 'click', () => {
+                processBatchBase64Sequential();
+            });
+            addEv('btnDownloadBatchBase64SingleFile', 'click', downloadBatchBase64SingleFile);
+            addEv('btnCopyBatchBase64All', 'click', copyBatchBase64All);
+        }
+
+        function handleFileSelect(e) {
+            if (e.target.files && e.target.files.length > 0) {
+                loadMultipleFiles(e.target.files);
+            }
+        }
+
+        function loadMultipleFiles(fileList) {
+            const validFiles = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+            if (validFiles.length === 0) {
+                showToast('Seleziona almeno un file immagine valido.', 'error');
+                return;
+            }
+
+            let loadedCount = 0;
+            const initialLength = state.images.length;
+
+            validFiles.forEach((file) => {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const item = {
+                            id: Date.now() + '_' + Math.random().toString(36).substr(2, 6),
+                            file: file,
+                            fileName: file.name,
+                            fileFormat: file.type ? file.type.split('/')[1].toUpperCase() : 'PNG',
+                            originalSize: file.size,
+                            originalWidth: img.width,
+                            originalHeight: img.height,
+                            aspectRatio: img.width / img.height,
+                            originalImage: img,
+                            targetWidth: img.width,
+                            targetHeight: img.height
+                        };
+                        state.images.push(item);
+                        loadedCount++;
+
+                        if (loadedCount === validFiles.length) {
+                            if (initialLength === 0) {
+                                state.activeIndex = 0;
+                            } else {
+                                state.activeIndex = state.images.length - 1; // Focus newly added
+                            }
+                            initWorkspace();
+                            showToast(`${validFiles.length} immagind/e caricate con successo!`, 'success');
+                        }
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function loadDemoImages() {
+            // Generate 2 demo canvas images to showcase multi-image feature
+            const demoCanvas1 = document.createElement('canvas');
+            demoCanvas1.width = 800;
+            demoCanvas1.height = 800;
+            const ctx1 = demoCanvas1.getContext('2d');
+            const g1 = ctx1.createLinearGradient(0, 0, 800, 800);
+            g1.addColorStop(0, '#6366f1');
+            g1.addColorStop(1, '#ec4899');
+            ctx1.fillStyle = g1;
+            ctx1.fillRect(0, 0, 800, 800);
+            ctx1.fillStyle = '#ffffff';
+            ctx1.font = 'bold 80px sans-serif';
+            ctx1.textAlign = 'center';
+            ctx1.fillText('Asset 1', 400, 420);
+
+            const demoCanvas2 = document.createElement('canvas');
+            demoCanvas2.width = 1200;
+            demoCanvas2.height = 600;
+            const ctx2 = demoCanvas2.getContext('2d');
+            const g2 = ctx2.createLinearGradient(0, 0, 1200, 600);
+            g2.addColorStop(0, '#0ea5e9');
+            g2.addColorStop(1, '#10b981');
+            ctx2.fillStyle = g2;
+            ctx2.fillRect(0, 0, 1200, 600);
+            ctx2.fillStyle = '#ffffff';
+            ctx2.font = 'bold 80px sans-serif';
+            ctx2.textAlign = 'center';
+            ctx2.fillText('Asset 2 Banner', 600, 320);
+
+            const img1 = new Image();
+            const img2 = new Image();
+
+            let loaded = 0;
+            const checkDone = () => {
+                loaded++;
+                if (loaded === 2) {
+                    state.images = [
+                        {
+                            id: 'demo_1',
+                            file: null,
+                            fileName: 'demo-asset-1.png',
+                            fileFormat: 'PNG',
+                            originalSize: 45000,
+                            originalWidth: 800,
+                            originalHeight: 800,
+                            aspectRatio: 1,
+                            originalImage: img1,
+                            targetWidth: 800,
+                            targetHeight: 800
+                        },
+                        {
+                            id: 'demo_2',
+                            file: null,
+                            fileName: 'demo-banner-2.png',
+                            fileFormat: 'PNG',
+                            originalSize: 65000,
+                            originalWidth: 1200,
+                            originalHeight: 600,
+                            aspectRatio: 2,
+                            originalImage: img2,
+                            targetWidth: 1200,
+                            targetHeight: 600
+                        }
+                    ];
+                    state.activeIndex = 0;
+                    initWorkspace();
+                    showToast('Demo multi-immagine caricata!', 'info');
+                }
+            };
+
+            img1.onload = checkDone;
+            img1.src = demoCanvas1.toDataURL('image/png');
+            img2.onload = checkDone;
+            img2.src = demoCanvas2.toDataURL('image/png');
+        }
+
+        function resetSession() {
+            state.images = [];
+            state.activeIndex = 0;
+            state.b64BatchItems = [];
+            dropzoneView.classList.remove('hidden');
+            workspaceView.classList.add('hidden');
+            headerActions.classList.add('hidden');
+            fileInput.value = '';
+            showToast('Nuova sessione avviata.', 'info');
+        }
+
+        function getActiveImage() {
+            if (state.images.length === 0) return null;
+            if (state.activeIndex >= state.images.length) state.activeIndex = 0;
+            return state.images[state.activeIndex];
+        }
+
+        function initWorkspace() {
+            if (state.images.length === 0) {
+                resetSession();
+                return;
+            }
+
+            renderAssetGallery();
+            updateWorkspaceForActiveImage();
+
+            dropzoneView.classList.add('hidden');
+            workspaceView.classList.remove('hidden');
+            headerActions.classList.remove('hidden');
+        }
+
+        function renderAssetGallery() {
+            const carousel = document.getElementById('assetCarousel');
+            carousel.innerHTML = '';
+
+            document.getElementById('assetCountBadge').textContent = 
+                `${state.images.length} ${state.images.length === 1 ? 'Immagine' : 'Immagini'}`;
+
+            state.images.forEach((item, index) => {
+                const isActive = index === state.activeIndex;
+                
+                const card = document.createElement('div');
+                card.className = `relative shrink-0 flex items-center space-x-3 px-3 py-2 rounded-xl border transition-all cursor-pointer select-none ${
+                    isActive 
+                    ? 'bg-indigo-950/80 border-indigo-500 shadow-md shadow-indigo-500/20 text-white' 
+                    : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                }`;
+
+                card.onclick = () => {
+                    state.activeIndex = index;
+                    renderAssetGallery();
+                    updateWorkspaceForActiveImage();
+                };
+
+                // Mini preview box
+                const thumbBox = document.createElement('div');
+                thumbBox.className = 'w-9 h-9 rounded-lg bg-checkerboard border border-slate-700 overflow-hidden flex items-center justify-center shrink-0';
+                const thumbImg = document.createElement('img');
+                thumbImg.src = item.originalImage.src;
+                thumbImg.className = 'max-w-full max-h-full object-contain';
+                thumbBox.appendChild(thumbImg);
+
+                // Meta text
+                const metaText = document.createElement('div');
+                metaText.className = 'flex flex-col text-left';
+                metaText.innerHTML = `
+                    <span class="text-xs font-semibold truncate max-w-[120px]">${item.fileName}</span>
+                    <span class="text-[10px] opacity-70 font-mono">${item.originalWidth}x${item.originalHeight} px</span>
+                `;
+
+                // Delete X button
+                const delBtn = document.createElement('button');
+                delBtn.className = 'ml-2 p-1 rounded-md hover:bg-rose-950 hover:text-rose-300 transition text-slate-500';
+                delBtn.innerHTML = `<i data-lucide="x" class="w-3.5 h-3.5"></i>`;
+                delBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    removeImageAtIndex(index);
+                };
+
+                card.appendChild(thumbBox);
+                card.appendChild(metaText);
+                card.appendChild(delBtn);
+                carousel.appendChild(card);
+            });
+
+            lucide.createIcons();
+        }
+
+        function removeImageAtIndex(index) {
+            state.images.splice(index, 1);
+            if (state.activeIndex >= state.images.length) {
+                state.activeIndex = Math.max(0, state.images.length - 1);
+            }
+            if (state.images.length === 0) {
+                resetSession();
+            } else {
+                initWorkspace();
+                showToast('Immagine rimossa dalla sessione.', 'info');
+            }
+        }
+
+        function updateWorkspaceForActiveImage() {
+            const active = getActiveImage();
+            if (!active) return;
+
+            // Update File Info
+            document.getElementById('infoFileName').textContent = active.fileName;
+            document.getElementById('infoFileFormat').textContent = active.fileFormat;
+            document.getElementById('infoDimensions').textContent = 
+                `Originale: ${active.originalWidth} x ${active.originalHeight} px • ${formatBytes(active.originalSize)}`;
+
+            // Create mini thumbnail in header toolbar
+            const thumbCanvas = document.createElement('canvas');
+            thumbCanvas.width = 48;
+            thumbCanvas.height = 48;
+            const tCtx = thumbCanvas.getContext('2d');
+            tCtx.drawImage(active.originalImage, 0, 0, 48, 48);
+            const thumbContainer = document.getElementById('thumbnailMini');
+            thumbContainer.innerHTML = '';
+            thumbContainer.appendChild(thumbCanvas);
+
+            // Set inputs
+            document.getElementById('inputWidth').value = active.targetWidth;
+            document.getElementById('inputHeight').value = active.targetHeight;
+            document.getElementById('imgOriginalCompare').src = active.originalImage.src;
+
+            // Update previews for active tab
+            updateResizedPreview();
+            generateVectorSvg();
+            renderIconsGrid();
+            updateBase64Code();
+        }
+
+        function switchTab(tabKey) {
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                if (b.dataset.tab === tabKey) {
+                    b.classList.remove('text-slate-400', 'hover:text-slate-200');
+                    b.classList.add('bg-indigo-600', 'text-white', 'shadow');
+                } else {
+                    b.classList.remove('bg-indigo-600', 'text-white', 'shadow');
+                    b.classList.add('text-slate-400', 'hover:text-slate-200');
+                }
+            });
+
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+
+            const targetTab = document.getElementById(`tabContent-${tabKey}`);
+            if (targetTab) targetTab.classList.remove('hidden');
+
+            if (tabKey === 'base64-batch') {
+                renderBatchBase64View();
+            }
+        }
+
+        // Sequential Async Batch Process (One-by-One to prevent page freeze)
+        async function processBatchBase64Sequential() {
+            if (state.images.length === 0) {
+                showToast('Carica almeno un\'immagine prima di avviare il batch.', 'warning');
+                return;
+            }
+
+            if (state.isBatchProcessing) return;
+            state.isBatchProcessing = true;
+
+            const btnProcess = document.getElementById('btnProcessBatchBase64');
+            const iconProcess = document.getElementById('iconProcessBatch');
+            const textProcess = document.getElementById('textProcessBatch');
+            const btnDownload = document.getElementById('btnDownloadBatchBase64SingleFile');
+            const btnCopy = document.getElementById('btnCopyBatchBase64All');
+
+            const progressContainer = document.getElementById('batchProgressBarContainer');
+            const progressStatus = document.getElementById('batchProgressStatus');
+            const progressPercent = document.getElementById('batchProgressPercent');
+            const progressBar = document.getElementById('batchProgressBar');
+
+            if (btnProcess) btnProcess.disabled = true;
+            if (btnDownload) btnDownload.disabled = true;
+            if (btnCopy) btnCopy.disabled = true;
+            if (iconProcess) iconProcess.classList.add('animate-spin');
+            if (textProcess) textProcess.textContent = 'Elaborazione in corso...';
+
+            if (progressContainer) progressContainer.classList.remove('hidden');
+            if (progressBar) progressBar.style.width = '0%';
+            if (progressPercent) progressPercent.textContent = '0%';
+
+            state.b64BatchItems = [];
+            renderBatchBase64View(); // Clear previous view and show status
+
+            const total = state.images.length;
+
+            for (let i = 0; i < total; i++) {
+                const item = state.images[i];
+
+                if (progressStatus) {
+                    progressStatus.textContent = `Convertendo immagine ${i + 1} di ${total}: "${item.fileName}"...`;
+                }
+
+                // Yield execution to the browser main thread to keep UI fluid and responsive
+                await new Promise(resolve => setTimeout(resolve, 30));
+
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = item.originalWidth;
+                tempCanvas.height = item.originalHeight;
+                const ctx = tempCanvas.getContext('2d');
+                ctx.drawImage(item.originalImage, 0, 0);
+
+                const dataUrl = tempCanvas.toDataURL(state.b64BatchFormat);
+                const formattedSnippet = formatBatchSnippet(dataUrl, item, state.b64BatchFormat, state.b64BatchSnippet);
+
+                const batchItem = {
+                    id: item.id,
+                    index: i,
+                    fileName: item.fileName,
+                    format: state.b64BatchFormat,
+                    originalSize: item.originalSize,
+                    width: item.originalWidth,
+                    height: item.originalHeight,
+                    dataUrl: dataUrl,
+                    snippet: formattedSnippet,
+                    originalSrc: item.originalImage.src
+                };
+
+                state.b64BatchItems.push(batchItem);
+
+                // Update Progress UI
+                const currentPercent = Math.round(((i + 1) / total) * 100);
+                if (progressBar) progressBar.style.width = `${currentPercent}%`;
+                if (progressPercent) progressPercent.textContent = `${currentPercent}%`;
+
+                // Update List view incrementally
+                renderBatchBase64View();
+            }
+
+            // Finished sequence
+            state.isBatchProcessing = false;
+            if (btnProcess) btnProcess.disabled = false;
+            if (btnDownload) btnDownload.disabled = false;
+            if (btnCopy) btnCopy.disabled = false;
+            if (iconProcess) iconProcess.classList.remove('animate-spin');
+            if (textProcess) textProcess.textContent = 'Avvia Elaborazione in Serie';
+
+            if (progressStatus) {
+                progressStatus.textContent = `Completata elaborazione di ${total} immagini in serie!`;
+            }
+
+            showToast(`Elaborate ${total} immagini in serie con successo!`, 'success');
+        }
+
+        function formatBatchSnippet(dataUrl, item, format, snippetType) {
+            if (snippetType === 'html') {
+                return `<img src="${dataUrl}" alt="${item.fileName}" width="${item.originalWidth}" height="${item.originalHeight}" />`;
+            } else if (snippetType === 'css') {
+                const sanitizedClass = item.fileName.toLowerCase().replace(/[^a-z0-9]/g, '-');
+                return `.${sanitizedClass} {\n  background-image: url('${dataUrl}');\n  width: ${item.originalWidth}px;\n  height: ${item.originalHeight}px;\n}`;
+            }
+            return dataUrl;
+        }
+
+        function reformatBatchSnippets() {
+            if (state.b64BatchItems.length === 0) return;
+            state.b64BatchItems.forEach(item => {
+                item.snippet = formatBatchSnippet(item.dataUrl, item, item.format, state.b64BatchSnippet);
+            });
+            renderBatchBase64View();
+        }
+
+        function renderBatchBase64View() {
+            const container = document.getElementById('batchB64ListContainer');
+            const btnDownload = document.getElementById('btnDownloadBatchBase64SingleFile');
+            const btnCopy = document.getElementById('btnCopyBatchBase64All');
+
+            if (!container) return;
+
+            container.innerHTML = '';
+
+            const hasItems = state.b64BatchItems.length > 0;
+            if (btnDownload && !state.isBatchProcessing) btnDownload.disabled = !hasItems;
+            if (btnCopy && !state.isBatchProcessing) btnCopy.disabled = !hasItems;
+
+            if (!hasItems && !state.isBatchProcessing) {
+                container.innerHTML = `
+                    <div class="p-10 text-center bg-slate-900/50 rounded-2xl border border-slate-800 flex flex-col items-center justify-center space-y-3">
+                        <div class="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-indigo-400">
+                            <i data-lucide="play-circle" class="w-6 h-6"></i>
+                        </div>
+                        <h4 class="text-sm font-bold text-slate-200">Elaborazione in Serie Pronta</h4>
+                        <p class="text-xs text-slate-400 max-w-md">
+                            Premi il pulsante <span class="text-indigo-400 font-semibold">'Avvia Elaborazione in Serie'</span> in alto per convertire una ad una tutte le immagini caricate senza bloccare la pagina.
+                        </p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            state.b64BatchItems.forEach((item, idx) => {
+                const card = document.createElement('div');
+                card.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row gap-4 items-start md:items-center justify-between shadow-sm animate-fadeIn';
+
+                const bytes = Math.round(item.dataUrl.length * 0.75);
+
+                card.innerHTML = `
+                    <!-- Left: Original Image & Info -->
+                    <div class="flex items-center space-x-3 shrink-0 w-full md:w-64">
+                        <div class="w-14 h-14 rounded-lg bg-checkerboard border border-slate-700 overflow-hidden flex items-center justify-center shrink-0">
+                            <img src="${item.originalSrc}" class="max-w-full max-h-full object-contain" alt="${item.fileName}">
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h4 class="text-xs font-bold text-slate-200 truncate">${item.fileName}</h4>
+                            <p class="text-[10px] text-slate-400 font-mono mt-0.5">${item.width} x ${item.height} px</p>
+                            <span class="text-[10px] font-mono text-emerald-400 font-semibold">${formatBytes(bytes)}</span>
+                        </div>
+                    </div>
+
+                    <!-- Middle: Data URL snippet text box -->
+                    <div class="flex-1 w-full min-w-0">
+                        <div class="relative">
+                            <textarea readonly class="w-full h-20 bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-[11px] text-indigo-300 leading-relaxed focus:outline-none resize-none select-all">${item.snippet}</textarea>
+                            <span class="absolute bottom-2 right-3 text-[9px] font-mono text-slate-500 bg-slate-900/80 px-1.5 py-0.5 rounded border border-slate-800">
+                                ${item.snippet.length.toLocaleString()} caratteri
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Right: Individual Copy & Download buttons -->
+                    <div class="flex flex-row md:flex-col gap-2 shrink-0 w-full md:w-36">
+                        <button onclick="copySingleItemB64(${idx})" class="flex-1 py-1.5 px-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold transition flex items-center justify-center space-x-1 shadow">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Copia</span>
+                        </button>
+                        <button onclick="downloadSingleItemB64(${idx})" class="flex-1 py-1.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg text-xs font-medium transition flex items-center justify-center space-x-1">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>Scarica .txt</span>
+                        </button>
+                    </div>
+                `;
+
+                container.appendChild(card);
+            });
+
+            lucide.createIcons();
+        }
+
+        function downloadBatchBase64SingleFile() {
+            if (state.b64BatchItems.length === 0) return;
+
+            let fileContent = '';
+            let fileExt = 'txt';
+            let mimeType = 'text/plain';
+
+            if (state.b64BatchSnippet === 'json') {
+                fileExt = 'json';
+                mimeType = 'application/json';
+                const jsonPayload = state.b64BatchItems.map(item => ({
+                    fileName: item.fileName,
+                    width: item.width,
+                    height: item.height,
+                    format: item.format,
+                    dataUrl: item.dataUrl
+                }));
+                fileContent = JSON.stringify(jsonPayload, null, 2);
+            } else if (state.b64BatchSnippet === 'raw') {
+                fileContent = state.b64BatchItems.map(item => `# ${item.fileName} (${item.width}x${item.height}px)\n${item.dataUrl}`).join('\n\n');
+            } else if (state.b64BatchSnippet === 'html') {
+                fileExt = 'html';
+                mimeType = 'text/html';
+                fileContent = state.b64BatchItems.map(item => item.snippet).join('\n');
+            } else if (state.b64BatchSnippet === 'css') {
+                fileExt = 'css';
+                mimeType = 'text/css';
+                fileContent = state.b64BatchItems.map(item => item.snippet).join('\n\n');
+            }
+
+            const blob = new Blob([fileContent], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.download = `batch_data_urls_image_studio.${fileExt}`;
+            link.href = url;
+            link.click();
+            URL.revokeObjectURL(url);
+            showToast(`File unico 'batch_data_urls_image_studio.${fileExt}' scaricato!`, 'success');
+        }
+
+        function copyBatchBase64All() {
+            if (state.b64BatchItems.length === 0) return;
+
+            let fullText = '';
+            if (state.b64BatchSnippet === 'json') {
+                const jsonPayload = state.b64BatchItems.map(item => ({
+                    fileName: item.fileName,
+                    width: item.width,
+                    height: item.height,
+                    format: item.format,
+                    dataUrl: item.dataUrl
+                }));
+                fullText = JSON.stringify(jsonPayload, null, 2);
+            } else {
+                fullText = state.b64BatchItems.map(item => item.snippet).join('\n\n');
+            }
+
+            copyToClipboard(fullText, `Copiati tutti i ${state.b64BatchItems.length} Data URL negli appunti!`);
+        }
+
+        function copySingleItemB64(idx) {
+            const item = state.b64BatchItems[idx];
+            if (!item) return;
+            copyToClipboard(item.snippet, `Data URL di '${item.fileName}' copiato!`);
+        }
+
+        function downloadSingleItemB64(idx) {
+            const item = state.b64BatchItems[idx];
+            if (!item) return;
+            const blob = new Blob([item.snippet], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const nameWithoutExt = item.fileName.substring(0, item.fileName.lastIndexOf('.')) || item.fileName;
+            link.download = `${nameWithoutExt}_dataurl.txt`;
+            link.href = url;
+            link.click();
+            URL.revokeObjectURL(url);
+            showToast(`Scaricato file Data URL per ${item.fileName}`, 'success');
+        }
+
+        function toggleAspectLock() {
+            state.aspectLocked = !state.aspectLocked;
+            const active = getActiveImage();
+            const icon = document.getElementById('aspectIcon');
+            const text = document.getElementById('aspectText');
+            if (state.aspectLocked) {
+                if (icon) icon.setAttribute('data-lucide', 'link');
+                if (text) text.textContent = 'Mantieni Proporzioni';
+                if (active) {
+                    active.targetHeight = Math.round(active.targetWidth / active.aspectRatio);
+                    const hInput = document.getElementById('inputHeight');
+                    if (hInput) hInput.value = active.targetHeight;
+                    updateResizedPreview();
+                }
+            } else {
+                if (icon) icon.setAttribute('data-lucide', 'link-2-off');
+                if (text) text.textContent = 'Libero';
+            }
+            lucide.createIcons();
+        }
+
+        function applyScalePreset(scale) {
+            const active = getActiveImage();
+            if (!active) return;
+            active.targetWidth = Math.round(active.originalWidth * scale);
+            active.targetHeight = Math.round(active.originalHeight * scale);
+            document.getElementById('inputWidth').value = active.targetWidth;
+            document.getElementById('inputHeight').value = active.targetHeight;
+            updateResizedPreview();
+        }
+
+        function updateResizedPreview() {
+            const active = getActiveImage();
+            if (!active) return;
+
+            workCanvas.width = active.targetWidth;
+            workCanvas.height = active.targetHeight;
+
+            if (state.smoothing === 'pixelated') {
+                workCtx.imageSmoothingEnabled = false;
+            } else {
+                workCtx.imageSmoothingEnabled = true;
+                workCtx.imageSmoothingQuality = state.smoothing;
+            }
+
+            workCtx.clearRect(0, 0, workCanvas.width, workCanvas.height);
+            workCtx.drawImage(active.originalImage, 0, 0, active.targetWidth, active.targetHeight);
+
+            const format = state.exportFormat;
+            const quality = format === 'image/png' ? undefined : state.exportQuality;
+            const dataUrl = workCanvas.toDataURL(format, quality);
+
+            const imgModified = document.getElementById('imgModifiedCompare');
+            imgModified.src = dataUrl;
+
+            const estimatedBytes = Math.round(dataUrl.length * 0.75);
+            document.getElementById('estimatedSize').textContent = formatBytes(estimatedBytes);
+
+            const diff = Math.round(((estimatedBytes - active.originalSize) / active.originalSize) * 100);
+            const diffSpan = document.getElementById('sizeDifference');
+            if (diff > 0) {
+                diffSpan.textContent = `+${diff}% (Più pesante)`;
+                diffSpan.className = 'font-mono text-amber-400 font-bold';
+            } else {
+                diffSpan.textContent = `${diff}% (Riduzione)`;
+                diffSpan.className = 'font-mono text-emerald-400 font-bold';
+            }
+        }
+
+        // Comparison Split Slider Drag Functions
+        function startSliderDrag(e) {
+            state.isDraggingSlider = true;
+            updateSliderPos(e);
+        }
+
+        function stopSliderDrag() {
+            state.isDraggingSlider = false;
+        }
+
+        function handleSliderMove(e) {
+            if (!state.isDraggingSlider) return;
+            updateSliderPos(e);
+        }
+
+        function updateSliderPos(e) {
+            const container = document.getElementById('compareContainer');
+            const rect = container.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            let offset = clientX - rect.left;
+            
+            if (offset < 0) offset = 0;
+            if (offset > rect.width) offset = rect.width;
+
+            const percentage = (offset / rect.width) * 100;
+            state.sliderPos = percentage;
+
+            document.getElementById('sliderHandle').style.left = `${percentage}%`;
+            document.getElementById('modifiedCompareWrapper').style.clipPath = 
+                `polygon(${percentage}% 0, 100% 0, 100% 100%, ${percentage}% 100%)`;
+        }
+
+        function downloadResizedImage() {
+            const active = getActiveImage();
+            if (!active) return;
+
+            const ext = state.exportFormat.split('/')[1];
+            const nameWithoutExt = active.fileName.substring(0, active.fileName.lastIndexOf('.')) || active.fileName;
+            const downloadName = `${nameWithoutExt}_${active.targetWidth}x${active.targetHeight}.${ext}`;
+            
+            const link = document.createElement('a');
+            link.download = downloadName;
+            link.href = workCanvas.toDataURL(state.exportFormat, state.exportQuality);
+            link.click();
+            showToast(`Scaricato: ${downloadName}`, 'success');
+        }
+
+        function batchDownloadResizedZip() {
+            if (state.images.length === 0) return;
+            if (typeof JSZip === 'undefined') {
+                showToast('Libreria JSZip non ancora disponibile.', 'error');
+                return;
+            }
+
+            const zip = new JSZip();
+            const folder = zip.folder("immagini_ridimensionate");
+
+            state.images.forEach((item) => {
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = item.targetWidth || item.originalWidth;
+                tempCanvas.height = item.targetHeight || item.originalHeight;
+                const ctx = tempCanvas.getContext('2d');
+                
+                if (state.smoothing === 'pixelated') {
+                    ctx.imageSmoothingEnabled = false;
+                } else {
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = state.smoothing;
+                }
+
+                ctx.drawImage(item.originalImage, 0, 0, tempCanvas.width, tempCanvas.height);
+
+                const format = state.exportFormat;
+                const quality = format === 'image/png' ? undefined : state.exportQuality;
+                const dataUrl = tempCanvas.toDataURL(format, quality);
+
+                const ext = format.split('/')[1];
+                const baseName = item.fileName.substring(0, item.fileName.lastIndexOf('.')) || item.fileName;
+                const fileName = `${baseName}_${tempCanvas.width}x${tempCanvas.height}.${ext}`;
+                const b64Data = dataUrl.replace(/^data:image\/\w+;base64,/, "");
+                
+                folder.file(fileName, b64Data, { base64: true });
+            });
+
+            zip.generateAsync({ type: "blob" }).then((content) => {
+                const link = document.createElement('a');
+                link.download = "batch_ridimensionate.zip";
+                link.href = URL.createObjectURL(content);
+                link.click();
+                showToast(`Archivio ZIP con ${state.images.length} immagini scaricato!`, 'success');
+            });
+        }
+
+        function generateVectorSvg() {
+            const active = getActiveImage();
+            if (!active) return;
+
+            const spinIcon = document.getElementById('vecSpinIcon');
+            if (spinIcon) spinIcon.classList.add('animate-spin');
+
+            const container = document.getElementById('svgContainer');
+            if (container) {
+                container.innerHTML = `<span class="text-sm text-slate-500 flex items-center gap-2"><i data-lucide="loader" class="w-5 h-5 animate-spin text-indigo-400"></i> Tracciamento vettoriale in corso...</span>`;
+            }
+            lucide.createIcons();
+
+            setTimeout(() => {
+                try {
+                    const maxDim = 1000;
+                    let vecW = active.originalWidth;
+                    let vecH = active.originalHeight;
+                    if (vecW > maxDim || vecH > maxDim) {
+                        if (vecW > vecH) {
+                            vecH = Math.round((maxDim / vecW) * vecH);
+                            vecW = maxDim;
+                        } else {
+                            vecW = Math.round((maxDim / vecH) * vecW);
+                            vecH = maxDim;
+                        }
+                    }
+
+                    const tempCanvas = document.createElement('canvas');
+                    tempCanvas.width = vecW;
+                    tempCanvas.height = vecH;
+                    const tCtx = tempCanvas.getContext('2d');
+                    tCtx.drawImage(active.originalImage, 0, 0, vecW, vecH);
+                    let imgData = tCtx.getImageData(0, 0, vecW, vecH);
+
+                    let options = {
+                        ltres: 1,
+                        qtres: 1,
+                        pathomit: 8,
+                        colorquantcycles: 3,
+                        scale: 1
+                    };
+
+                    if (state.vecDetail === 'sharp') {
+                        options.ltres = 0.5;
+                        options.qtres = 0.5;
+                        options.pathomit = 2;
+                    } else if (state.vecDetail === 'curvy') {
+                        options.ltres = 3;
+                        options.qtres = 3;
+                        options.pathomit = 12;
+                    } else if (state.vecDetail === 'detailed') {
+                        options.ltres = 0.1;
+                        options.qtres = 0.1;
+                        options.pathomit = 0;
+                    }
+
+                    if (state.vecMode === 'color') {
+                        options.numberofcolors = state.vecColors;
+                        options.colorsampling = 2;
+                    } else if (state.vecMode === 'bw') {
+                        const data = imgData.data;
+                        const thresh = state.vecThreshold;
+                        for (let i = 0; i < data.length; i += 4) {
+                            const avg = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                            const v = avg < thresh ? 0 : 255;
+                            data[i] = v;
+                            data[i + 1] = v;
+                            data[i + 2] = v;
+                        }
+                        options.numberofcolors = 2;
+                        options.colorsampling = 0;
+                    } else if (state.vecMode === 'grayscale') {
+                        options.numberofcolors = 8;
+                        options.colorsampling = 1;
+                    }
+
+                    const svgString = ImageTracer.imagedataToSVG(imgData, options);
+                    state.currentSvgString = svgString;
+
+                    if (container) container.innerHTML = svgString;
+
+                    const bytes = new Blob([svgString], { type: 'image/svg+xml' }).size;
+                    const elSize = document.getElementById('svgFileSize');
+                    if (elSize) elSize.textContent = formatBytes(bytes);
+                    const pathCount = (svgString.match(/<path/g) || []).length;
+                    const elPaths = document.getElementById('svgPathCount');
+                    if (elPaths) elPaths.textContent = pathCount;
+
+                } catch (err) {
+                    console.error('Vectorization error:', err);
+                    showToast('Errore durante il tracciamento vettoriale.', 'error');
+                } finally {
+                    if (spinIcon) spinIcon.classList.remove('animate-spin');
+                }
+            }, 50);
+        }
+
+        function downloadSvgFile() {
+            const active = getActiveImage();
+            if (!state.currentSvgString || !active) return;
+            const blob = new Blob([state.currentSvgString], { type: 'image/svg+xml' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const nameWithoutExt = active.fileName.substring(0, active.fileName.lastIndexOf('.')) || active.fileName;
+            link.download = `${nameWithoutExt}_vector.svg`;
+            link.href = url;
+            link.click();
+            URL.revokeObjectURL(url);
+            showToast('SVG Scaricato con successo!', 'success');
+        }
+
+        function copySvgToClipboard() {
+            if (!state.currentSvgString) return;
+            copyToClipboard(state.currentSvgString, 'Codice SVG copiato negli appunti!');
+        }
+
+        function renderIconsGrid() {
+            const active = getActiveImage();
+            if (!active) return;
+
+            const grid = document.getElementById('iconGridContainer');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            state.iconSizes.forEach(size => {
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+
+                if (state.iconBgType !== 'transparent') {
+                    ctx.fillStyle = state.iconBgType === 'white' ? '#ffffff' : 
+                                    state.iconBgType === 'black' ? '#000000' : state.iconBgCustomColor;
+                    
+                    if (state.iconShape === 'square') {
+                        ctx.fillRect(0, 0, size, size);
+                    } else if (state.iconShape === 'rounded') {
+                        drawRoundedRect(ctx, 0, 0, size, size, size * 0.2);
+                        ctx.fill();
+                    } else if (state.iconShape === 'circle') {
+                        ctx.beginPath();
+                        ctx.arc(size/2, size/2, size/2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                ctx.save();
+                if (state.iconShape === 'rounded') {
+                    drawRoundedRect(ctx, 0, 0, size, size, size * 0.2);
+                    ctx.clip();
+                } else if (state.iconShape === 'circle') {
+                    ctx.beginPath();
+                    ctx.arc(size/2, size/2, size/2, 0, Math.PI * 2);
+                    ctx.clip();
+                }
+
+                const pad = (state.iconPaddingPercent / 100) * size;
+                const drawW = size - (pad * 2);
+                const drawH = size - (pad * 2);
+                ctx.drawImage(active.originalImage, pad, pad, drawW, drawH);
+                ctx.restore();
+
+                const card = document.createElement('div');
+                card.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col items-center justify-between gap-3 text-center';
+                
+                const previewBox = document.createElement('div');
+                previewBox.className = 'w-20 h-20 rounded-lg bg-checkerboard border border-slate-800 flex items-center justify-center overflow-hidden p-1';
+                
+                const previewImg = document.createElement('img');
+                previewImg.src = canvas.toDataURL('image/png');
+                previewImg.className = 'max-w-full max-h-full object-contain';
+                previewBox.appendChild(previewImg);
+
+                const label = document.createElement('div');
+                label.innerHTML = `
+                    <span class="text-xs font-bold text-slate-200 block">${size} x ${size}</span>
+                    <span class="text-[10px] text-slate-500 block">${getIconLabel(size)}</span>
+                `;
+
+                const downloadBtn = document.createElement('button');
+                downloadBtn.className = 'w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded text-xs font-medium transition flex items-center justify-center space-x-1';
+                downloadBtn.innerHTML = `<i data-lucide="download" class="w-3.5 h-3.5"></i> <span>PNG</span>`;
+                downloadBtn.onclick = () => {
+                    const link = document.createElement('a');
+                    link.download = `favicon-${size}x${size}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                    showToast(`Favicon ${size}x${size} scaricata!`, 'success');
+                };
+
+                card.appendChild(previewBox);
+                card.appendChild(label);
+                card.appendChild(downloadBtn);
+                grid.appendChild(card);
+            });
+
+            lucide.createIcons();
+        }
+
+        function getIconLabel(size) {
+            switch(size) {
+                case 16: return 'Favicon Tab';
+                case 32: return 'Favicon Standard';
+                case 48: return 'Desktop App';
+                case 64: return 'High-DPI Favicon';
+                case 128: return 'Web App Store';
+                case 192: return 'Android Launcher';
+                case 512: return 'PWA Splash Screen';
+                default: return 'Icona Standard';
+            }
+        }
+
+        function drawRoundedRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        function downloadAllIconsZip() {
+            const active = getActiveImage();
+            if (!active || typeof JSZip === 'undefined') {
+                showToast('Libreria JSZip in caricamento...', 'warning');
+                return;
+            }
+
+            const zip = new JSZip();
+            const folder = zip.folder("icons");
+
+            state.iconSizes.forEach(size => {
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+
+                if (state.iconBgType !== 'transparent') {
+                    ctx.fillStyle = state.iconBgType === 'white' ? '#ffffff' : 
+                                    state.iconBgType === 'black' ? '#000000' : state.iconBgCustomColor;
+                    if (state.iconShape === 'square') {
+                        ctx.fillRect(0, 0, size, size);
+                    } else if (state.iconShape === 'rounded') {
+                        drawRoundedRect(ctx, 0, 0, size, size, size * 0.2);
+                        ctx.fill();
+                    } else if (state.iconShape === 'circle') {
+                        ctx.beginPath();
+                        ctx.arc(size/2, size/2, size/2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                ctx.save();
+                if (state.iconShape === 'rounded') {
+                    drawRoundedRect(ctx, 0, 0, size, size, size * 0.2);
+                    ctx.clip();
+                } else if (state.iconShape === 'circle') {
+                    ctx.beginPath();
+                    ctx.arc(size/2, size/2, size/2, 0, Math.PI * 2);
+                    ctx.clip();
+                }
+
+                const pad = (state.iconPaddingPercent / 100) * size;
+                ctx.drawImage(active.originalImage, pad, pad, size - pad*2, size - pad*2);
+                ctx.restore();
+
+                const b64Data = canvas.toDataURL('image/png').replace(/^data:image\/png;base64,/, "");
+                folder.file(`icon-${size}x${size}.png`, b64Data, { base64: true });
+            });
+
+            zip.generateAsync({ type: "blob" }).then(function(content) {
+                const link = document.createElement('a');
+                link.download = "icons_bundle.zip";
+                link.href = URL.createObjectURL(content);
+                link.click();
+                showToast('Archivio ZIP con tutte le icone generato!', 'success');
+            });
+        }
+
+        function updateBase64Code() {
+            const active = getActiveImage();
+            if (!active) return;
+
+            workCanvas.width = active.originalWidth;
+            workCanvas.height = active.originalHeight;
+            workCtx.clearRect(0, 0, workCanvas.width, workCanvas.height);
+            workCtx.drawImage(active.originalImage, 0, 0);
+
+            const dataUrl = workCanvas.toDataURL(state.b64Format);
+            let outputSnippet = dataUrl;
+
+            if (state.b64Snippet === 'html') {
+                outputSnippet = `<img src="${dataUrl}" alt="${active.fileName}" width="${active.originalWidth}" height="${active.originalHeight}" />`;
+            } else if (state.b64Snippet === 'css') {
+                outputSnippet = `background-image: url('${dataUrl}');`;
+            }
+
+            const textarea = document.getElementById('b64OutputTextarea');
+            if (textarea) textarea.value = outputSnippet;
+
+            const charEl = document.getElementById('b64CharCount');
+            if (charEl) charEl.textContent = outputSnippet.length.toLocaleString();
+            const bytes = Math.round(dataUrl.length * 0.75);
+            const sizeEl = document.getElementById('b64ByteSize');
+            if (sizeEl) sizeEl.textContent = formatBytes(bytes);
+        }
+
+        function copyBase64ToClipboard() {
+            const textarea = document.getElementById('b64OutputTextarea');
+            if (!textarea || !textarea.value) return;
+            copyToClipboard(textarea.value, 'Stringa Base64 copiata negli appunti!');
+        }
+
+        function formatBytes(bytes, decimals = 2) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+        }
+
+        function copyToClipboard(text, successMsg) {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast(successMsg, 'success');
+                }).catch(() => {
+                    fallbackCopyTextToClipboard(text, successMsg);
+                });
+            } else {
+                fallbackCopyTextToClipboard(text, successMsg);
+            }
+        }
+
+        function fallbackCopyTextToClipboard(text, successMsg) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.top = "0";
+            textArea.style.left = "0";
+            textArea.style.position = "fixed";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'success');
+            } catch (err) {
+                showToast('Errore durante la copia.', 'error');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            
+            let bgClass = 'bg-slate-800 text-slate-100 border-slate-700';
+            let iconName = 'info';
+            
+            if (type === 'success') {
+                bgClass = 'bg-emerald-950 text-emerald-200 border-emerald-800';
+                iconName = 'check-circle-2';
+            } else if (type === 'error') {
+                bgClass = 'bg-rose-950 text-rose-200 border-rose-800';
+                iconName = 'alert-triangle';
+            } else if (type === 'warning') {
+                bgClass = 'bg-amber-950 text-amber-200 border-amber-800';
+                iconName = 'alert-circle';
+            }
+
+            toast.className = `pointer-events-auto flex items-center space-x-2 px-4 py-3 rounded-xl border shadow-xl text-xs font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${bgClass}`;
+            toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4"></i><span>${message}</span>`;
+            
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+    </script>
+</body>
+</html>

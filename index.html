@@ -9932,7 +9932,7 @@
             animation: koda-wallpaper 18s ease-in-out infinite alternate;
         }
         @keyframes koda-wallpaper { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(-25deg); } }
-        .koda-launcher-grid { width: min(100%, 420px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 2px; }
+        .koda-launcher-grid { width: min(100%, 420px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 8px; }
         .koda-launcher-app {
             display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0;
             background: none; border: 0; padding: 0; color: var(--Koda-text); cursor: pointer; font: inherit;
@@ -9947,7 +9947,7 @@
         .koda-launcher-app:active .koda-launcher-icon { transform: scale(.9); }
         .koda-launcher-app:focus-visible { outline: none; }
         .koda-launcher-app:focus-visible .koda-launcher-icon { outline: 2px solid var(--Koda-accent); outline-offset: 3px; }
-        .koda-launcher-label { font-size: 11.5px; letter-spacing: -.1px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+        .koda-launcher-label { font-size: 11px; letter-spacing: -.2px; font-weight: 600; max-width: 100%; overflow: hidden; text-align: center; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
         .koda-launcher-app.is-soon { cursor: default; opacity: .55; }
         .koda-launcher-app.is-soon .koda-launcher-icon { background: rgba(128, 128, 128, .18); border: 1.5px dashed rgba(128, 128, 128, .5); box-shadow: none; color: var(--Koda-text-secondary); }
         .koda-launcher-app.is-soon svg { width: 24px; height: 24px; }
@@ -9991,7 +9991,7 @@
         #settings-modal .settings-page { height: auto !important; min-height: 100%; }
         .settings-page > * { flex-shrink: 0; }
         .settings-page .settings-header, .settings-subheader { display: flex !important; align-items: center; gap: 10px; margin: 0 0 22px !important; padding-top: 8px; justify-content: flex-start !important; }
-        .settings-page .settings-header h2, .settings-subheader h2 { flex: 1; margin: 0 !important; font-size: 28px; font-weight: 900; letter-spacing: -.8px; }
+        .settings-page .settings-header h2, .settings-subheader h2 { flex: 1; text-align: left !important; margin: 0 !important; font-size: 28px; font-weight: 900; letter-spacing: -.8px; }
         .settings-back, .settings-close {
             width: 42px; height: 42px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%;
             border: 0; background: var(--Koda-bg-light); color: var(--Koda-text); cursor: pointer; font-size: 26px; line-height: 1;
@@ -10016,6 +10016,11 @@
             color: var(--Koda-text); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; text-align: left;
         }
         .settings-choice + .settings-choice { border-top: 1px solid rgba(128, 128, 128, .14); }
+        .settings-choice > span:first-child { display: inline-flex; align-items: center; gap: 12px; }
+        .settings-choice-icon { width: 34px; height: 34px; flex: 0 0 auto; border-radius: 10px; display: inline-grid; place-items: center; }
+        .settings-choice-icon svg { width: 19px; height: 19px; }
+        .settings-choice-icon.is-dark { color: #c7d2fe; background: #1e1b4b; }
+        .settings-choice-icon.is-light { color: #b45309; background: #fef3c7; }
         .settings-choice-check { color: var(--Koda-accent); font-weight: 900; opacity: 0; }
         .settings-choice[aria-pressed="true"] .settings-choice-check { opacity: 1; }
         .settings-field-label { display: block; font-size: 11px; font-weight: 800; color: var(--Koda-text-secondary); text-transform: uppercase; letter-spacing: 1.5px; margin: 0 0 10px; }
@@ -11212,6 +11217,14 @@
                     name: { it: 'MarkitDown', en: 'MarkitDown' },
                     background: 'transparent',
                     icon: '<img src="apps/markitdown-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
+                }
+                ,{
+                    id: 'image-studio',
+                    url: 'apps/image-studio.html',
+                    iconUrl: 'apps/image-studio-icon.svg',
+                    name: { it: 'Image Studio', en: 'Image Studio' },
+                    background: 'transparent',
+                    icon: '<img src="apps/image-studio-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
                 }
             ];
             const closeKodaApp = (fromHistory = false) => {
@@ -16148,8 +16161,8 @@ ${filtersHTML}
                 } else if (section === 'theme') {
                     title = SECTIONS.theme;
                     body = `<div class="settings-choices" role="group" aria-label="${SECTIONS.theme}">
-                        ${option('set-theme', 'theme', 'dark', currentTheme, `🌙 ${it ? 'Scuro' : 'Dark'}`)}
-                        ${option('set-theme', 'theme', 'light', currentTheme, `☀️ ${it ? 'Chiaro' : 'Light'}`)}
+                        ${option('set-theme', 'theme', 'dark', currentTheme, `<span class="settings-choice-icon is-dark">${icon('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>')}</span>${it ? 'Scuro' : 'Dark'}`)}
+                        ${option('set-theme', 'theme', 'light', currentTheme, `<span class="settings-choice-icon is-light">${icon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>')}</span>${it ? 'Chiaro' : 'Light'}`)}
                     </div>`;
                 } else {
                     section = '';
