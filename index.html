@@ -17391,11 +17391,11 @@ ${filtersHTML}
                          </div>
 
                          <!-- Sticky Footer Buttons -->
-                         <div style="position: sticky; bottom: 0; background: linear-gradient(to top, var(--Koda-bg) 80%, transparent); padding: 24px; display: flex; flex-direction: column; gap: 12px; padding-bottom: max(24px, env(safe-area-inset-bottom));">
-                             <button id="add-app-btn" style="width: 100%; padding: 14px; border-radius: 500px; background-color: var(--Koda-accent); color: #000; font-size: 16px; font-weight: 700; border: none; cursor: pointer; transition: transform 0.2s ease, background-color 0.2s ease;" onmouseover="this.style.transform='scale(1.04)'; this.style.backgroundColor='#1ed760';" onmouseout="this.style.transform='scale(1)'; this.style.backgroundColor='var(--Koda-accent)';">
+                         <div style="position: sticky; bottom: 0; background: linear-gradient(to top, var(--Koda-bg) 80%, transparent); padding: 24px; display: flex; flex-direction: row-reverse; gap: 12px; padding-bottom: max(24px, env(safe-area-inset-bottom));">
+                             <button id="add-app-btn" style="flex: 1 1 0; min-width: 0; padding: 14px; border-radius: 500px; background-color: var(--Koda-accent); color: #000; font-size: 16px; font-weight: 700; border: none; cursor: pointer; transition: transform 0.2s ease, background-color 0.2s ease;" onmouseover="this.style.transform='scale(1.04)'; this.style.backgroundColor='#1ed760';" onmouseout="this.style.transform='scale(1)'; this.style.backgroundColor='var(--Koda-accent)';">
                                  ${t.addAppButton}
                              </button>
-                             <button data-action="close-modal" style="width: 100%; padding: 14px; border-radius: 500px; background-color: transparent; border: 1px solid var(--Koda-text-secondary); color: var(--Koda-text); font-size: 16px; font-weight: 700; cursor: pointer; transition: border-color 0.2s ease;" onmouseover="this.style.borderColor='var(--Koda-text)';" onmouseout="this.style.borderColor='var(--Koda-text-secondary)';">
+                             <button data-action="close-modal" style="flex: 1 1 0; min-width: 0; padding: 14px; border-radius: 500px; background-color: transparent; border: 1px solid var(--Koda-text-secondary); color: var(--Koda-text); font-size: 16px; font-weight: 700; cursor: pointer; transition: border-color 0.2s ease;" onmouseover="this.style.borderColor='var(--Koda-text)';" onmouseout="this.style.borderColor='var(--Koda-text-secondary)';">
                                  ${t.cancel}
                              </button>
                          </div>
