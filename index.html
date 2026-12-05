@@ -19627,11 +19627,34 @@ ${filtersHTML}
                 renderStep();
             };
 
-            // Mostra l'onboarding solo al primo avvio (dopo la registrazione ospite)
-            const maybeShowOnboarding = () => {
-                if (readStoredValue('koda-onboarding-done', null, value => value === 'true')) return;
-                // Attendi che la vista sia renderizzata e la nav sia visibile
-                setTimeout(() => showOnboarding(), 400);
+            // Il tour parte solo quando non c'è più nulla davanti all'app: registrazione,
+            // messaggio privacy (e l'eventuale informativa aperta da lì) e altre finestre.
+            const isBlockingOverlayOpen = () => Boolean(
+                document.getElementById('first-launch-modal')
+                || document.querySelector('#privacy-reminder-modal.visible, #privacy-modal.visible')
+                || document.getElementById('modal-container')?.children.length
+                || document.getElementById('local-ai-consent-modal')
+            );
+            const waitForFreeScreen = () => new Promise(resolve => {
+                const check = () => (isBlockingOverlayOpen() ? setTimeout(check, 300) : resolve());
+                check();
+            });
+
+            // Mostra l'onboarding solo al primo avvio (dopo registrazione e condizioni)
+            let onboardingScheduled = false;
+            const maybeShowOnboarding = async () => {
+                if (onboardingScheduled || readStoredValue('koda-onboarding-done', null, value => value === 'true')) return;
+                onboardingScheduled = true;
+                try {
+                    if (typeof window.kodaWaitForPrivacy === 'function') await window.kodaWaitForPrivacy();
+                    await waitForFreeScreen();
+                    // Attendi che la vista sia renderizzata e la nav sia visibile
+                    await new Promise(resolve => setTimeout(resolve, 400));
+                    await waitForFreeScreen();
+                    showOnboarding();
+                } finally {
+                    onboardingScheduled = false;
+                }
             };
 
             const showFirstLaunchRegistration = () => {
@@ -21822,6 +21845,18 @@ ${filtersHTML}
             privacyReminderModal.classList.remove('visible');
         }
 
+        // Il tour iniziale deve partire solo dopo che l'utente ha gestito il messaggio
+        // sulla privacy: qui si espone una promessa che si risolve in quel momento.
+        let privacyReminderHandled = readPagePreference('privacyReminderSeen', null, value => value === 'true') === 'true';
+        const privacyWaiters = [];
+        function markPrivacyReminderHandled() {
+            privacyReminderHandled = true;
+            privacyWaiters.splice(0).forEach(resolve => resolve());
+        }
+        window.kodaWaitForPrivacy = () => privacyReminderHandled
+            ? Promise.resolve()
+            : new Promise(resolve => privacyWaiters.push(resolve));
+
         function checkPrivacyReminder() {
             const hasSeenReminder = readPagePreference('privacyReminderSeen', null, value => value === 'true');
             if (!hasSeenReminder) {
@@ -21838,6 +21873,7 @@ ${filtersHTML}
 
         privacyReadBtn.addEventListener('click', function () {
             hidePrivacyReminder();
+            markPrivacyReminderHandled();
             window.showDynamicPrivacyModal();
             if (dontShowAgainCheckbox.checked) {
                 writePagePreference('privacyReminderSeen', 'true');
@@ -21849,6 +21885,7 @@ ${filtersHTML}
                 writePagePreference('privacyReminderSeen', 'true');
             }
             hidePrivacyReminder();
+            markPrivacyReminderHandled();
         });
 
         window.addEventListener('load', checkPrivacyReminder);
