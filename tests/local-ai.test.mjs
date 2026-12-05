@@ -39,8 +39,12 @@ class FakeWorker {
 
 // All'avvio nessun modello è scaricato: i test che usano Gemma lo scaricano (withGemma).
 const localStorageValues = new Map();
-// Gemma 3 1B richiede WebGPU: lo si simula (configurabile per il test "senza WebGPU").
-Object.defineProperty(globalThis.navigator, 'gpu', { value: {}, configurable: true });
+// Gemma 3 1B richiede WebGPU. Di base i test girano SENZA WebGPU (risposte verificate);
+// i test del modello lo attivano con withWebGPU / withGemma.
+const setWebGPU = enabled => {
+    if (enabled) Object.defineProperty(globalThis.navigator, 'gpu', { value: {}, configurable: true });
+    else delete globalThis.navigator.gpu;
+};
 globalThis.localStorage = {
     getItem: key => localStorageValues.get(key) ?? null,
     setItem: (key, value) => localStorageValues.set(key, String(value)),
@@ -70,14 +74,22 @@ const ask = (message, { lang = 'it', tools = [], mode = 'catalog', messages = []
 const queueModelOutput = text => modelOutputs.push(text);
 
 // Scarica (finto) Gemma per la durata del test e poi lo rimuove.
-const withGemma = async run => {
+const withWebGPU = async run => {
+    setWebGPU(true);
+    try {
+        await run();
+    } finally {
+        setWebGPU(false);
+    }
+};
+const withGemma = run => withWebGPU(async () => {
     await localModule.localAI.downloadModel('gemma3-1b');
     try {
         await run();
     } finally {
         await localModule.localAI.removeModel('gemma3-1b');
     }
-};
+});
 
 test.beforeEach(() => {
     modelOutputs.length = 0;
@@ -793,17 +805,12 @@ test('Gemma introduces catalog results without changing the verified cards', asy
 });
 
 test('does not offer a download on devices without WebGPU', async () => {
-    const gpu = globalThis.navigator.gpu;
-    delete globalThis.navigator.gpu;
-    try {
-        const result = await ask('scrivi una email per chiedere ferie', { mode: 'prompt-rewrite' });
-        assert.match(result.text, /1\. RUOLO/);
-        assert.equal(workerRequests.length, 0);
-        assert.equal(localModule.localAI.getStatus().reason, 'WEBGPU_REQUIRED');
-    } finally {
-        Object.defineProperty(globalThis.navigator, 'gpu', { value: gpu, configurable: true });
-    }
+    const result = await ask('scrivi una email per chiedere ferie', { mode: 'prompt-rewrite' });
+    assert.match(result.text, /1\. RUOLO/);
+    assert.equal(workerRequests.length, 0);
+    assert.equal(localModule.localAI.getStatus().reason, 'WEBGPU_REQUIRED');
 });
+
 
 test('pauses the model after a crash and resumes it on request', async () => {
     await withGemma(async () => {
@@ -814,6 +821,7 @@ test('pauses the model after a crash and resumes it on request', async () => {
         assert.equal(localStorageValues.has('koda-local-ai-inflight'), false, 'flag rimosso a risposta ricevuta');
     });
     // Un nuovo avvio con il flag ancora presente segnala il crash.
+    setWebGPU(true);
     localStorageValues.set('koda-local-ai-inflight', String(Date.now()));
     const source = (await readFile(new URL('../local-ai.js', import.meta.url), 'utf8'))
         .replace("const WORKER_URL = new URL('./ai-worker.js', import.meta.url);", "const WORKER_URL = new URL('file:///ai-worker.js');");
@@ -833,9 +841,10 @@ test('pauses the model after a crash and resumes it on request', async () => {
     assert.equal(restarted.localAI.isModelCrashed(), false);
     assert.equal(localStorageValues.has('koda-local-ai-crashed'), false);
     await restarted.localAI.removeModel('gemma3-1b');
+    setWebGPU(false);
 });
 
-test('does not offer the model on low-memory devices', async () => {
+test('does not offer the model on low-memory devices', () => withWebGPU(async () => {
     Object.defineProperty(globalThis.navigator, 'deviceMemory', { value: 2, configurable: true });
     try {
         assert.equal(localModule.localAI.canRunModel('gemma3-1b'), false);
@@ -846,9 +855,18 @@ test('does not offer the model on low-memory devices', async () => {
         delete globalThis.navigator.deviceMemory;
     }
     assert.equal(localModule.localAI.canRunModel('gemma3-1b'), true);
-});
+}));
 
-test('requires explicit consent before a model-backed request can download files', async () => {
+test('asks to download the model on the first chat message of a compatible device', () => withWebGPU(async () => {
+    const result = await ask('ciao');
+    assert.equal(result.metadata.intent, 'free-chat-greeting');
+    assert.equal(result.metadata.strategy, 'verified-fallback');
+    assert.ok(result.metadata.quickReplies.includes("Trova un'AI"));
+    assert.equal(localModule.localAI.getStatus().reason, 'MODEL_DOWNLOAD_CONSENT_REQUIRED');
+    assert.equal(workerRequests.length, 0);
+}));
+
+test('requires explicit consent before a model-backed request can download files', () => withWebGPU(async () => {
     queueModelOutput('The Apollo project costs 25 euros.');
 
     const result = await ask('traduci in inglese: Il progetto Apollo costa 25 euro.');
@@ -858,4 +876,4 @@ test('requires explicit consent before a model-backed request can download files
     assert.equal(localModule.localAI.getStatus().state, 'consent-required');
     assert.equal(localModule.localAI.getStatus().reason, 'MODEL_DOWNLOAD_CONSENT_REQUIRED');
     assert.equal(localModule.localAI.getStatus().downloadBytes, 763000000);
-});
+}));

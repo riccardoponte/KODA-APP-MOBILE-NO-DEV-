@@ -12253,6 +12253,8 @@ window.mountChatbotApp = (container, props) => {
                 const model = localAIService?.getSelectedModel();
                 if (!model || localAIService.isModelDownloaded(model.key)) return;
                 if (typeof localAIService.canRunModel === 'function' && !localAIService.canRunModel(model.key)) return;
+                // Dopo "Non ora" non si ripropone a ogni messaggio (resta disponibile nelle Impostazioni).
+                try { if (sessionStorage.getItem('koda-ai-consent-dismissed') === '1') return; } catch (e) { /* noop */ }
                 const isIT = currentLanguage === 'it';
                 const plannedBackend = navigator.gpu ? 'WebGPU (fallback WASM)' : 'WASM';
                 const modal = document.createElement('div');
@@ -12285,7 +12287,10 @@ window.mountChatbotApp = (container, props) => {
                         </div>
                     </div>`;
                 document.body.appendChild(modal);
-                document.getElementById('local-ai-consent-cancel')?.addEventListener('click', closeLocalAIConsentModal);
+                document.getElementById('local-ai-consent-cancel')?.addEventListener('click', () => {
+                    try { sessionStorage.setItem('koda-ai-consent-dismissed', '1'); } catch (e) { /* noop */ }
+                    closeLocalAIConsentModal();
+                });
                 document.getElementById('local-ai-consent-download')?.addEventListener('click', async event => {
                     const button = event.currentTarget;
                     const statusElement = document.getElementById('local-ai-consent-status');

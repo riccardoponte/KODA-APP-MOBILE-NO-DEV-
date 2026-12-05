@@ -3314,8 +3314,12 @@ export async function* sendLocalMessageStream(chat, message) {
     const fileRequest = !promptRewrite && looksLikeFileRequest(cleanMessage);
     const selectedModel = MODEL_CATALOG[selectedModelKey];
     const selectedModelDownloaded = downloadedModelKeys.has(selectedModelKey);
-    const modelReady = isModelSupportedOnDevice(selectedModelKey) && !workerUnavailable && !modelCrashed && selectedModelDownloaded;
-    responseChat.modelFirst = modelReady && selectedModel.capabilities.freeChat;
+    // Il modello è "usabile" se il dispositivo lo regge e non ha causato crash; è "pronto" se è
+    // anche scaricato. Con un modello usabile la chat è generativa: se manca il download, la
+    // risposta usa il testo verificato e Koda chiede il consenso per scaricarlo.
+    const modelUsable = isModelSupportedOnDevice(selectedModelKey) && !workerUnavailable && !modelCrashed;
+    const modelReady = modelUsable && selectedModelDownloaded;
+    responseChat.modelFirst = modelUsable && selectedModel.capabilities.freeChat;
 
     const plan = promptRewrite
         ? createPromptRewritePlan(responseChat, cleanMessage)
