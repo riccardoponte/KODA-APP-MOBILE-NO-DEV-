@@ -12187,8 +12187,20 @@ window.mountChatbotApp = (container, props) => {
 
             const getStorageKey = () => `conversations_${currentUser.uid || 'guest'}`;
 
+            // Le bolle "sta caricando" sono temporanee: non vanno salvate né ripristinate
+            // (se l'app si chiude a metà risposta resterebbero bloccate per sempre).
+            const withoutLoadingBubbles = source => {
+                const clean = {};
+                for (const [id, conversation] of Object.entries(source || {})) {
+                    clean[id] = conversation && Array.isArray(conversation.messages)
+                        ? { ...conversation, messages: conversation.messages.filter(message => message?.sender !== 'loading') }
+                        : conversation;
+                }
+                return clean;
+            };
+
             const loadConversations = () => {
-                conversations = readStoredJSON(getStorageKey(), {});
+                conversations = withoutLoadingBubbles(readStoredJSON(getStorageKey(), {}));
                 const savedActiveId = readStoredValue(`activeConversationId_${currentUser.uid || 'guest'}`, null, value => value.length <= 200);
                 activeConversationId = savedActiveId && conversations[savedActiveId] ? savedActiveId : null;
 
@@ -12198,7 +12210,7 @@ window.mountChatbotApp = (container, props) => {
             };
 
             const saveConversations = (newConversations) => {
-                if (!writeStoredJSON(getStorageKey(), newConversations)) {
+                if (!writeStoredJSON(getStorageKey(), withoutLoadingBubbles(newConversations))) {
                     conversations = readStoredJSON(getStorageKey(), {});
                     return false;
                 }
@@ -12240,6 +12252,7 @@ window.mountChatbotApp = (container, props) => {
                 const localAIService = window.kodaLocalAI;
                 const model = localAIService?.getSelectedModel();
                 if (!model || localAIService.isModelDownloaded(model.key)) return;
+                if (typeof localAIService.canRunModel === 'function' && !localAIService.canRunModel(model.key)) return;
                 const isIT = currentLanguage === 'it';
                 const plannedBackend = navigator.gpu ? 'WebGPU (fallback WASM)' : 'WASM';
                 const modal = document.createElement('div');
@@ -17046,7 +17059,11 @@ ${filtersHTML}
                             ${models.map(model => {
                                 const isSelected = model.key === selectedModel.key;
                                 const isDownloaded = downloadedModels.has(model.key);
-                                const isUnsupported = model.requiresWebGPU && !webGPUAvailable;
+                                const isUnsupported = typeof localAIService.canRunModel === 'function'
+                                    ? !localAIService.canRunModel(model.key)
+                                    : model.requiresWebGPU && !webGPUAvailable;
+                                const unsupportedReason = typeof localAIService.unsupportedReason === 'function' ? localAIService.unsupportedReason(model.key) : '';
+                                const isCrashed = typeof localAIService.isModelCrashed === 'function' && localAIService.isModelCrashed();
                                 const isThisDownload = isDownloading && aiStatus.modelKey === model.key;
                                 const borderColor = isSelected ? 'var(--Koda-accent)' : 'rgba(128,128,128,0.22)';
                                 const backendLabel = aiStatus.backend
@@ -17064,7 +17081,13 @@ ${filtersHTML}
                                             </div>
                                             <span style="flex:0 0 auto;font-size:11px;font-weight:800;color:${isDownloaded ? 'var(--Koda-accent)' : 'var(--Koda-text-secondary)'};text-transform:uppercase;">${isDownloaded ? (currentLanguage === 'it' ? 'Scaricato' : 'Downloaded') : (currentLanguage === 'it' ? 'Non scaricato' : 'Not downloaded')}</span>
                                         </div>
-                                        ${isUnsupported ? `<div style="font-size:12px;line-height:1.4;color:#e0a23a;margin-bottom:10px;">${currentLanguage === 'it' ? 'WebGPU non disponibile su questo dispositivo.' : 'WebGPU is unavailable on this device.'}</div>` : ''}
+                                        ${isUnsupported ? `<div style="font-size:12px;line-height:1.4;color:#e0a23a;margin-bottom:10px;">${unsupportedReason === 'DEVICE_MEMORY_TOO_LOW'
+                                            ? (currentLanguage === 'it' ? 'Questo dispositivo ha poca memoria per il modello: Koda usa le risposte verificate.' : 'This device has too little memory for the model: Koda uses verified answers.')
+                                            : (currentLanguage === 'it' ? 'WebGPU non disponibile su questo dispositivo: Koda usa le risposte verificate.' : 'WebGPU is unavailable on this device: Koda uses verified answers.')}</div>` : ''}
+                                        ${isCrashed && isDownloaded ? `<div style="font-size:12px;line-height:1.45;color:#e0a23a;margin-bottom:10px;">${currentLanguage === 'it'
+                                            ? "L'app si è chiusa mentre il modello lavorava, probabilmente per memoria insufficiente. Per evitarlo di nuovo il modello è in pausa: Koda usa le risposte verificate."
+                                            : 'The app closed while the model was working, probably because memory ran out. To avoid it happening again the model is paused: Koda uses verified answers.'}</div>
+                                        <button type="button" data-local-ai-retry style="width:100%;min-height:42px;margin-bottom:8px;padding:9px 10px;border-radius:7px;border:1px solid var(--Koda-accent);background:transparent;color:var(--Koda-text);font-size:13px;font-weight:800;cursor:pointer;">${currentLanguage === 'it' ? 'Riprova il modello' : 'Retry the model'}</button>` : ''}
                                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                                             <button type="button" data-local-ai-select="${escapeHTML(model.key)}" ${isSelected || isUnsupported || isDownloading ? 'disabled' : ''} style="min-height:42px;padding:9px 10px;border-radius:7px;border:1px solid ${isSelected ? 'var(--Koda-accent)' : 'rgba(128,128,128,0.28)'};background:${isSelected ? 'rgba(29,185,84,0.12)' : 'transparent'};color:var(--Koda-text);font-size:13px;font-weight:800;cursor:${isSelected || isUnsupported || isDownloading ? 'default' : 'pointer'};opacity:${isUnsupported ? '.5' : '1'};display:flex;align-items:center;justify-content:center;gap:6px;">${isSelected ? `${kodaIcon('free', 16)} ${currentLanguage === 'it' ? 'Selezionato' : 'Selected'}` : (currentLanguage === 'it' ? 'Seleziona' : 'Select')}</button>
                                             <button type="button" data-local-ai-download="${escapeHTML(model.key)}" ${isDownloaded || isUnsupported || isDownloading ? 'disabled' : ''} style="min-height:42px;padding:9px 10px;border-radius:7px;border:none;background:${isDownloaded ? 'rgba(128,128,128,0.12)' : 'var(--Koda-accent)'};color:${isDownloaded ? 'var(--Koda-text-secondary)' : '#000'};font-size:13px;font-weight:800;cursor:${isDownloaded || isUnsupported || isDownloading ? 'default' : 'pointer'};opacity:${isUnsupported ? '.5' : '1'};display:flex;align-items:center;justify-content:center;gap:6px;">${isDownloaded ? `${kodaIcon('free', 16)} ${currentLanguage === 'it' ? 'Scaricato' : 'Downloaded'}` : `${kodaIcon('download', 16)} ${isThisDownload ? (currentLanguage === 'it' ? 'Download…' : 'Downloading…') : (currentLanguage === 'it' ? 'Scarica' : 'Download')}`}</button>
@@ -17101,6 +17124,12 @@ ${filtersHTML}
                             } catch (error) {
                                 showToast(localAIErrorMessage(error));
                             }
+                            renderLocalAIModelSettings();
+                        });
+                    });
+                    container.querySelectorAll('[data-local-ai-retry]').forEach(button => {
+                        button.addEventListener('click', () => {
+                            localAIService.resetCrashGuard?.();
                             renderLocalAIModelSettings();
                         });
                     });

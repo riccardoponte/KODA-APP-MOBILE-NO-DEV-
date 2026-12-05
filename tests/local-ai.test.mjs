@@ -805,6 +805,49 @@ test('does not offer a download on devices without WebGPU', async () => {
     }
 });
 
+test('pauses the model after a crash and resumes it on request', async () => {
+    await withGemma(async () => {
+        // Simula un crash: una richiesta al modello che non torna mai (l'app si chiude).
+        assert.equal(localStorageValues.has('koda-local-ai-inflight'), false);
+        queueModelOutput('Ciao! Come posso aiutarti oggi?');
+        await ask('ciao');
+        assert.equal(localStorageValues.has('koda-local-ai-inflight'), false, 'flag rimosso a risposta ricevuta');
+    });
+    // Un nuovo avvio con il flag ancora presente segnala il crash.
+    localStorageValues.set('koda-local-ai-inflight', String(Date.now()));
+    const source = (await readFile(new URL('../local-ai.js', import.meta.url), 'utf8'))
+        .replace("const WORKER_URL = new URL('./ai-worker.js', import.meta.url);", "const WORKER_URL = new URL('file:///ai-worker.js');");
+    const restarted = await import(`data:text/javascript;base64,${Buffer.from(source + '\n// riavvio').toString('base64')}`);
+    assert.equal(restarted.localAI.isModelCrashed(), true);
+    assert.equal(localStorageValues.has('koda-local-ai-inflight'), false);
+    await restarted.localAI.downloadModel('gemma3-1b');
+    const chat = restarted.createLocalChatSession('it', [], 'catalog');
+    let text = '';
+    for await (const chunk of restarted.sendLocalMessageStream(chat, 'ciao')) text += chunk;
+    assert.equal(restarted.localAI.takeResponseMetadata(chat).intent, 'guided-menu-main');
+    const optimizer = restarted.createLocalChatSession('it', [], 'prompt-rewrite');
+    for await (const chunk of restarted.sendLocalMessageStream(optimizer, 'scrivi una email per chiedere ferie')) text += chunk;
+    assert.equal(restarted.localAI.getStatus().reason, 'MODEL_CRASHED');
+    assert.equal(workerRequests.length, 1, 'nessuna nuova richiesta al modello dopo il crash');
+    restarted.localAI.resetCrashGuard();
+    assert.equal(restarted.localAI.isModelCrashed(), false);
+    assert.equal(localStorageValues.has('koda-local-ai-crashed'), false);
+    await restarted.localAI.removeModel('gemma3-1b');
+});
+
+test('does not offer the model on low-memory devices', async () => {
+    Object.defineProperty(globalThis.navigator, 'deviceMemory', { value: 2, configurable: true });
+    try {
+        assert.equal(localModule.localAI.canRunModel('gemma3-1b'), false);
+        assert.equal(localModule.localAI.unsupportedReason('gemma3-1b'), 'DEVICE_MEMORY_TOO_LOW');
+        await ask('scrivi una email per chiedere ferie', { mode: 'prompt-rewrite' });
+        assert.equal(localModule.localAI.getStatus().reason, 'DEVICE_MEMORY_TOO_LOW');
+    } finally {
+        delete globalThis.navigator.deviceMemory;
+    }
+    assert.equal(localModule.localAI.canRunModel('gemma3-1b'), true);
+});
+
 test('requires explicit consent before a model-backed request can download files', async () => {
     queueModelOutput('The Apollo project costs 25 euros.');
 

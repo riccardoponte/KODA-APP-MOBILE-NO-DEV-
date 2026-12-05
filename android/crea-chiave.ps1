@@ -46,7 +46,7 @@ $b = $null
 
 # La password passa a keytool tramite variabile d'ambiente del solo processo, non sulla riga di comando.
 $env:KODA_KS_PASS = $a
-& $keytool -genkeypair -keystore $jks -alias upload -keyalg RSA -keysize 4096 -validity 10000 `
+& $keytool -genkeypair -keystore $jks -alias upload -keyalg RSA -keysize 2048 -sigalg SHA256withRSA -validity 10000 `
     -dname 'CN=Koda AI, O=Koda, C=IT' -storetype PKCS12 -storepass:env KODA_KS_PASS -keypass:env KODA_KS_PASS
 if ($LASTEXITCODE -ne 0) { Remove-Item Env:KODA_KS_PASS; Write-Host 'Creazione della chiave non riuscita.' -ForegroundColor Red; Read-Host 'Premi Invio per chiudere'; exit 1 }
 & $keytool -export -rfc -keystore $jks -alias upload -file $pem -storepass:env KODA_KS_PASS

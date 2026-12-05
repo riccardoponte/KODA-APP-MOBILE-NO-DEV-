@@ -39,8 +39,60 @@ const WASM_MODEL_IDLE_TIMEOUT_MS = 240000;
 const MODEL_PROMPT_LEAKAGE = /\b(verifaxed|verifydraft|verified draft|verified database records|database records|user request|raw prompt to rewrite)\b/i;
 
 const hasLocalInference = () => typeof Worker !== 'undefined' && typeof WebAssembly !== 'undefined';
+// Memoria minima consigliata (GB, come riportata da navigator.deviceMemory) per Gemma 3 1B.
+const MIN_DEVICE_MEMORY_GB = 4;
+const hasEnoughMemory = () => {
+    const memory = Number(globalThis.navigator?.deviceMemory);
+    return !Number.isFinite(memory) || memory <= 0 || memory >= MIN_DEVICE_MEMORY_GB;
+};
 const isModelSupportedOnDevice = modelKey => hasLocalInference()
+    && hasEnoughMemory()
     && (!MODEL_CATALOG[modelKey]?.requiresWebGPU || Boolean(globalThis.navigator?.gpu));
+const unsupportedReason = modelKey => {
+    if (!hasLocalInference()) return 'LOCAL_INFERENCE_UNAVAILABLE';
+    if (!hasEnoughMemory()) return 'DEVICE_MEMORY_TOO_LOW';
+    if (MODEL_CATALOG[modelKey]?.requiresWebGPU && !globalThis.navigator?.gpu) return 'WEBGPU_REQUIRED';
+    return '';
+};
+
+// Protezione dai crash: se l'app si chiude mentre il modello lavora (di solito per memoria
+// esaurita), al riavvio il modello non viene più usato in automatico finché l'utente non
+// lo riattiva dalle Impostazioni. Così non si entra in un ciclo di chiusure.
+const MODEL_INFLIGHT_KEY = 'koda-local-ai-inflight';
+const MODEL_CRASHED_KEY = 'koda-local-ai-crashed';
+const readStorage = key => {
+    try { return localStorage.getItem(key); } catch (error) { return null; }
+};
+const writeStorage = (key, value) => {
+    try {
+        if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value);
+    } catch (error) {
+        // Archivio non disponibile: la protezione resta solo per questa sessione.
+    }
+};
+let modelCrashed = Boolean(readStorage(MODEL_CRASHED_KEY));
+if (readStorage(MODEL_INFLIGHT_KEY)) {
+    modelCrashed = true;
+    writeStorage(MODEL_CRASHED_KEY, String(Date.now()));
+    writeStorage(MODEL_INFLIGHT_KEY, null);
+}
+let inflightCount = 0;
+const beginModelWork = () => {
+    inflightCount += 1;
+    writeStorage(MODEL_INFLIGHT_KEY, String(Date.now()));
+};
+const endModelWork = () => {
+    inflightCount = Math.max(0, inflightCount - 1);
+    if (!inflightCount) writeStorage(MODEL_INFLIGHT_KEY, null);
+};
+if (typeof window !== 'undefined') {
+    // Chiusura normale della pagina: non è un crash.
+    window.addEventListener('pagehide', () => writeStorage(MODEL_INFLIGHT_KEY, null));
+}
+const resetModelCrashGuard = () => {
+    modelCrashed = false;
+    writeStorage(MODEL_CRASHED_KEY, null);
+};
 
 // Pulizia una tantum dei modelli non più usati (best effort, in background).
 if (typeof window !== 'undefined') {
@@ -247,6 +299,7 @@ const downloadLocalModel = modelKey => {
         const finish = (error = null) => {
             if (settled) return;
             settled = true;
+            endModelWork();
             downloadWorker.terminate();
             downloadPromise = null;
             downloadModelKey = null;
@@ -309,6 +362,7 @@ const downloadLocalModel = modelKey => {
             model: model.id,
             reason: ''
         });
+        beginModelWork();
         downloadWorker.postMessage({ type: 'preload', modelKey });
     });
     return downloadPromise;
@@ -380,7 +434,13 @@ const generateWithModel = (messages, { maxNewTokens = 120, idleTimeoutMs = MODEL
     }
 
     const requestId = `local-ai-${Date.now()}-${++requestSequence}`;
-    pendingRequests.set(requestId, { resolve, reject, timeoutId: null, idleTimeoutMs });
+    beginModelWork();
+    pendingRequests.set(requestId, {
+        resolve: value => { endModelWork(); resolve(value); },
+        reject: error => { endModelWork(); reject(error); },
+        timeoutId: null,
+        idleTimeoutMs
+    });
     refreshRequestTimeout(requestId);
     activeWorker.postMessage({ type: 'generate', requestId, messages, maxNewTokens, modelKey: selectedModelKey });
 });
@@ -3254,7 +3314,7 @@ export async function* sendLocalMessageStream(chat, message) {
     const fileRequest = !promptRewrite && looksLikeFileRequest(cleanMessage);
     const selectedModel = MODEL_CATALOG[selectedModelKey];
     const selectedModelDownloaded = downloadedModelKeys.has(selectedModelKey);
-    const modelReady = hasLocalInference() && !workerUnavailable && selectedModelDownloaded;
+    const modelReady = isModelSupportedOnDevice(selectedModelKey) && !workerUnavailable && !modelCrashed && selectedModelDownloaded;
     responseChat.modelFirst = modelReady && selectedModel.capabilities.freeChat;
 
     const plan = promptRewrite
@@ -3344,8 +3404,11 @@ export async function* sendLocalMessageStream(chat, message) {
             updateStatus({ state: 'fallback', progress: null, reason: error instanceof Error ? error.message : String(error) });
         }
     } else if (plan.useModel && !isModelSupportedOnDevice(selectedModelKey)) {
-        // Dispositivo senza WebGPU: niente richiesta di download, solo risposte verificate.
-        updateStatus({ state: 'fallback', progress: null, supported: false, reason: 'WEBGPU_REQUIRED' });
+        // Dispositivo non adatto (WebGPU o memoria): niente richiesta di download, solo risposte verificate.
+        updateStatus({ state: 'fallback', progress: null, supported: false, reason: unsupportedReason(selectedModelKey) });
+    } else if (plan.useModel && modelCrashed && selectedModelDownloaded) {
+        // L'app si era chiusa mentre il modello lavorava: si usa il testo verificato.
+        updateStatus({ state: 'fallback', progress: null, reason: 'MODEL_CRASHED' });
     } else if (plan.useModel && hasLocalInference() && !selectedModelDownloaded) {
         updateStatus({
             state: 'consent-required',
@@ -3385,5 +3448,9 @@ export const localAI = Object.freeze({
     preload: preloadLocalModel,
     takeResponseMetadata: takeLocalResponseMetadata,
     isModelSupported: hasLocalInference,
+    canRunModel: isModelSupportedOnDevice,
+    unsupportedReason,
+    isModelCrashed: () => modelCrashed,
+    resetCrashGuard: resetModelCrashGuard,
     promptRewriteMode: PROMPT_REWRITE_MODE
 });
