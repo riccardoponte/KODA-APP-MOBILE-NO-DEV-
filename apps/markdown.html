@@ -45,7 +45,6 @@
     .tab-icon { position: relative; display: inline-flex; }
     .badge { position: absolute; top: -5px; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 800; display: grid; place-items: center; }
     .view { animation: in .25s ease both; }
-    .hero h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.3px; }
     .section-title { margin: 18px 4px 10px; font-size: 12px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
     .section-title:first-child { margin-top: 4px; }
     .info-card { padding: 14px 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); color: var(--muted); font-size: 14px; line-height: 1.5; }
@@ -65,8 +64,7 @@
     @keyframes name-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     .hero { display: flex; align-items: center; gap: 14px; margin: 4px 0 18px; }
     .hero-icon { width: 56px; height: 56px; flex: 0 0 auto; border-radius: 15px; box-shadow: 0 8px 22px rgba(0, 0, 0, .3); }
-    .hero h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.3px; }
-    .hero p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
+    .hero p { margin: 0; color: var(--muted); font-size: 13.5px; }
 
     .drop {
         position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
@@ -74,9 +72,8 @@
         background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 14%, var(--card)), var(--card) 70%);
         transition: border-color .2s, background .2s, transform .2s;
     }
-    .drop svg { filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--accent) 40%, transparent)); }
+    .drop > svg { width: 40px; height: 40px; color: var(--accent); filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--accent) 40%, transparent)); }
     .drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--card)); transform: scale(1.01); }
-    .drop svg { width: 40px; height: 40px; color: var(--accent); }
     .drop strong { font-size: 16px; }
     .drop small { color: var(--muted); font-size: 12.5px; max-width: 420px; }
     .btn {
@@ -182,7 +179,6 @@
         <header class="hero">
             <img class="hero-icon" src="markitdown-icon.svg" alt="" aria-hidden="true">
             <div>
-                <h2 data-t="title">MarkitDown</h2>
                 <p data-t="subtitle">Converti documenti in Markdown. I file restano sul tuo dispositivo.</p>
             </div>
         </header>
@@ -192,7 +188,6 @@
             <small data-t="dropText">PDF (anche scansionati), Word, PowerPoint, Excel, EPUB, HTML, CSV, testo e immagini con OCR.</small>
             <input type="file" id="file" class="file-input" multiple>
             <label for="file" class="btn primary pick" id="pick" role="button" tabindex="0">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 <span data-t="pick">Scegli file</span>
             </label>
         </section>

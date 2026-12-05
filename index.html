@@ -6736,8 +6736,8 @@
 
         .koda-onboarding-tooltip {
             position: absolute;
-            max-width: 320px;
-            width: calc(100% - 48px);
+            max-width: 340px;
+            width: calc(100% - 32px);
             background: var(--Koda-card);
             color: var(--Koda-text);
             border-radius: 16px;
@@ -6745,6 +6745,7 @@
             box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
             transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
             z-index: 100001;
+            overflow: hidden;
         }
 
         .koda-onboarding-tooltip h3 {
@@ -6763,9 +6764,9 @@
 
         .koda-onboarding-footer {
             display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
+            flex-direction: column;
+            gap: 14px;
+            margin-top: 4px;
         }
 
         .koda-onboarding-lang {
@@ -6797,7 +6798,10 @@
 
         .koda-onboarding-dots {
             display: flex;
+            align-items: center;
+            justify-content: center;
             gap: 6px;
+            flex-wrap: wrap;
         }
 
         .koda-onboarding-dots span {
@@ -6819,7 +6823,9 @@
         .koda-onboarding-btns {
             display: flex;
             align-items: center;
-            gap: 8px;
+            justify-content: space-between;
+            gap: 12px;
+            width: 100%;
         }
 
         .koda-onboarding-skip {
@@ -6829,7 +6835,8 @@
             font-size: 13px;
             font-weight: 600;
             cursor: pointer;
-            padding: 8px;
+            padding: 8px 4px;
+            white-space: nowrap;
         }
 
         .koda-onboarding-next {
@@ -6842,6 +6849,8 @@
             font-weight: 800;
             cursor: pointer;
             transition: transform 0.15s ease;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .koda-onboarding-next:active {
@@ -10918,7 +10927,8 @@
                 // Re-render settings modal content if visible
                 const settingsModal = document.getElementById('settings-modal');
                 if (settingsModal && settingsModal.classList.contains('visible')) {
-                    window.openSettingsModal(); // Re-open to regenerate content with new language
+                    const activeSection = settingsModal.querySelector('.settings-screen')?.dataset.section;
+                    window.openSettingsModal(activeSection && activeSection !== 'menu' ? activeSection : '', false); // Re-open to regenerate content with new language
                 }
                 // Re-render add app modal content if visible
                 const addAppModal = document.getElementById('add-app-modal');
@@ -12693,13 +12703,20 @@
                 }, 100);
             };
 
+            let ignoreNextPopstate = false;
             const closeModal = () => {
                 el.modalContainer.innerHTML = '';
                 closeUserProfileDropdown();
 
                 // NUOVO: Se c'è uno stato modale nella cronologia, torna indietro
                 if (window.history.state && window.history.state.modal) {
-                    window.history.back();
+                    ignoreNextPopstate = true;
+                    setTimeout(() => { ignoreNextPopstate = false; }, 150);
+                    if (window.history.state.fromSettingsMenu) {
+                        window.history.go(-2);
+                    } else {
+                        window.history.back();
+                    }
                 }
             };
 
@@ -16076,7 +16093,17 @@ ${filtersHTML}
             // --- SETTINGS MODAL FUNCTIONS (Copied from index.html and adapted) ---
 
             // Impostazioni: un elenco di voci; ogni voce apre la sua schermata (con "indietro").
-            window.openSettingsModal = (section = '') => {
+            window.openSettingsModal = (section = '', addToHistory = true) => {
+                const normalizedSection = ['profile', 'language', 'theme', 'homeApp'].includes(section) ? section : '';
+                if (addToHistory) {
+                    const prev = window.history.state;
+                    const alreadySame = prev && prev.modal === 'settings' && (prev.section || '') === normalizedSection;
+                    if (!alreadySame) {
+                        const fromSettingsMenu = Boolean(prev && prev.modal === 'settings' && !prev.section && normalizedSection);
+                        history.pushState({ modal: 'settings', section: normalizedSection, fromSettingsMenu, page: currentView }, '', '');
+                    }
+                }
+                section = normalizedSection;
                 const t = translations[currentLanguage];
                 const it = currentLanguage === 'it';
                 const defaultAvatar = currentTheme === 'light'
@@ -16363,8 +16390,11 @@ ${filtersHTML}
             };
 
             // NEW FUNCTION: Open Appearance Modal
-            const openAppearanceModal = () => {
-                history.pushState({ modal: 'appearance', page: currentView }, '', '');
+            const openAppearanceModal = (addToHistory = true) => {
+                if (addToHistory && window.history.state?.modal !== 'appearance') {
+                    const fromSettingsMenu = Boolean(window.history.state?.modal === 'settings' && !window.history.state.section);
+                    history.pushState({ modal: 'appearance', fromSettingsMenu, page: currentView }, '', '');
+                }
 
                 const modalHTML = `
                 <div id="appearance-modal" class="modal-overlay visible" style="background: var(--Koda-bg); z-index: 10006; align-items: flex-start; padding: 0; overflow-y: auto;">
@@ -16431,8 +16461,11 @@ ${filtersHTML}
             };
 
             // NEW FUNCTION: Open Menu Customization Modal
-            const openMenuCustomizationModal = () => {
-                history.pushState({ modal: 'menu-customization', page: currentView }, '', '');
+            const openMenuCustomizationModal = (addToHistory = true) => {
+                if (addToHistory && window.history.state?.modal !== 'menu-customization') {
+                    const fromSettingsMenu = Boolean(window.history.state?.modal === 'settings' && !window.history.state.section);
+                    history.pushState({ modal: 'menu-customization', fromSettingsMenu, page: currentView }, '', '');
+                }
                 const t = translations[currentLanguage];
 
                 const modalHTML = `
@@ -16672,7 +16705,11 @@ ${filtersHTML}
             };
 
             // FUNZIONE: Apre il modale della Policy (YouTube) Sovrascrivendo le impostazioni
-            const openCinemaPolicyModal = () => {
+            const openCinemaPolicyModal = (addToHistory = true) => {
+                if (addToHistory && window.history.state?.modal !== 'cinema-policy') {
+                    const fromSettingsMenu = Boolean(window.history.state?.modal === 'settings' && !window.history.state.section);
+                    history.pushState({ modal: 'cinema-policy', fromSettingsMenu, page: currentView }, '', '');
+                }
                 const t = translations[currentLanguage];
 
                 const originalPolicy = currentLanguage === 'it' ? `
@@ -16730,7 +16767,7 @@ ${filtersHTML}
                             <div style="font-size: 15px; line-height: 1.7; color: var(--Koda-text-secondary); font-weight: 500;">
                                 ${policyContent}
                             </div>
-                            <button onclick="document.getElementById('modal-container').innerHTML = ''; window.openSettingsModal();" class="button" style="width: 100%; margin-top: 40px; font-weight: 800;">Torna alle impostazioni</button>
+                            <button type="button" data-action="settings-section" data-section="" class="button" style="width: 100%; margin-top: 40px; font-weight: 800;">${currentLanguage === 'it' ? 'Torna alle impostazioni' : 'Back to settings'}</button>
                         </div>
                     </div>
                 `;
@@ -19126,6 +19163,11 @@ ${filtersHTML}
             // La ricerca globale (Ctrl+K) è stata rimossa su richiesta.
             // NUOVO: Sistema completo di gestione della cronologia del browser
             window.addEventListener('popstate', (event) => {
+                if (ignoreNextPopstate) {
+                    ignoreNextPopstate = false;
+                    return;
+                }
+
                 // 1. Gestisci il side menu
                 const sideMenu = document.getElementById('side-menu');
                 const sideMenuOverlay = document.getElementById('side-menu-overlay');
@@ -19141,6 +19183,24 @@ ${filtersHTML}
                         modal.classList.remove('visible');
                         setTimeout(() => modal.remove(), 300);
                     });
+                    return;
+                }
+
+                // 2b. Gestisci la navigazione avanti/indietro dentro le Impostazioni
+                if (event.state && event.state.modal === 'settings') {
+                    window.openSettingsModal(event.state.section || '', false);
+                    return;
+                }
+                if (event.state && event.state.modal === 'appearance') {
+                    openAppearanceModal(false);
+                    return;
+                }
+                if (event.state && event.state.modal === 'menu-customization') {
+                    openMenuCustomizationModal(false);
+                    return;
+                }
+                if (event.state && event.state.modal === 'cinema-policy') {
+                    openCinemaPolicyModal(false);
                     return;
                 }
 
@@ -19552,8 +19612,16 @@ ${filtersHTML}
                             // Torna alla Home per avere tutti i target del tour disponibili
                             if (currentView !== 'home') {
                                 currentView = 'home';
-                                history.pushState({ page: 'home' }, '', '#home');
+                                if (window.history.state?.modal === 'settings') {
+                                    history.replaceState({ page: 'home' }, '', '#home');
+                                } else {
+                                    history.pushState({ page: 'home' }, '', '#home');
+                                }
                                 renderView();
+                            } else if (window.history.state?.modal === 'settings') {
+                                ignoreNextPopstate = true;
+                                setTimeout(() => { ignoreNextPopstate = false; }, 150);
+                                history.back();
                             }
                             removeStoredValue('koda-onboarding-done');
                             setTimeout(() => showOnboarding(), 350);
@@ -20133,7 +20201,7 @@ ${filtersHTML}
                             document.querySelectorAll('[data-action="set-theme"]').forEach(button => {
                                 button.setAttribute('aria-pressed', String(button.dataset.theme !== currentTheme));
                             });
-                            setTimeout(() => { if (document.getElementById('settings-modal')) window.openSettingsModal('theme'); }, 0);
+                            setTimeout(() => { if (document.getElementById('settings-modal')) window.openSettingsModal('theme', false); }, 0);
                             // continua come 'toggle-theme' (i temi sono solo due)
                         case 'toggle-theme':
                             // Cambia il tema
@@ -20202,7 +20270,7 @@ ${filtersHTML}
 
                             // Ri-renderizziamo il modale Aspetto per far aggiornare visivamente l'interruttore
                             if (document.getElementById('appearance-modal')) {
-                                openAppearanceModal();
+                                openAppearanceModal(false);
                             }
                             break;
 
@@ -20249,7 +20317,7 @@ ${filtersHTML}
                                 renderView(); // Re-renderizza tutto
                             } else {
                                 if (document.getElementById('menu-customization-modal')) {
-                                    openMenuCustomizationModal(); // Ricarica il modale specifico del menu
+                                    openMenuCustomizationModal(false); // Ricarica il modale specifico del menu
                                 }
                                 updateNavActiveState(); // Ricrea la navbar in basso
                             }
@@ -20271,21 +20339,34 @@ ${filtersHTML}
                             if (window.triggerHaptic) window.triggerHaptic('light');
 
                             if (document.getElementById('menu-customization-modal')) {
-                                openMenuCustomizationModal(); // Ricarica il modale aggiornato
+                                openMenuCustomizationModal(false); // Ricarica il modale aggiornato
                             }
                             updateNavActiveState(); // Aggiorna la navbar in basso
                             break;
                         }
                         // ---------------------------------------
 
-                        case 'settings-section':
-                            window.openSettingsModal(actionTarget.dataset.section || '');
+                        case 'settings-section': {
+                            const targetSection = actionTarget.dataset.section || '';
+                            if (!targetSection) {
+                                if (window.history.state?.fromSettingsMenu) {
+                                    history.back();
+                                } else {
+                                    if (window.history.state?.modal) {
+                                        history.replaceState({ modal: 'settings', section: '', fromSettingsMenu: false, page: currentView }, '', '');
+                                    }
+                                    window.openSettingsModal('', !window.history.state?.modal);
+                                }
+                            } else {
+                                window.openSettingsModal(targetSection);
+                            }
                             break;
+                        }
                         case 'set-home-app': {
                             const appId = actionTarget.dataset.app || '';
                             if (appId) writeStoredValue('koda-home-app', appId); else removeStoredValue('koda-home-app');
                             if (currentView === 'home') renderView();
-                            window.openSettingsModal('homeApp');
+                            window.openSettingsModal('homeApp', false);
                             showToast(appId
                                 ? (currentLanguage === 'it' ? 'App impostata nella Home' : 'App set on Home')
                                 : (currentLanguage === 'it' ? 'Home ripristinata' : 'Home restored'));
@@ -20335,7 +20416,7 @@ ${filtersHTML}
                                 renderView();
                             }
                             // Riapre le Impostazioni nella nuova lingua
-                            if (action === 'set-lang' && window.openSettingsModal) window.openSettingsModal('language');
+                            if (action === 'set-lang' && window.openSettingsModal) window.openSettingsModal('language', false);
                             break;
                         case 'toggle-menu':
                             toggleSideMenu(true);
