@@ -10512,7 +10512,7 @@
                     navHome: "Home", navTopAI: "Classifiche", navSearch: "Catalogo", navLibrary: "Libreria",
                     pageTitleHome: "Home", pageTitleTopAI: "Classifiche", pageTitleSearch: "Catalogo", pageTitleLibrary: "Libreria", pageTitleCinema: "Cinema", pageTitleNews: "Notizie", navNews: "Notizie", pageTitleApps: "Apps", navApps: "Apps",
                     navCinemaVideos: "Video", navCinemaFavorites: "Preferiti", navCinemaPlaylists: "Playlist",
-                    logout: "Logout", featured: "In evidenza", featuredDisclaimer: "Basate su preferenze personali", rankingsTitle: "Classifiche TOP AI", filterAll: "Tutti",
+                    logout: "Logout", featured: "In evidenza", featuredDisclaimer: "Preferenze personali", rankingsTitle: "Classifiche TOP AI", filterAll: "Tutti",
                     searchPlaceholder: "Cerca strumenti, categorie...", browseAll: "Sfoglia tutto", browseByOrigin: "Sfoglia per nazionalità", newArrivals: "Nuovi Arrivi", newBadge: "NUOVO",
                     multiSelect: "Selezione", cancelSelection: "Annulla", addToFavorites: "Aggiungi ai preferiti", addToCollection: "Aggiungi a collezione", itemsSelected: "%d selezionati",
                     backToSearch: "Indietro", toolsFrom: "Strumenti da", libraryPromptTitle: "Salva i tuoi preferiti",
@@ -10725,7 +10725,7 @@
                     navHome: "Home", navTopAI: "TOP AI", navSearch: "Catalogue", navLibrary: "Library",
                     pageTitleHome: "Home", pageTitleTopAI: "TOP AI", pageTitleSearch: "Catalogue", pageTitleLibrary: "Library", pageTitleCinema: "Cinema", pageTitleNews: "News", navNews: "News", pageTitleApps: "Apps", navApps: "Apps",
                     navCinemaVideos: "Videos", navCinemaFavorites: "Favorites", navCinemaPlaylists: "Playlists",
-                    logout: "Logout", featured: "Featured", featuredDisclaimer: "Based on personal preferences", rankingsTitle: "TOP AI Rankings", filterAll: "All",
+                    logout: "Logout", featured: "Featured", featuredDisclaimer: "Personal preferences", rankingsTitle: "TOP AI Rankings", filterAll: "All",
                     searchPlaceholder: "Search tools, categories...", browseAll: "Browse All", browseByOrigin: "Browse by County", newArrivals: "New Arrivals", newBadge: "NEW",
                     multiSelect: "Multi-select", cancelSelection: "Cancel", addToFavorites: "Add to favorites", addToCollection: "Add to collection", itemsSelected: "%d selected",
                     backToSearch: "Back", toolsFrom: "Tools from", libraryPromptTitle: "Save your favorites",
@@ -15117,7 +15117,7 @@
                     home.innerHTML = `
                         <div class="koda-home-logo" aria-hidden="true"><span>Koda</span> <span class="koda-home-logo-ai">AI</span></div>
                         <button type="button" class="koda-home-bar" data-action="replay-tutorial" aria-label="${it ? 'Avvia il tutorial di Koda' : 'Start the Koda tutorial'}">
-                            <span class="koda-home-bar-text">${it ? 'Tocca qui per scoprire Koda' : 'Tap here to discover Koda'}</span>
+                            <span class="koda-home-bar-text">${it ? 'Tocca x scoprire' : 'Tap to discover'}</span>
                             <span class="koda-home-bar-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
                         </button>`;
                     el.mainContent.appendChild(home);
@@ -15146,7 +15146,7 @@
                                 </div>
                             </div>
                             <div style="font-size: 11px; color: var(--Koda-text-secondary); margin-top: 14px; display: flex; align-items: center; gap: 6px; opacity: 0.8;">
-                                <span style="display:inline-flex;">${kodaIcon('clock')}</span> ${currentLanguage === 'it' ? 'Nuova scoperta ogni giorno · Torna domani!' : 'A new discovery every day · Come back tomorrow!'}
+                                <span style="display:inline-flex;">${kodaIcon('clock')}</span> ${currentLanguage === 'it' ? 'Nuova scoperta ogni giorno' : 'A new discovery every day'}
                             </div>
                         </div>
                     `;
@@ -15249,7 +15249,7 @@ ${filtersHTML}
                             </div>
                             <button type="button" class="koda-launcher-default" data-action="open-home-app-settings">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
-                                <span>${it ? 'App nella Home' : 'Home app'}: <b>${escapeHTML((KODA_MINI_APPS.find(app => app.id === readStoredValue('koda-home-app', ''))?.name[it ? 'it' : 'en']) || (it ? 'nessuna' : 'none'))}</b></span>
+                                <span>${it ? 'App predefinita' : 'Default app'}: <b>${escapeHTML((KODA_MINI_APPS.find(app => app.id === readStoredValue('koda-home-app', ''))?.name[it ? 'it' : 'en']) || (it ? 'nessuna' : 'none'))}</b></span>
                             </button>
                             <p class="koda-launcher-hint">${it ? 'Ogni app/file rimane 100% offline.' : 'Every app/file stays 100% offline.'}</p>
                         </section>`;
@@ -16128,7 +16128,7 @@ ${filtersHTML}
                     profile: it ? 'Profilo' : 'Profile',
                     language: it ? 'Lingua' : 'Language',
                     theme: it ? 'Tema' : 'Theme',
-                    homeApp: it ? 'App nella Home' : 'Home app'
+                    homeApp: it ? 'App predefinita' : 'Default app'
                 };
                 const homeAppId = readStoredValue('koda-home-app', '');
                 const homeAppEntry = KODA_MINI_APPS.find(app => app.id === homeAppId);
