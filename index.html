@@ -15251,7 +15251,7 @@ ${filtersHTML}
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
                                 <span>${it ? 'App nella Home' : 'Home app'}: <b>${escapeHTML((KODA_MINI_APPS.find(app => app.id === readStoredValue('koda-home-app', ''))?.name[it ? 'it' : 'en']) || (it ? 'nessuna' : 'none'))}</b></span>
                             </button>
-                            <p class="koda-launcher-hint">${it ? 'Le app funzionano nel browser: i tuoi file restano sul dispositivo.' : 'Apps run in the browser: your files stay on the device.'}</p>
+                            <p class="koda-launcher-hint">${it ? 'Ogni app/file rimane 100% offline.' : 'Every app/file stays 100% offline.'}</p>
                         </section>`;
                     el.mainContent.appendChild(contentArea);
                 } else if (currentView === 'news') {
