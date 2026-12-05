@@ -10678,7 +10678,7 @@
                     privacyContactEmail: "Indirizzo email di contatto del titolare: [koda.aihelp@gmail.com]",
                     privacyDataTypesTitle: "Tipi di dati trattati",
                     privacyDataTypesIntro: "Questa applicazione non raccoglie dati personali identificativi come nome o email, né utilizza cookie di profilazione o strumenti di analisi statistica.",
-                    privacyDataTypesNote: "Il chatbot elabora i messaggi localmente nel browser.",
+                    privacyDataTypesNote: "Le mini-app integrate (come MarkitDown e Allen.AI) elaborano file e dati 100% offline sul tuo dispositivo.",
                     privacyNavigationData: "Dati di navigazione:",
                     privacyNavigationDataDesc: "Durante il normale funzionamento, l'indirizzo IP viene trasmesso ai fornitori che distribuiscono l'app, il catalogo e i modelli locali quando l'utente sceglie di scaricarli. Queste richieste non contengono i messaggi della chat.",
                     privacyUserData: "Dati forniti volontariamente dall'utente:",
@@ -10689,7 +10689,7 @@
                     privacyLocalStoragePreferences: "• Preferenze dell'utente: come la lingua selezionata, il tema (modalità chiara/scura), e altre impostazioni di personalizzazione.",
                     privacyLocalStorageHistory: "• Cronologia delle conversazioni: messaggi e fonti mostrate vengono salvati localmente per permetterti di ritrovare le conversazioni precedenti.",
                     privacyLocalStorageCollections: "• Collezioni e preferiti: le tue raccolte di strumenti AI e i tuoi preferiti vengono memorizzati sul tuo dispositivo.",
-                    privacyLocalStorageState: "• Stato e cache dell'applicazione: informazioni tecniche e stato delle conversazioni. Il modello AI locale Gemma 3 1B (circa 760 MB, richiede WebGPU) viene salvato solo dopo una conferma esplicita.",
+                    privacyLocalStorageState: "• Stato dell'applicazione: informazioni tecniche necessarie al corretto funzionamento dell'app (es. completamento del tutorial, app predefinita, configurazione della barra).",
                     privacyLocalStorageImportantTitle: "Importante da sapere:",
                     privacyLocalStoragePoint1: "• Cronologia e risposte rimangono sul dispositivo e non vengono inviati ai nostri server o a servizi esterni.",
                     privacyLocalStoragePoint2: "• Puoi cancellare questi dati in qualsiasi momento attraverso le impostazioni del tuo browser (solitamente nella sezione \"Privacy\" o \"Cancella dati di navigazione\").",
@@ -10700,8 +10700,8 @@
                     privacyPurposeNote: "Noi, in qualità di titolari, non riceviamo né archiviamo le conversazioni degli utenti. I fornitori esterni possono trattare il normale indirizzo IP secondo le proprie informative.",
                     privacyThirdPartiesTitle: "Destinatari dei dati (terze parti)",
                     privacyThirdPartiesIntro: "L'app usa servizi esterni per distribuire l'applicazione, il catalogo, il modello e il runtime:",
-                    privacyThirdPartiesGoogle: "Firebase, Hugging Face e jsDelivr",
-                    privacyThirdPartiesGoogleDesc: "Firebase fornisce catalogo e servizi di account; Hugging Face e jsDelivr distribuiscono modello e runtime. I prompt della chat non vengono inviati a questi servizi.",
+                    privacyThirdPartiesGoogle: "Firebase e YouTube",
+                    privacyThirdPartiesGoogleDesc: "Firebase fornisce il catalogo pubblico di strumenti, classifiche e video; YouTube consente la riproduzione dei video nella sezione Cinema. I tuoi file e preferenze non vengono mai inviati a server esterni.",
                     privacyThirdPartiesLocation: "I luoghi del trattamento dipendono dall'infrastruttura dei fornitori; consultare le rispettive privacy policy.",
                     privacyRightsTitle: "Diritti dell'interessato",
                     privacyRightsIntro: "Ai sensi del regolamento europeo 679/2016 (GDPR), l'utente ha diritto di:",
@@ -10885,7 +10885,7 @@
                     privacyContactEmail: "Controller contact email: [koda.aihelp@gmail.com]",
                     privacyDataTypesTitle: "Types of data processed",
                     privacyDataTypesIntro: "This application does not collect personally identifiable information such as name or email, nor does it use profiling cookies or statistical analysis tools.",
-                    privacyDataTypesNote: "The chatbot processes messages locally in the browser.",
+                    privacyDataTypesNote: "Built-in mini-apps (such as MarkitDown and Allen.AI) process your files and data 100% offline on your device.",
                     privacyNavigationData: "Navigation data:",
                     privacyNavigationDataDesc: "During normal operation, the IP address is transmitted to providers that distribute the app, catalog, and local models when the user chooses to download them. These requests do not contain chat messages.",
                     privacyUserData: "Data voluntarily provided by the user:",
@@ -10907,8 +10907,8 @@
                     privacyPurposeNote: "We, as data controllers, do not receive or archive users' conversations. External providers may process the normal IP address under their own privacy notices.",
                     privacyThirdPartiesTitle: "Data recipients (third parties)",
                     privacyThirdPartiesIntro: "The app uses external services to distribute the application, catalog, model, and runtime:",
-                    privacyThirdPartiesGoogle: "Firebase, Hugging Face, and jsDelivr",
-                    privacyThirdPartiesGoogleDesc: "Firebase provides the catalog and account services; Hugging Face and jsDelivr distribute the model and runtime. Chat prompts are not sent to these services.",
+                    privacyThirdPartiesGoogle: "Firebase and YouTube",
+                    privacyThirdPartiesGoogleDesc: "Firebase serves the public catalog of tools, rankings and videos; YouTube embeds videos in the Cinema section. Your files and preferences are never sent to external servers.",
                     privacyThirdPartiesLocation: "Processing locations depend on each provider's infrastructure; see their respective privacy policies.",
                     privacyRightsTitle: "Data subject rights",
                     privacyRightsIntro: "Under the European regulation 679/2016 (GDPR), the user has the right to:",
@@ -10958,22 +10958,14 @@
             let aiToolsData = []; // Questa variabile verrà popolata dinamicamente da Firestore
             let aiRankingsData = []; // NUOVO: Questa variabile conterrà i dati delle classifiche da Firestore
             let youtubeVideosData = []; // NUOVO: Conterrà i video da Firebase
-            let newsData = []; // NUOVO: Conterrà le news dal database
-            const getLocalizedNewsValue = (news, field, lang = currentLanguage) => {
-                const value = news?.[field];
-                if (typeof value === 'string') return value;
-                if (value && typeof value === 'object') return value[lang] || value.it || value.en || '';
-                return news?.[`${field}_${lang}`] || news?.[`${field}_it`] || news?.[`${field}_en`] || '';
-            };
-            const getNewsHashtags = news => Array.isArray(news?.hashtags)
-                ? news.hashtags.map(tag => String(tag || '').replace(/^#+/, '').trim()).filter(Boolean).slice(0, 3)
-                : [];
+            const newsData = [];
+            const getLocalizedNewsValue = () => '';
+            const getNewsHashtags = () => [];
             const FIRESTORE_LIMITS = { rankings: 100 };
-            const FIRESTORE_PAGE_SIZES = { tools: 48, videos: 24, news: 12 };
+            const FIRESTORE_PAGE_SIZES = { tools: 48, videos: 24 };
             const firestorePageState = {
                 tools: { cursor: null, hasMore: true, loaded: 0 },
-                videos: { cursor: null, hasMore: true, loaded: 0 },
-                news: { cursor: null, hasMore: true, loaded: 0 }
+                videos: { cursor: null, hasMore: true, loaded: 0 }
             };
             let useFallbackVideoOrdering = false;
 
@@ -11041,20 +11033,6 @@
                 }
             };
 
-            // NUOVA FUNZIONE: Carica le news da Firebase
-            const fetchNewsFromFirestore = async ({ cursor = null, pageSize = FIRESTORE_PAGE_SIZES.news } = {}) => {
-                try {
-                    const newsRef = collection(db, "news");
-                    const constraints = [orderBy("timestamp", "desc")];
-                    if (cursor) constraints.push(startAfter(cursor));
-                    constraints.push(limit(pageSize));
-                    return snapshotToCatalogPage(await getDocs(query(newsRef, ...constraints)), pageSize);
-                } catch (error) {
-                    console.error("Errore nel caricamento delle news:", error);
-                    return emptyCatalogPage();
-                }
-            };
-
             const appendUniqueCatalogItems = (currentItems, nextItems) => [
                 ...new Map([...currentItems, ...nextItems].map(item => [String(item.id), item])).values()
             ];
@@ -11075,8 +11053,7 @@
                 };
                 window.kodaCatalogLoadState = {
                     tools: { ...firestorePageState.tools, cursor: undefined },
-                    videos: { ...firestorePageState.videos, cursor: undefined },
-                    news: { ...firestorePageState.news, cursor: undefined }
+                    videos: { ...firestorePageState.videos, cursor: undefined }
                 };
                 window.dispatchEvent(new CustomEvent('koda-catalog-progress', {
                     detail: { section: key, loaded: totalLoaded, hasMore: firestorePageState[key].hasMore }
@@ -11099,14 +11076,12 @@
                         aiToolsData = items;
                         window.aiToolsData = aiToolsData;
                     }),
-                    loadSection('videos', fetchVideosFromFirestore, () => youtubeVideosData, items => { youtubeVideosData = items; }),
-                    loadSection('news', fetchNewsFromFirestore, () => newsData, items => { newsData = items; })
+                    loadSection('videos', fetchVideosFromFirestore, () => youtubeVideosData, items => { youtubeVideosData = items; })
                 ]);
 
                 updateCinemaNotificationBadge();
                 updateExploreNotificationBadge();
-                updateNewsNotificationBadge();
-                const canRefreshCurrentView = ['top-ai', 'explore', 'cinema', 'news'].includes(currentView)
+                const canRefreshCurrentView = ['top-ai', 'explore', 'cinema'].includes(currentView)
                     && el.mainContent.scrollTop < 80;
                 if (canRefreshCurrentView) renderView();
                 window.dispatchEvent(new CustomEvent('koda-catalog-loaded'));
@@ -14473,42 +14448,21 @@
                 }
             };
 
-            // NUOVO: Funzione per aggiornare il badge di notifica delle News
-            const updateNewsNotificationBadge = () => {
-                const badge = document.getElementById('news-notification-badge');
-                if (!badge) return;
-
-                const lastVisit = Number.parseInt(readStoredValue('lastNewsVisit', '0', value => /^\d+$/.test(value)), 10);
-                const newNewsCount = newsData.filter(news => {
-                    if (!news.timestamp || !news.timestamp.seconds) return false;
-                    return (news.timestamp.seconds * 1000) > lastVisit;
-                }).length;
-
-                if (newNewsCount > 0) {
-                    badge.textContent = newNewsCount > 99 ? '99+' : newNewsCount.toString();
-                    badge.classList.remove('hidden');
-                } else {
-                    badge.classList.add('hidden');
-                }
-            };
-
             // ===========================================================
             // NOTIFICHE PUSH/LOCALI + BADGE SULL'ICONA APP
-            // (notifica quando i cataloghi video/AI/notizie vengono aggiornati)
+            // (notifica quando i cataloghi video/AI vengono aggiornati)
             // ===========================================================
             const NOTIF = {
                 ENABLED: 'koda-notif-enabled',     // master: '1' attivo
                 VIDEO: 'koda-notif-video',         // categoria: '0' = off
                 AI: 'koda-notif-ai',
-                NEWS: 'koda-notif-news',
                 LAST_VIDEO: 'koda-notif-last-video', // ms ultimo elemento già notificato
-                LAST_AI: 'koda-notif-last-ai',
-                LAST_NEWS: 'koda-notif-last-news'
+                LAST_AI: 'koda-notif-last-ai'
             };
             const isNotifMasterOn = () => readStoredValue(NOTIF.ENABLED, '0', value => value === '0' || value === '1') === '1';
             const isNotifCategoryOn = (cat) => {
                 if (!isNotifMasterOn()) return false;
-                const key = cat === 'video' ? NOTIF.VIDEO : cat === 'ai' ? NOTIF.AI : NOTIF.NEWS;
+                const key = cat === 'video' ? NOTIF.VIDEO : NOTIF.AI;
                 return readStoredValue(key, '1', value => value === '0' || value === '1') !== '0'; // default attivo
             };
 
@@ -14517,8 +14471,7 @@
             const computeNotifStats = () => {
                 const vLast = Number.parseInt(readStoredValue('lastCinemaVisit', '0', value => /^\d+$/.test(value)), 10);
                 const aLast = Number.parseInt(readStoredValue('lastExploreVisit', '0', value => /^\d+$/.test(value)), 10);
-                const nLast = Number.parseInt(readStoredValue('lastNewsVisit', '0', value => /^\d+$/.test(value)), 10);
-                let vNew = 0, vMax = 0, aNew = 0, aMax = 0, nNew = 0, nMax = 0;
+                let vNew = 0, vMax = 0, aNew = 0, aMax = 0;
                 (youtubeVideosData || []).forEach(v => {
                     const ts = v.createdAt && v.createdAt.seconds ? v.createdAt.seconds * 1000 : 0;
                     if (ts > vMax) vMax = ts;
@@ -14530,12 +14483,7 @@
                     if (ts > aMax) aMax = ts;
                     if (ts > aLast) aNew++;
                 });
-                (newsData || []).forEach(n => {
-                    const ts = n.timestamp && n.timestamp.seconds ? n.timestamp.seconds * 1000 : 0;
-                    if (ts > nMax) nMax = ts;
-                    if (ts > nLast) nNew++;
-                });
-                return { video: { new: vNew, max: vMax }, ai: { new: aNew, max: aMax }, news: { new: nNew, max: nMax } };
+                return { video: { new: vNew, max: vMax }, ai: { new: aNew, max: aMax } };
             };
 
             // Aggiorna il badge numerico sull'icona dell'app installata (Badging API)
@@ -14546,7 +14494,6 @@
                 let total = 0;
                 if (isNotifCategoryOn('video')) total += s.video.new;
                 if (isNotifCategoryOn('ai')) total += s.ai.new;
-                if (isNotifCategoryOn('news')) total += s.news.new;
                 if (total > 0) navigator.setAppBadge(total).catch(() => {});
                 else navigator.clearAppBadge && navigator.clearAppBadge().catch(() => {});
             };
@@ -14592,8 +14539,7 @@
                 const s = computeNotifStats();
                 const cats = [
                     { on: isNotifCategoryOn('video'), stat: s.video, key: NOTIF.LAST_VIDEO, title: it ? 'Nuovi video 🎬' : 'New videos 🎬', body: (c) => it ? `${c} nuovi contenuti nel catalogo video` : `${c} new items in the video catalog`, tag: 'koda-video', url: '#cinema' },
-                    { on: isNotifCategoryOn('ai'), stat: s.ai, key: NOTIF.LAST_AI, title: it ? 'Nuovi strumenti AI 🤖' : 'New AI tools 🤖', body: (c) => it ? `${c} nuovi strumenti AI disponibili` : `${c} new AI tools available`, tag: 'koda-ai', url: '#explore' },
-                    { on: isNotifCategoryOn('news'), stat: s.news, key: NOTIF.LAST_NEWS, title: it ? 'Nuove notizie 📰' : 'Fresh news 📰', body: (c) => it ? `${c} nuove notizie da leggere` : `${c} new stories to read`, tag: 'koda-news', url: '#news' }
+                    { on: isNotifCategoryOn('ai'), stat: s.ai, key: NOTIF.LAST_AI, title: it ? 'Nuovi strumenti AI 🤖' : 'New AI tools 🤖', body: (c) => it ? `${c} nuovi strumenti AI disponibili` : `${c} new AI tools available`, tag: 'koda-ai', url: '#explore' }
                 ];
                 cats.forEach(c => {
                     if (!c.on || c.stat.max <= 0) return;
@@ -14628,7 +14574,6 @@
                 const parts = [];
                 if (s.ai.new > 0) parts.push({ page: 'explore', target: null, count: s.ai.new, label: it ? `${s.ai.new} nuovi strumenti` : `${s.ai.new} new tools`, icon: 'agente' });
                 if (s.video.new > 0) parts.push({ page: 'cinema', target: '#video-catalog-btn', count: s.video.new, label: it ? `${s.video.new} nuovi video` : `${s.video.new} new videos`, icon: 'clapperboard' });
-                if (s.news.new > 0) parts.push({ page: 'news', target: null, count: s.news.new, label: it ? `${s.news.new} notizie` : `${s.news.new} news`, icon: 'news' });
                 if (parts.length === 0) return;
 
                 sessionStorage.setItem('koda-novita-shown', '1');
@@ -14834,7 +14779,6 @@
                             enabled: isNotifMasterOn(),
                             video: isNotifCategoryOn('video'),
                             ai: isNotifCategoryOn('ai'),
-                            news: isNotifCategoryOn('news'),
                             lang: currentLanguage,
                             projectId: 'n8n-riccardo-29-aprile',
                             apiKey: 'AIzaSyDLouTZcRN28riyxBY06XYkWCsGkYbYm-o'
@@ -14914,7 +14858,7 @@
                     // di sistema funzionano (su Android passa dal Service Worker).
                     showSystemNotification(
                         'Koda AI',
-                        it ? '🔔 Notifiche attivate! Ti avviseremo quando arrivano nuovi video, strumenti AI o notizie.' : "🔔 Notifications enabled! We'll alert you about new videos, AI tools and news.",
+                        it ? 'Notifiche attivate! Ti avviseremo quando arrivano nuovi video o strumenti AI.' : "Notifications enabled! We'll alert you about new videos and AI tools.",
                         'koda-welcome',
                         '#home'
                     );
@@ -14931,7 +14875,7 @@
 
             // Attiva/disattiva una singola categoria
             const toggleNotifCategory = (cat) => {
-                const key = cat === 'video' ? NOTIF.VIDEO : cat === 'ai' ? NOTIF.AI : NOTIF.NEWS;
+                const key = cat === 'video' ? NOTIF.VIDEO : NOTIF.AI;
                 const current = readStoredValue(key, '1', value => value === '0' || value === '1') !== '0';
                 writeStoredValue(key, current ? '0' : '1');
                 if (window.triggerHaptic) window.triggerHaptic('light');
@@ -14963,7 +14907,6 @@
                                 if (validPages.includes(page)) {
                                     currentView = page;
                                     if (page === 'explore') { writeStoredValue('lastExploreVisit', Date.now()); updateExploreNotificationBadge(); }
-                                    if (page === 'news') { writeStoredValue('lastNewsVisit', Date.now()); updateNewsNotificationBadge(); }
                                     if (page === 'cinema') { writeStoredValue('lastCinemaVisit', Date.now()); updateCinemaNotificationBadge(); }
                                     try { renderView(); } catch (e) { window.location.hash = d.url; }
                                     updateAppIconBadge();
@@ -14998,7 +14941,6 @@
                     <div style="display:flex;flex-direction:column;gap:10px;">
                         ${row(`<span style="display:inline-flex;align-items:center;gap:8px;">${kodaIcon('video')} ${it ? 'Video' : 'Videos'}</span>`, it ? 'Nuovi video nel catalogo' : 'New videos in the catalog', isNotifCategoryOn('video'), 'toggle-notif-video')}
                         ${row(`<span style="display:inline-flex;align-items:center;gap:8px;">${kodaIcon('agente')} ${it ? 'Strumenti AI' : 'AI Tools'}</span>`, it ? 'Nuovi strumenti AI aggiunti' : 'New AI tools added', isNotifCategoryOn('ai'), 'toggle-notif-ai')}
-                        ${row(`<span style="display:inline-flex;align-items:center;gap:8px;">${kodaIcon('news')} ${it ? 'Notizie' : 'News'}</span>`, it ? 'Nuove notizie pubblicate' : 'New stories published', isNotifCategoryOn('news'), 'toggle-notif-news')}
                     </div>` : '';
 
                 const deniedHTML = denied ? `<div style="margin-top:16px;padding:14px;border-radius:10px;background:rgba(226,85,106,0.12);color:#e2556a;font-size:13px;text-align:left;display:flex;align-items:flex-start;gap:10px;"><span style="display:inline-flex;font-size:18px;margin-top:1px;flex-shrink:0;">${kodaIcon('warning')}</span><span>${it ? 'Le notifiche sono bloccate nel browser. Abilitale dalle impostazioni del sito per riceverle.' : 'Notifications are blocked. Enable them in your browser site settings.'}</span></div>` : '';
@@ -15009,7 +14951,7 @@
                     <div class="modal-content" style="text-align:left;width:100%;max-width:500px;min-height:100vh;border-radius:0;margin:0 auto;padding:40px 24px;">
                         <button class="modal-close-btn" data-action="close-modal" style="top:20px;right:24px;font-size:36px;">×</button>
                         <h2 style="margin-bottom:8px;display:flex;align-items:center;gap:10px;"><span style="display:inline-flex;color:var(--Koda-accent);">${kodaIcon('bell')}</span> ${it ? 'Notifiche' : 'Notifications'}</h2>
-                        <p style="font-size:13px;color:var(--Koda-text-secondary);margin-bottom:28px;line-height:1.4;">${it ? "Ricevi un avviso sull'icona dell'app quando vengono aggiunti nuovi video, strumenti AI o notizie." : 'Get an alert on the app icon when new videos, AI tools or news are added.'}</p>
+                        <p style="font-size:13px;color:var(--Koda-text-secondary);margin-bottom:28px;line-height:1.4;">${it ? "Ricevi un avviso sull'icona dell'app quando vengono aggiunti nuovi video o strumenti AI." : 'Get an alert on the app icon when new videos or AI tools are added.'}</p>
                         ${row(it ? 'Abilita notifiche' : 'Enable notifications', it ? 'Attiva gli avvisi di aggiornamento' : 'Turn on update alerts', masterOn, 'toggle-notif-master', '', !supported)}
                         ${categoriesHTML}
                         ${deniedHTML}
@@ -16061,7 +16003,6 @@ ${filtersHTML}
                 setTimeout(() => {
                     updateCinemaNotificationBadge();
                     updateExploreNotificationBadge();
-                    updateNewsNotificationBadge();
                 }, 100);
             };
 
@@ -16760,19 +16701,18 @@ ${filtersHTML}
                     <p style="margin-bottom: 16px;"><strong>Riccardo Giorgio Ponte & Davide Narracci</strong><br>Indirizzo email di contatto del titolare: [koda.aihelp@gmail.com]</p>
                     <h3 style="margin-top: 24px; margin-bottom: 8px;">Tipi di dati trattati</h3>
                     <p style="margin-bottom: 16px;">Questa applicazione non raccoglie dati personali identificativi come nome o email, né utilizza cookie di profilazione o strumenti di analisi statistica.</p>
-                    <p style="margin-bottom: 16px;">Il chatbot elabora i messaggi localmente nel browser. I prompt non vengono inviati a un fornitore esterno di intelligenza artificiale.</p>
-                    <p style="margin-bottom: 16px;"><strong>Dati di navigazione:</strong> Durante il normale funzionamento, i sistemi informatici acquisiscono alcuni dati la cui trasmissione è implicita nell'uso dei protocolli di comunicazione di internet. In questa categoria di dati rientra l'indirizzo IP dell'utente. Questo dato viene tecnicamente trasmesso per poter ricevere una risposta dal chatbot.</p>
-                    <p style="margin-bottom: 16px;"><strong>Dati forniti volontariamente dall'utente:</strong> I messaggi, le domande o i testi che l'utente scrive volontariamente all'interno del chatbot.</p>
+                    <p style="margin-bottom: 16px;">Le mini-app integrate (come MarkitDown e Allen.AI) elaborano file e dati 100% offline sul tuo dispositivo: nessun documento viene caricato su server esterni.</p>
+                    <p style="margin-bottom: 16px;"><strong>Dati di navigazione:</strong> Durante il normale funzionamento, i sistemi informatici acquisiscono alcuni dati tecnici impliciti nei protocolli internet (come l'indirizzo IP) al solo scopo di caricare l'app e il catalogo pubblico.</p>
                     <h3 style="margin-top: 24px; margin-bottom: 8px;">Archiviazione locale dei dati (Local Storage)</h3>
-                    <p style="margin-bottom: 16px;">L'applicazione utilizza il local storage del browser per salvare alcune informazioni direttamente sul dispositivo dell'utente. Il local storage è una tecnologia che permette ai siti web di memorizzare dati nel browser, simile ai cookie ma con maggiore capacità di archiviazione.</p>
+                    <p style="margin-bottom: 16px;">L'applicazione utilizza il local storage del browser per salvare alcune informazioni direttamente sul dispositivo dell'utente.</p>
                     <p style="margin-bottom: 8px;"><strong>Cosa viene salvato nel local storage:</strong></p>
-                    <p style="margin-bottom: 16px; line-height: 1.8;">• Preferenze dell'utente: come la lingua selezionata, il tema (modalità chiara/scura), e altre impostazioni di personalizzazione.<br>• Cronologia delle conversazioni: i messaggi scambiati con il chatbot vengono salvati localmente per permetterti di ritrovare le tue conversazioni precedenti.<br>• Collezioni e preferiti: le tue raccolte di strumenti AI e i tuoi preferiti vengono memorizzati sul tuo dispositivo.<br>• Stato dell'applicazione: informazioni tecniche necessarie per il corretto funzionamento dell'app (es. se hai già visto il messaggio di benvenuto).</p>
+                    <p style="margin-bottom: 16px; line-height: 1.8;">• Preferenze dell'utente: lingua, tema (chiaro/scuro), colore principale, app predefinita e barra di navigazione.<br>• Collezioni, preferiti e playlist: le tue raccolte di strumenti AI e i tuoi video salvati vengono memorizzati solo sul tuo dispositivo.<br>• Dati delle mini-app offline: preferenze e dati salvati localmente sul dispositivo.<br>• Stato dell'applicazione: informazioni tecniche necessarie al corretto funzionamento dell'app (es. completamento del tutorial).</p>
                     <p style="margin-bottom: 8px;"><strong>Importante da sapere:</strong></p>
-                    <p style="margin-bottom: 16px; line-height: 1.8;">• Tutti questi dati rimangono solo sul tuo dispositivo e non vengono mai inviati ai nostri server.<br>• Puoi cancellare questi dati in qualsiasi momento attraverso le impostazioni del tuo browser.<br>• Se cancelli i dati del local storage, perderai le tue preferenze, la cronologia delle chat e le collezioni salvate.<br>• Questi dati sono accessibili solo da questa applicazione e solo sul browser e dispositivo che stai utilizzando.</p>
+                    <p style="margin-bottom: 16px; line-height: 1.8;">• Tutti questi dati rimangono solo sul tuo dispositivo e non vengono mai inviati ai nostri server.<br>• Puoi cancellare questi dati in qualsiasi momento dalle impostazioni del dispositivo o del browser.<br>• Se cancelli i dati locali, perderai le tue preferenze, i preferiti e le collezioni salvate.</p>
                     <h3 style="margin-top: 24px; margin-bottom: 8px;">Finalità del trattamento</h3>
-                    <p style="margin-bottom: 16px;">I testi sono elaborati sul dispositivo per cercare nel catalogo e generare una risposta. L'indirizzo IP è usato solo per scaricare dati e componenti dell'app. Noi non riceviamo né archiviamo le conversazioni.</p>
+                    <p style="margin-bottom: 16px;">L'indirizzo IP è usato tecnicamente solo per scaricare l'interfaccia dell'app e il catalogo pubblico. Noi non raccogliamo, vendiamo né archiviamo dati personali.</p>
                     <h3 style="margin-top: 24px; margin-bottom: 8px;">Destinatari dei dati (terze parti)</h3>
-                    <p style="margin-bottom: 16px;">Quando scegli di scaricare un modello AI locale, il browser richiede file statici a:<br><strong>Hugging Face, Inc. e jsDelivr</strong><br>Questi servizi possono ricevere i normali metadati di rete, incluso l'indirizzo IP, ma non ricevono prompt o risposte della chat.</p>
+                    <p style="margin-bottom: 16px;">L'app utilizza servizi di terze parti esclusivamente per fornire i contenuti pubblici:<br><strong>Firebase (Google)</strong> per il catalogo di strumenti, classifiche e video; <strong>YouTube</strong> per la riproduzione dei video in Cinema; <strong>jsDelivr</strong> per scaricare al primo uso i lettori PDF/OCR locali di MarkitDown (senza mai inviare i tuoi file).</p>
                     <h3 style="margin-top: 24px; margin-bottom: 8px;">Diritti dell'interessato</h3>
                     <p style="margin-bottom: 8px;">Ai sensi del regolamento europeo 679/2016 (GDPR), l'utente ha diritto di:</p>
                     <p style="margin-bottom: 16px; line-height: 1.8;">• Chiedere al titolare del trattamento l'accesso ai dati personali, la rettifica, la cancellazione o la limitazione del trattamento.<br>• Opporsi al trattamento.<br>• Proporre reclamo a un'autorità di controllo.</p>
@@ -18540,8 +18480,8 @@ ${filtersHTML}
                             icon: 'automation',
                             title: isIT ? 'Impostazioni' : 'Settings',
                             text: isIT
-                                ? 'Dall\'ingranaggio cambi lingua, tema chiaro o scuro, aspetto e modello AI.'
-                                : 'From the gear you change language, light or dark theme, appearance and AI model.'
+                                ? 'Dall\'ingranaggio cambi profilo, lingua, tema, app predefinita, aspetto e barra di navigazione.'
+                                : 'From the gear you can change profile, language, theme, default app, appearance and navigation bar.'
                         },
                         {
                             target: '#video-catalog-btn',
@@ -19361,10 +19301,6 @@ ${filtersHTML}
                     if (newView === 'explore') {
                         writeStoredValue('lastExploreVisit', Date.now());
                         updateExploreNotificationBadge();
-                    }
-                    if (newView === 'news') {
-                        writeStoredValue('lastNewsVisit', Date.now());
-                        updateNewsNotificationBadge();
                     }
 
                     // Reset activeCollectionId e activePlaylistId quando si cambia vista
@@ -20318,9 +20254,6 @@ ${filtersHTML}
                         case 'toggle-notif-ai':
                             toggleNotifCategory('ai');
                             break;
-                        case 'toggle-notif-news':
-                            toggleNotifCategory('news');
-                            break;
 
                         // --- NUOVO: LOGICA VISIBILITA' MENU ---
                         case 'nav-toggle-visible':
@@ -20751,20 +20684,17 @@ ${filtersHTML}
                 }
                 // --- END OF INSERTION ---
                 // Carica solo la prima pagina prima dell'avvio; il resto arriva durante i tempi idle.
-                const [toolsPage, rankings, videosPage, newsPage] = await Promise.all([
+                const [toolsPage, rankings, videosPage] = await Promise.all([
                     fetchToolsFromFirestore(),
                     fetchRankingsFromFirestore(),
-                    fetchVideosFromFirestore(),
-                    fetchNewsFromFirestore()
+                    fetchVideosFromFirestore()
                 ]);
                 aiToolsData = toolsPage.items;
                 aiRankingsData = rankings;
                 youtubeVideosData = videosPage.items;
-                newsData = newsPage.items;
                 window.aiToolsData = aiToolsData;
                 updateCatalogPageState('tools', toolsPage, aiToolsData.length);
                 updateCatalogPageState('videos', videosPage, youtubeVideosData.length);
-                updateCatalogPageState('news', newsPage, newsData.length);
 
                 const requestedToolId = new URLSearchParams(window.location.search).get('tool');
                 if (requestedToolId && !aiToolsData.some(tool => String(tool.id) === requestedToolId)) {
@@ -20783,7 +20713,6 @@ ${filtersHTML}
                 setTimeout(() => {
                     updateCinemaNotificationBadge();
                     updateExploreNotificationBadge();
-                    updateNewsNotificationBadge();
                     // NUOVO: Notifiche di sistema + badge sull'icona app per i cataloghi aggiornati
                     initNotifications();
                     // NUOVO: Banner "Novità" in-app (alternativa alle notifiche nel wrapper APK)
@@ -20891,19 +20820,18 @@ ${filtersHTML}
         <p style="margin-bottom: 16px;"><strong>Riccardo Giorgio Ponte & Davide Narracci</strong><br>Indirizzo email di contatto del titolare: [koda.aihelp@gmail.com]</p>
         <h3 style="margin-top: 24px; margin-bottom: 8px;">Tipi di dati trattati</h3>
         <p style="margin-bottom: 16px;">Questa applicazione non raccoglie dati personali identificativi come nome o email, né utilizza cookie di profilazione o strumenti di analisi statistica.</p>
-        <p style="margin-bottom: 16px;">Il chatbot elabora i messaggi localmente nel browser. I prompt non vengono inviati a un fornitore esterno di intelligenza artificiale.</p>
-        <p style="margin-bottom: 16px;"><strong>Dati di navigazione:</strong> Durante il normale funzionamento, i sistemi informatici acquisiscono alcuni dati la cui trasmissione è implicita nell'uso dei protocolli di comunicazione di internet. In questa categoria di dati rientra l'indirizzo IP dell'utente. Questo dato viene tecnicamente trasmesso per poter ricevere una risposta dal chatbot.</p>
-        <p style="margin-bottom: 16px;"><strong>Dati forniti volontariamente dall'utente:</strong> I messaggi, le domande o i testi che l'utente scrive volontariamente all'interno del chatbot.</p>
+        <p style="margin-bottom: 16px;">Le mini-app integrate (come MarkitDown e Allen.AI) elaborano file e dati 100% offline sul tuo dispositivo: nessun documento viene caricato su server esterni.</p>
+        <p style="margin-bottom: 16px;"><strong>Dati di navigazione:</strong> Durante il normale funzionamento, i sistemi informatici acquisiscono alcuni dati tecnici impliciti nei protocolli internet (come l'indirizzo IP) al solo scopo di caricare l'app e il catalogo pubblico.</p>
         <h3 style="margin-top: 24px; margin-bottom: 8px;">Archiviazione locale dei dati (Local Storage)</h3>
-        <p style="margin-bottom: 16px;">L'applicazione utilizza il local storage del browser per salvare alcune informazioni direttamente sul dispositivo dell'utente. Il local storage è una tecnologia che permette ai siti web di memorizzare dati nel browser, simile ai cookie ma con maggiore capacità di archiviazione.</p>
+        <p style="margin-bottom: 16px;">L'applicazione utilizza il local storage del browser per salvare alcune informazioni direttamente sul dispositivo dell'utente.</p>
         <p style="margin-bottom: 8px;"><strong>Cosa viene salvato nel local storage:</strong></p>
-        <p style="margin-bottom: 16px; line-height: 1.8;">• Preferenze dell'utente: come la lingua selezionata, il tema (modalità chiara/scura), e altre impostazioni di personalizzazione.<br>• Cronologia delle conversazioni: i messaggi scambiati con il chatbot vengono salvati localmente per permetterti di ritrovare le tue conversazioni precedenti.<br>• Collezioni e preferiti: le tue raccolte di strumenti AI e i tuoi preferiti vengono memorizzati sul tuo dispositivo.<br>• Stato dell'applicazione: informazioni tecniche necessarie per il corretto funzionamento dell'app (es. se hai già visto il messaggio di benvenuto).</p>
+        <p style="margin-bottom: 16px; line-height: 1.8;">• Preferenze dell'utente: lingua, tema (chiaro/scuro), colore principale, app predefinita e barra di navigazione.<br>• Collezioni, preferiti e playlist: le tue raccolte di strumenti AI e i tuoi video salvati vengono memorizzati solo sul tuo dispositivo.<br>• Dati delle mini-app offline: preferenze e dati salvati localmente sul dispositivo.<br>• Stato dell'applicazione: informazioni tecniche necessarie al corretto funzionamento dell'app (es. completamento del tutorial).</p>
         <p style="margin-bottom: 8px;"><strong>Importante da sapere:</strong></p>
-        <p style="margin-bottom: 16px; line-height: 1.8;">• Tutti questi dati rimangono solo sul tuo dispositivo e non vengono mai inviati ai nostri server.<br>• Puoi cancellare questi dati in qualsiasi momento attraverso le impostazioni del tuo browser.<br>• Se cancelli i dati del local storage, perderai le tue preferenze, la cronologia delle chat e le collezioni salvate.<br>• Questi dati sono accessibili solo da questa applicazione e solo sul browser e dispositivo che stai utilizzando.</p>
+        <p style="margin-bottom: 16px; line-height: 1.8;">• Tutti questi dati rimangono solo sul tuo dispositivo e non vengono mai inviati ai nostri server.<br>• Puoi cancellare questi dati in qualsiasi momento dalle impostazioni del dispositivo o del browser.<br>• Se cancelli i dati locali, perderai le tue preferenze, i preferiti e le collezioni salvate.</p>
         <h3 style="margin-top: 24px; margin-bottom: 8px;">Finalità del trattamento</h3>
-        <p style="margin-bottom: 16px;">I testi sono elaborati sul dispositivo per cercare nel catalogo e generare una risposta. L'indirizzo IP è usato solo per scaricare dati e componenti dell'app. Noi non riceviamo né archiviamo le conversazioni.</p>
+        <p style="margin-bottom: 16px;">L'indirizzo IP è usato tecnicamente solo per scaricare l'interfaccia dell'app e il catalogo pubblico. Noi non raccogliamo, vendiamo né archiviamo dati personali.</p>
         <h3 style="margin-top: 24px; margin-bottom: 8px;">Destinatari dei dati (terze parti)</h3>
-        <p style="margin-bottom: 16px;">Quando scegli di scaricare un modello AI locale, il browser richiede file statici a:<br><strong>Hugging Face, Inc. e jsDelivr</strong><br>Questi servizi possono ricevere i normali metadati di rete, incluso l'indirizzo IP, ma non ricevono prompt o risposte della chat.</p>
+        <p style="margin-bottom: 16px;">L'app utilizza servizi di terze parti esclusivamente per fornire i contenuti pubblici:<br><strong>Firebase (Google)</strong> per il catalogo di strumenti, classifiche e video; <strong>YouTube</strong> per la riproduzione dei video in Cinema; <strong>jsDelivr</strong> per scaricare al primo uso i lettori PDF/OCR locali di MarkitDown (senza mai inviare i tuoi file).</p>
         <h3 style="margin-top: 24px; margin-bottom: 8px;">Diritti dell'interessato</h3>
         <p style="margin-bottom: 8px;">Ai sensi del regolamento europeo 679/2016 (GDPR), l'utente ha diritto di:</p>
         <p style="margin-bottom: 16px; line-height: 1.8;">• Chiedere al titolare del trattamento l'accesso ai dati personali, la rettifica, la cancellazione o la limitazione del trattamento.<br>• Opporsi al trattamento.<br>• Proporre reclamo a un'autorità di controllo.</p>

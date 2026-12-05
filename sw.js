@@ -1,13 +1,13 @@
 /* =====================================================================
    Koda AI — Service Worker
    - Offline (app shell + runtime della cache)
-   - Notifiche sopra l'icona dell'app quando i cataloghi (video / AI /
-     notizie) vengono aggiornati (Notification + Badging API)
+   - Notifiche sopra l'icona dell'app quando i cataloghi (video / AI)
+     vengono aggiornati (Notification + Badging API)
    - Periodic Background Sync per controllare gli aggiornamenti anche ad
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v56';
+const CACHE_VERSION = 'koda-v57';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const PREFS_CACHE = 'koda-prefs'; // non versionato: conserva preferenze/stato tra gli aggiornamenti
@@ -120,14 +120,12 @@ self.addEventListener('fetch', (event) => {
 
     // Asset statici / CDN: cache-first con aggiornamento in background (stale-while-revalidate)
     const staticDestinations = new Set(['style', 'script', 'font', 'image', 'manifest', 'worker']);
-    const isLocalAIRuntime = url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('/@huggingface/transformers@4.2.0/dist/');
-    if (url.origin !== self.location.origin && !staticDestinations.has(req.destination) && !isLocalAIRuntime) return;
+    if (url.origin !== self.location.origin && !staticDestinations.has(req.destination)) return;
 
     const network = fetch(req).then(async (res) => {
         const cacheControl = res.headers.get('Cache-Control') || '';
-        // Le risposte "opache" (immagini di altri siti senza CORS) occupano circa 7 MB
-        // ciascuna nella quota del browser, la stessa usata dal modello AI: si salvano
-        // solo per script e fogli di stile, che sono pochi.
+        // Le risposte "opache" (immagini di altri siti senza CORS) occupano molto spazio
+        // nella quota del browser: si salvano solo per script e fogli di stile.
         const cacheableOpaque = res.type === 'opaque' && (req.destination === 'script' || req.destination === 'style');
         if ((res.ok || cacheableOpaque) && !/no-store/i.test(cacheControl)) {
             const cache = await caches.open(RUNTIME_CACHE);
@@ -247,8 +245,7 @@ async function checkForContentUpdates() {
 
     const categories = [
         { on: prefs.video, collection: 'videos', tsFields: ['createdAt'], key: 'last-videos', titleIt: 'Nuovi video 🎬', titleEn: 'New videos 🎬', bodyIt: (n) => `${n} nuovi contenuti nel catalogo video`, bodyEn: (n) => `${n} new items in the video catalog`, tag: 'koda-video', url: '#cinema' },
-        { on: prefs.ai, collection: 'tools', tsFields: ['createdAt', 'timestamp'], key: 'last-tools', titleIt: 'Nuovi strumenti AI 🤖', titleEn: 'New AI tools 🤖', bodyIt: (n) => `${n} nuovi strumenti AI disponibili`, bodyEn: (n) => `${n} new AI tools available`, tag: 'koda-ai', url: '#explore' },
-        { on: prefs.news, collection: 'news', tsFields: ['timestamp'], key: 'last-news', titleIt: 'Nuove notizie 📰', titleEn: 'Fresh news 📰', bodyIt: (n) => `${n} nuove notizie da leggere`, bodyEn: (n) => `${n} new stories to read`, tag: 'koda-news', url: '#news' }
+        { on: prefs.ai, collection: 'tools', tsFields: ['createdAt', 'timestamp'], key: 'last-tools', titleIt: 'Nuovi strumenti AI 🤖', titleEn: 'New AI tools 🤖', bodyIt: (n) => `${n} nuovi strumenti AI disponibili`, bodyEn: (n) => `${n} new AI tools available`, tag: 'koda-ai', url: '#explore' }
     ];
 
     const isIT = (prefs.lang || 'it') === 'it';
