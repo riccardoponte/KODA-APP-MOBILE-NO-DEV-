@@ -1,0 +1,6 @@
+# File locali da non pubblicare
+*.apk
+*.aab
+*.jks
+*.keystore
+.claude/

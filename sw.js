@@ -7,7 +7,7 @@
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v41';
+const CACHE_VERSION = 'koda-v42';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const PREFS_CACHE = 'koda-prefs'; // non versionato: conserva preferenze/stato tra gli aggiornamenti
@@ -22,7 +22,8 @@ const APP_SHELL = [
     './manifest.json',
     './icons/icon-144x144.png',
     './icons/icon-192x192.png',
-    './icons/icon-512x512.png'
+    './icons/icon-512x512.png',
+    './icons/icon-maskable-512x512.png'
 ];
 
 // Moduli necessari per avviare l'app prima che il SW abbia osservato richieste runtime
@@ -124,7 +125,11 @@ self.addEventListener('fetch', (event) => {
 
     const network = fetch(req).then(async (res) => {
         const cacheControl = res.headers.get('Cache-Control') || '';
-        if ((res.ok || res.type === 'opaque') && !/no-store/i.test(cacheControl)) {
+        // Le risposte "opache" (immagini di altri siti senza CORS) occupano circa 7 MB
+        // ciascuna nella quota del browser, la stessa usata dal modello AI: si salvano
+        // solo per script e fogli di stile, che sono pochi.
+        const cacheableOpaque = res.type === 'opaque' && (req.destination === 'script' || req.destination === 'style');
+        if ((res.ok || cacheableOpaque) && !/no-store/i.test(cacheControl)) {
             const cache = await caches.open(RUNTIME_CACHE);
             await cache.put(req, res.clone());
             const keys = await cache.keys();

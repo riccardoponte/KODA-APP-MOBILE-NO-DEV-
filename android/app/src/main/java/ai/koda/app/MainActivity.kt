@@ -1,0 +1,345 @@
+package ai.koda.app
+
+import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.Message
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.browser.customtabs.CustomTabColorSchemeParams
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewFeature
+
+class MainActivity : ComponentActivity() {
+
+    private lateinit var root: FrameLayout
+    private lateinit var webView: WebView
+    private var splashView: WebView? = null
+    private var offlineView: WebView? = null
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val createdAt = SystemClock.uptimeMillis()
+    private var currentLoadFailed = false
+
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private val filePicker =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            fileCallback?.onReceiveValue(
+                WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
+            )
+            fileCallback = null
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
+
+        root = FrameLayout(this).apply { setBackgroundColor(AppConfig.BACKGROUND_COLOR) }
+        webView = createMainWebView()
+        root.addView(webView, matchParent())
+        setContentView(root)
+
+        // Il contenuto resta tra la barra di stato e quella di navigazione, e sopra la tastiera.
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime()
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                when {
+                    offlineView != null -> finish()
+                    webView.canGoBack() -> webView.goBack()
+                    else -> finish()
+                }
+            }
+        })
+
+        if (savedInstanceState != null && webView.restoreState(savedInstanceState) != null) {
+            return // rotazione / ritorno dall'app: niente animazione, la pagina è già lì
+        }
+        showSplash()
+        webView.loadUrl(intent?.data?.takeIf(AppConfig::isInternal)?.toString() ?: AppConfig.START_URL)
+    }
+
+    // ---------------------------------------------------------------- WebView principale
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun createMainWebView(): WebView = WebView(this).apply {
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+        setBackgroundColor(AppConfig.BACKGROUND_COLOR)
+        overScrollMode = View.OVER_SCROLL_NEVER
+
+        settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true          // localStorage, usato dal sito
+            javaScriptCanOpenWindowsAutomatically = true
+            setSupportMultipleWindows(true)   // window.open -> onCreateWindow
+            mediaPlaybackRequiresUserGesture = true
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            allowFileAccess = false
+            allowContentAccess = false
+            userAgentString = "$userAgentString KodaApp/${BuildConfig.VERSION_NAME}"
+        }
+        // Il sito gestisce da sé il tema chiaro/scuro: la WebView non deve "scurire" le pagine.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, false)
+        }
+        CookieManager.getInstance().setAcceptCookie(true)
+
+        NativeBridge.install(this, this@MainActivity)
+
+        webViewClient = MainClient()
+        webChromeClient = MainChromeClient()
+        setDownloadListener { url, _, _, _, _ ->
+            Uri.parse(url).takeIf { it.scheme == "http" || it.scheme == "https" }?.let(::openExternal)
+        }
+    }
+
+    private inner class MainClient : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            val uri = request.url
+            if (AppConfig.isInternal(uri)) return false
+            openExternal(uri)
+            return true
+        }
+
+        override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+            currentLoadFailed = false
+        }
+
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            if (request.isForMainFrame) currentLoadFailed = true
+        }
+
+        override fun onPageFinished(view: WebView, url: String?) {
+            if (currentLoadFailed) showOffline() else hideOffline()
+            hideSplashWhenReady()
+        }
+
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            // Il motore della pagina si è chiuso (es. poca memoria): riavvia l'app invece di chiuderla.
+            root.removeView(view)
+            view.destroy()
+            recreate()
+            return true
+        }
+    }
+
+    private inner class MainChromeClient : WebChromeClient() {
+        override fun onShowFileChooser(
+            view: WebView,
+            callback: ValueCallback<Array<Uri>>,
+            params: FileChooserParams,
+        ): Boolean {
+            fileCallback?.onReceiveValue(null)
+            fileCallback = callback
+            return try {
+                filePicker.launch(Intent.createChooser(params.createIntent(), getString(R.string.file_chooser_title)))
+                true
+            } catch (e: ActivityNotFoundException) {
+                fileCallback = null
+                false
+            }
+        }
+
+        /** window.open / target="_blank": il sito resta nell'app, il resto va nel browser. */
+        override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
+            val catcher = WebView(this@MainActivity)
+            catcher.webViewClient = object : WebViewClient() {
+                private var handled = false
+                private fun route(uri: Uri) {
+                    if (handled) return
+                    handled = true
+                    if (AppConfig.isInternal(uri)) webView.loadUrl(uri.toString()) else openExternal(uri)
+                    handler.post { catcher.destroy() }
+                }
+
+                override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
+                    route(request.url)
+                    return true
+                }
+
+                override fun onPageStarted(v: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                    if (url != null && url != "about:blank") route(Uri.parse(url))
+                }
+            }
+            (resultMsg.obj as WebView.WebViewTransport).webView = catcher
+            resultMsg.sendToTarget()
+            return true
+        }
+    }
+
+    // ---------------------------------------------------------------- Link esterni
+
+    private fun openExternal(uri: Uri) {
+        try {
+            when (uri.scheme?.lowercase()) {
+                "http", "https" -> {
+                    val colors = CustomTabColorSchemeParams.Builder()
+                        .setToolbarColor(AppConfig.BACKGROUND_COLOR)
+                        .build()
+                    CustomTabsIntent.Builder()
+                        .setDefaultColorSchemeParams(colors)
+                        .setShowTitle(true)
+                        .build()
+                        .launchUrl(this, uri)
+                }
+                "intent" -> {
+                    val intent = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME).apply {
+                        addCategory(Intent.CATEGORY_BROWSABLE)
+                        component = null
+                        selector = null
+                    }
+                    try {
+                        startActivity(intent)
+                    } catch (e: ActivityNotFoundException) {
+                        intent.getStringExtra("browser_fallback_url")?.let { openExternal(Uri.parse(it)) }
+                            ?: throw e
+                    }
+                }
+                else -> startActivity(Intent(Intent.ACTION_VIEW, uri)) // mailto:, tel:, market:, ...
+            }
+        } catch (e: Exception) {
+            Toast.makeText(this, R.string.no_app_for_link, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // ---------------------------------------------------------------- Animazione di apertura
+
+    private fun showSplash() {
+        splashView = WebView(this).apply {
+            setBackgroundColor(AppConfig.BACKGROUND_COLOR)
+            isVerticalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            settings.javaScriptEnabled = false // l'animazione è solo CSS
+            setOnTouchListener { _, _ -> true } // blocca i tocchi finché è visibile
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            loadUrl("file:///android_asset/splash.html")
+        }
+        root.addView(splashView, matchParent())
+        handler.postDelayed({ removeSplash() }, AppConfig.SPLASH_MAX_MS)
+    }
+
+    private fun hideSplashWhenReady() {
+        if (splashView == null) return
+        val wait = AppConfig.SPLASH_MIN_MS - (SystemClock.uptimeMillis() - createdAt)
+        handler.postDelayed({ removeSplash() }, wait.coerceAtLeast(0))
+    }
+
+    private fun removeSplash() {
+        val splash = splashView ?: return
+        splashView = null
+        splash.animate()
+            .alpha(0f).scaleX(1.04f).scaleY(1.04f)
+            .setDuration(350)
+            .withEndAction {
+                root.removeView(splash)
+                splash.destroy()
+            }
+            .start()
+    }
+
+    // ---------------------------------------------------------------- Pagina "sei offline"
+
+    private fun showOffline() {
+        if (offlineView != null) return
+        offlineView = WebView(this).apply {
+            setBackgroundColor(AppConfig.BACKGROUND_COLOR)
+            settings.javaScriptEnabled = false
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    if (request.url.scheme == "koda" && request.url.host == "retry") retry()
+                    return true
+                }
+            }
+            loadUrl("file:///android_asset/offline.html")
+        }
+        // Sotto l'animazione di apertura, se è ancora visibile.
+        root.addView(offlineView, if (splashView != null) root.childCount - 1 else root.childCount, matchParent())
+    }
+
+    private fun hideOffline() {
+        val view = offlineView ?: return
+        offlineView = null
+        root.removeView(view)
+        view.destroy()
+    }
+
+    private fun retry() {
+        val url = webView.url
+        if (url.isNullOrBlank() || !url.startsWith("https://")) webView.loadUrl(AppConfig.START_URL) else webView.reload()
+    }
+
+    // ---------------------------------------------------------------- Ciclo di vita
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.data?.takeIf(AppConfig::isInternal)?.let { webView.loadUrl(it.toString()) }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        webView.saveState(outState)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        webView.onResume()
+    }
+
+    override fun onPause() {
+        webView.onPause()
+        CookieManager.getInstance().flush()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        splashView?.destroy()
+        offlineView?.destroy()
+        webView.destroy()
+        super.onDestroy()
+    }
+
+    private fun matchParent() = FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.MATCH_PARENT,
+    )
+}

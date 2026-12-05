@@ -1,0 +1,12 @@
+# File generati
+.gradle/
+build/
+app/build/
+.idea/
+*.iml
+local.properties
+
+# Chiave di firma: MAI su GitHub
+keystore.properties
+*.jks
+*.keystore

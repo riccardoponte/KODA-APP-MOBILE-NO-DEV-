@@ -1,18 +1,27 @@
 # Local AI Model
 
-## Model
+## Models
 
-| Model | Model ID | Execution | Quantization | Approximate download |
-| --- | --- | --- | --- | --- |
-| SmolLM2 135M | `HuggingFaceTB/SmolLM2-135M-Instruct` | WebGPU or WASM | `q4f16` on WebGPU, `q4` on WASM | 118 MB |
+| Model | Model ID | Execution | Quantization | Approximate download | Role |
+| --- | --- | --- | --- | --- | --- |
+| Gemma 3 1B | `onnx-community/gemma-3-1b-it-ONNX` | WebGPU only | `q4f16` (`q4` without shader-f16) | 763 MB | Default when WebGPU is available: free chat, writing, Prompt Optimizer, catalog introductions |
+| SmolLM2 135M | `HuggingFaceTB/SmolLM2-135M-Instruct` | WebGPU or WASM | `q4f16` on WebGPU, `q4` on WASM | 118 MB | Lightweight fallback, limited conversation and translation |
 
-Koda uses Transformers.js 4.2.0 and the text-generation pipeline in a dedicated Web Worker. SmolLM2 is the only selectable runtime. Settings expose its download state, expected or active backend, storage size, and removal control.
+Koda uses Transformers.js 4.2.0 and the text-generation pipeline in a dedicated Web Worker. Settings list both models with download state, size, license and a per-model removal control. Each model is stored in its own OPFS directory (`koda-transformers-cache-gemma3-1b-v1`, `koda-transformers-cache-smollm2-v1`).
 
-Model card:
+Gemma 3 1B is distributed under the [Gemma Terms of Use](https://ai.google.dev/gemma/terms); SmolLM2 under Apache 2.0. Gemma 3 270M was evaluated and rejected: its Italian output was ungrammatical and factually wrong in manual tests.
 
-- <https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct>
+### Model-first chat (Gemma 3 1B)
 
-Review each model card and linked license before redistribution. This document is a technical summary, not legal advice. Koda does not send prompts to a hosted model endpoint.
+When the selected model has the `freeChat` capability and is downloaded:
+
+- greetings, small talk, off-topic questions, thanks and writing requests (emails, posts, checklists) are answered by the model; the guided-menu buttons stay as shortcuts under the answer;
+- a message that does not match the current guided step closes the guide and goes to free chat instead of repeating the question;
+- catalog answers keep the verified deterministic cards; the model only writes a one- or two-sentence introduction, rejected if it names other tools, prices, URLs or numbers absent from the records;
+- the Prompt Optimizer uses the model; output is cleaned (preface, bold headings, text after section 7 removed) and rejected if it invents numbers or quoted titles;
+- every rejected answer falls back to the deterministic text and is logged in the browser console as `[Koda AI] … scartata dai controlli`.
+
+SmolLM2 keeps the previous behaviour (deterministic Prompt Optimizer and guided menu).
 
 ## Runtime Flow
 

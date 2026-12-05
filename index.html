@@ -9679,9 +9679,137 @@
     <!-- Apple Touch Icons -->
     <link rel="apple-touch-icon" href="icons/icon-192x192.png">
 
+    <!-- Animazioni Koda: chat, micro-interazioni e schermata di apertura.
+         Tutte disattivate con "riduci animazioni" del sistema. -->
+    <style id="koda-motion">
+        /* --- Chat: ingresso dei messaggi nuovi --- */
+        @keyframes kodaBubbleInLeft {
+            from { opacity: 0; transform: translateX(-14px) scale(.98); }
+            to { opacity: 1; transform: none; }
+        }
+        @keyframes kodaBubbleInRight {
+            from { opacity: 0; transform: translateX(14px) scale(.98); }
+            to { opacity: 1; transform: none; }
+        }
+        @keyframes kodaTextReveal {
+            from { clip-path: inset(0 0 100% 0 round 20px); }
+            to { clip-path: inset(0 0 0 0 round 20px); }
+        }
+        @keyframes kodaRiseIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: none; }
+        }
+        .chat-bubble.user.is-fresh { animation: kodaBubbleInRight .32s cubic-bezier(.2, .8, .2, 1) both; }
+        .chat-bubble.ai.is-fresh { animation: kodaBubbleInLeft .36s cubic-bezier(.2, .8, .2, 1) both; }
+        /* Le risposte di testo si "srotolano" dall'alto, come se venissero scritte */
+        .chat-bubble.ai.is-floating-text.is-fresh {
+            animation: kodaBubbleInLeft .36s cubic-bezier(.2, .8, .2, 1) both, kodaTextReveal .9s cubic-bezier(.3, .7, .2, 1) both;
+        }
+        .chat-tool-list.is-fresh .chat-tool-card { animation: kodaRiseIn .42s cubic-bezier(.2, .8, .2, 1) both; }
+        .chat-tool-list.is-fresh .chat-tool-card:nth-child(2) { animation-delay: .08s; }
+        .chat-tool-list.is-fresh .chat-tool-card:nth-child(3) { animation-delay: .16s; }
+        .chat-tool-list.is-fresh .chat-tool-card:nth-child(4) { animation-delay: .24s; }
+        .chat-tool-list.is-fresh .chat-tool-card:nth-child(n+5) { animation-delay: .3s; }
+        .chat-quick-replies.is-fresh > * { animation: kodaRiseIn .36s cubic-bezier(.2, .8, .2, 1) both; animation-delay: .35s; }
+        .chat-quick-replies.is-fresh > *:nth-child(2) { animation-delay: .42s; }
+        .chat-quick-replies.is-fresh > *:nth-child(3) { animation-delay: .49s; }
+        .chat-quick-replies.is-fresh > *:nth-child(n+4) { animation-delay: .56s; }
+
+        /* --- Chat: bolla "sta scrivendo" con etichetta del modello --- */
+        .chat-bubble.loading { animation: kodaBubbleInLeft .3s ease-out both; }
+        .chat-bubble.loading.has-label { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
+        .chat-loading-label {
+            margin-left: 10px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: 600;
+            color: var(--Koda-text-secondary);
+            animation: kodaRiseIn .3s ease-out both;
+        }
+
+        /* --- Micro-interazioni: pulsanti che si "premono" --- */
+        .button, .pill-btn, .action-btn, .chat-quick-reply, .nav-btn, .local-ai-consent-actions button {
+            transition: transform .14s ease, background-color .2s, color .2s, opacity .2s;
+        }
+        .button:active:not(:disabled), .pill-btn:active:not(:disabled), .action-btn:active:not(:disabled),
+        .chat-quick-reply:active:not(:disabled), .local-ai-consent-actions button:active:not(:disabled) {
+            transform: scale(.96);
+        }
+        @keyframes kodaNavPop {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.18) translateY(-2px); }
+            100% { transform: scale(1); }
+        }
+        .nav-btn.active .icon { animation: kodaNavPop .38s cubic-bezier(.3, 1.5, .5, 1); }
+
+        /* --- Schermata di apertura (solo sito, al primo caricamento della sessione) --- */
+        #koda-splash {
+            position: fixed; inset: 0; z-index: 100000; background: #121212;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+            transition: opacity .35s ease, transform .35s ease;
+        }
+        #koda-splash.is-out { opacity: 0; transform: scale(1.04); pointer-events: none; }
+        #koda-splash svg { width: min(42vw, 180px); height: auto; overflow: visible; filter: drop-shadow(0 0 16px rgba(29, 185, 84, .35)); }
+        #koda-splash .k-line {
+            fill: #1DB954; fill-opacity: 0; stroke: #1DB954; stroke-width: 7; stroke-linejoin: round; stroke-linecap: round;
+            stroke-dasharray: 1; stroke-dashoffset: 1;
+            animation: kodaDraw .7s ease-out forwards, kodaFill .35s ease-out forwards;
+        }
+        #koda-splash .k-stem { animation-delay: 0s, .75s; }
+        #koda-splash .k-arm { animation-delay: .18s, .85s; }
+        #koda-splash .k-leg { animation-delay: .36s, .95s; }
+        #koda-splash .k-name {
+            font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 2.3rem; letter-spacing: -.5px; line-height: 1;
+            color: #fff; opacity: 0; transform: translateY(12px); animation: kodaRiseIn .5s ease-out 1.2s forwards;
+        }
+        #koda-splash .k-name span { color: #1DB954; margin-left: .25em; }
+        @keyframes kodaDraw { to { stroke-dashoffset: 0; } }
+        @keyframes kodaFill { to { fill-opacity: 1; } }
+
+        @media (prefers-reduced-motion: reduce) {
+            .chat-bubble.is-fresh, .chat-tool-list.is-fresh .chat-tool-card, .chat-quick-replies.is-fresh > *,
+            .chat-bubble.loading, .chat-loading-label, .nav-btn.active .icon {
+                animation: none !important; clip-path: none !important; opacity: 1 !important; transform: none !important;
+            }
+            #koda-splash .k-line { animation: none !important; stroke-dashoffset: 0; fill-opacity: 1; }
+            #koda-splash .k-name { animation: none !important; opacity: 1; transform: none; }
+        }
+    </style>
+
 </head>
 
 <body>
+    <!-- Apertura animata del sito (la K si disegna). Non compare nell'app Android,
+         che ha la sua, né dopo il primo caricamento della sessione. -->
+    <div id="koda-splash" role="img" aria-label="Koda AI">
+        <svg viewBox="315 200 300 315" aria-hidden="true">
+            <path class="k-line k-stem" pathLength="1" d="M398 210 V424 Q398 432 392 439 L352 490 Q342 503 326 503 V296 Q326 281 335 271 L379 220 Q387 210 398 210 Z" />
+            <path class="k-line k-arm" pathLength="1" d="M601 210 L422 415 V307 L482 234 Q502 210 524 210 Z" />
+            <path class="k-line k-leg" pathLength="1" d="M497 364 L598 503 H519 Q500 503 489 488 L450 428 Q447 421 452 416 Z" />
+        </svg>
+        <div class="k-name">Koda<span>AI</span></div>
+    </div>
+    <script>
+        (function () {
+            var splash = document.getElementById('koda-splash');
+            var inApp = /KodaApp\//.test(navigator.userAgent);
+            var seen = false;
+            try { seen = sessionStorage.getItem('koda-splash-seen') === '1'; sessionStorage.setItem('koda-splash-seen', '1'); } catch (e) { /* noop */ }
+            if (inApp || seen) { splash.remove(); return; }
+            var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var minUntil = Date.now() + (reduced ? 300 : 1800);
+            var done = false;
+            function hide() {
+                if (done) return; done = true;
+                setTimeout(function () {
+                    splash.classList.add('is-out');
+                    setTimeout(function () { splash.remove(); }, 400);
+                }, Math.max(0, minUntil - Date.now()));
+            }
+            if (document.readyState === 'complete') hide(); else window.addEventListener('load', hide);
+            setTimeout(hide, 8000);
+        })();
+    </script>
 
 
 
@@ -9814,6 +9942,42 @@ const MessageSender = {
 const createChatSession = (lang, tools, mode = 'catalog', messages = []) => createLocalChatSession(lang, tools, mode, messages);
 window.sendMessageStream = sendLocalMessageStream;
 const sendMessageStream = window.sendMessageStream;
+
+// Messaggi appena arrivati: ricevono l'animazione di ingresso una sola volta
+// (non quando si riapre una conversazione salvata).
+const freshMessageIds = new Set();
+const markMessageFresh = id => {
+  freshMessageIds.add(id);
+  setTimeout(() => freshMessageIds.delete(id), 4000);
+};
+const freshClass = id => freshMessageIds.has(id) ? ' is-fresh' : '';
+
+// Bolla "sta scrivendo": mostra quando il modello locale sta generando e quante parole ha scritto.
+const LoadingBubble = ({ lang }) => {
+  const [aiStatus, setAiStatus] = useState(() => localAI.getStatus());
+  useEffect(() => {
+    const onStatus = event => setAiStatus(event.detail || {});
+    window.addEventListener(localAI.statusEvent, onStatus);
+    return () => window.removeEventListener(localAI.statusEvent, onStatus);
+  }, []);
+  const isIT = lang === 'it';
+  const modelName = localAI.getSelectedModel()?.name || 'Koda';
+  let label = '';
+  if (aiStatus.operation === 'inference' && aiStatus.state === 'loading') {
+    label = isIT ? `Avvio ${modelName}…` : `Starting ${modelName}…`;
+  } else if (aiStatus.operation === 'inference' && aiStatus.state === 'generating') {
+    const words = Number(aiStatus.generatedWords) || 0;
+    label = words > 0
+      ? (isIT ? `${modelName} sta scrivendo · ${words} parole` : `${modelName} is writing · ${words} words`)
+      : (isIT ? `${modelName} sta pensando…` : `${modelName} is thinking…`);
+  }
+  return /*#__PURE__*/React.createElement("div", {
+    className: "chat-bubble loading" + (label ? " has-label" : ""),
+    role: "status",
+    "aria-live": "polite"
+  }, /*#__PURE__*/React.createElement("span", null), /*#__PURE__*/React.createElement("span", null), /*#__PURE__*/React.createElement("span", null),
+    label && /*#__PURE__*/React.createElement("em", { className: "chat-loading-label" }, label));
+};
 
 // --- Funzioni per la formattazione del testo ---
 const escapeMessageHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -10419,9 +10583,7 @@ const ChatMessageDisplay = ({
 }) => {
   const getMessageClass = () => `chat-bubble ${message.sender}`;
   if (message.sender === MessageSender.LOADING) {
-    return /*#__PURE__*/React.createElement("div", {
-      className: "chat-bubble loading"
-    }, /*#__PURE__*/React.createElement("span", null), /*#__PURE__*/React.createElement("span", null), /*#__PURE__*/React.createElement("span", null));
+    return /*#__PURE__*/React.createElement(LoadingBubble, { lang: lang });
   }
   if (message.sender === MessageSender.MODEL) {
     const allTools = window.getAllToolsForCurrentUser ? window.getAllToolsForCurrentUser() : window.getLocalizedToolsData(lang);
@@ -10451,7 +10613,7 @@ const ChatMessageDisplay = ({
                 conceptId: conceptId,
                 lang: lang
             }), /*#__PURE__*/React.createElement("div", {
-                className: "chat-bubble ai is-floating-text",
+                className: "chat-bubble ai is-floating-text" + freshClass(message.id),
                 dangerouslySetInnerHTML: {
                     __html: content
                 }
@@ -10469,12 +10631,12 @@ const ChatMessageDisplay = ({
       const introLine = lines.find(line => !line.trim().startsWith('•'));
       const introContent = introLine ? formatMessageContent(introLine) : '';
       inner = /*#__PURE__*/React.createElement(React.Fragment, null, introLine && /*#__PURE__*/React.createElement("div", {
-        className: "chat-bubble ai",
+        className: "chat-bubble ai" + freshClass(message.id),
         dangerouslySetInnerHTML: {
           __html: introContent
         }
       }), /*#__PURE__*/React.createElement("div", {
-        className: "chat-bubble ai",
+        className: "chat-bubble ai chat-tool-list" + freshClass(message.id),
         style: {
           background: 'transparent',
           padding: 0,
@@ -10493,7 +10655,7 @@ const ChatMessageDisplay = ({
       // Aggiunge una classe specifica per gestirne lo stile in CSS.
       const content = formatMessageContent(message.text);
       inner = /*#__PURE__*/React.createElement("div", {
-        className: "chat-bubble ai is-floating-text",
+        className: "chat-bubble ai is-floating-text" + freshClass(message.id),
         dangerouslySetInnerHTML: {
           __html: content
         }
@@ -10502,7 +10664,7 @@ const ChatMessageDisplay = ({
         const quickReplies = isLastModel && Array.isArray(message.quickReplies) ? message.quickReplies.filter(Boolean) : [];
         const quickRepliesAreTools = message.intent === 'guided-compare-first-tool' || message.intent === 'guided-compare-second-tool';
         return /*#__PURE__*/React.createElement(React.Fragment, null, inner, quickReplies.length > 0 && /*#__PURE__*/React.createElement("div", {
-            className: "chat-quick-replies",
+            className: "chat-quick-replies" + freshClass(message.id),
             role: "group",
             "aria-label": lang === 'it' ? 'Risposte rapide' : 'Quick replies'
         }, quickReplies.map(reply => /*#__PURE__*/React.createElement(ChatQuickReply, {
@@ -10524,7 +10686,7 @@ const ChatMessageDisplay = ({
   // Fallback per tutti gli altri tipi di messaggi (USER, ERROR, SYSTEM)
   const content = formatMessageContent(message.text);
   return /*#__PURE__*/React.createElement("div", {
-    className: getMessageClass(),
+    className: getMessageClass() + freshClass(message.id),
     dangerouslySetInnerHTML: {
       __html: content
     }
@@ -10683,6 +10845,7 @@ const App = ({
     const streamResponse = async inputText => {
     setIsLoading(true);
     let currentModelMessageId = `model-${Date.now()}`;
+    markMessageFresh(currentModelMessageId);
     let accumulatedResponse = "";
     try {
             if (window.getAllToolsForCurrentUser) chatSession.tools = window.getAllToolsForCurrentUser();
@@ -10769,6 +10932,7 @@ const App = ({
       text: inputText,
       sender: MessageSender.USER
     };
+    markMessageFresh(userMessage.id);
     const loadingMessage = {
       id: `loading-${Date.now()}`,
       sender: MessageSender.LOADING
@@ -11075,7 +11239,7 @@ window.mountChatbotApp = (container, props) => {
             try {
                 const source = String(value ?? '').trim();
                 if (!source) return null;
-                const url = new URL(source, window.location.origin);
+                const url = new URL(source, document.baseURI);
                 return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
             } catch (error) {
                 return null;
@@ -11316,7 +11480,7 @@ window.mountChatbotApp = (container, props) => {
                     privacyLocalStoragePreferences: "• Preferenze dell'utente: come la lingua selezionata, il tema (modalità chiara/scura), e altre impostazioni di personalizzazione.",
                     privacyLocalStorageHistory: "• Cronologia delle conversazioni: messaggi e fonti mostrate vengono salvati localmente per permetterti di ritrovare le conversazioni precedenti.",
                     privacyLocalStorageCollections: "• Collezioni e preferiti: le tue raccolte di strumenti AI e i tuoi preferiti vengono memorizzati sul tuo dispositivo.",
-                    privacyLocalStorageState: "• Stato e cache dell'applicazione: informazioni tecniche e stato delle conversazioni. Il modello locale SmolLM2 occupa circa 118 MB solo dopo una conferma esplicita.",
+                    privacyLocalStorageState: "• Stato e cache dell'applicazione: informazioni tecniche e stato delle conversazioni. I modelli AI locali (Gemma 3 1B, circa 760 MB, oppure SmolLM2, circa 118 MB) vengono salvati solo dopo una conferma esplicita.",
                     privacyLocalStorageImportantTitle: "Importante da sapere:",
                     privacyLocalStoragePoint1: "• Cronologia e risposte rimangono sul dispositivo e non vengono inviati ai nostri server o a servizi esterni.",
                     privacyLocalStoragePoint2: "• Puoi cancellare questi dati in qualsiasi momento attraverso le impostazioni del tuo browser (solitamente nella sezione \"Privacy\" o \"Cancella dati di navigazione\").",
@@ -11523,7 +11687,7 @@ window.mountChatbotApp = (container, props) => {
                     privacyLocalStoragePreferences: "• User preferences: such as selected language, theme (light/dark mode), and other customization settings.",
                     privacyLocalStorageHistory: "• Conversation history: messages and displayed sources are saved locally so previous conversations remain available.",
                     privacyLocalStorageCollections: "• Collections and favorites: your AI tool collections and favorites are stored on your device.",
-                    privacyLocalStorageState: "• Application state and cache: technical information and conversation state. The local SmolLM2 model uses about 118 MB only after explicit confirmation.",
+                    privacyLocalStorageState: "• Application state and cache: technical information and conversation state. Local AI models (Gemma 3 1B, about 760 MB, or SmolLM2, about 118 MB) are stored only after explicit confirmation.",
                     privacyLocalStorageImportantTitle: "Important to know:",
                     privacyLocalStoragePoint1: "• History and responses remain on the device and are not sent to our servers or external services.",
                     privacyLocalStoragePoint2: "• You can delete this data at any time through your browser settings (usually in the \"Privacy\" or \"Clear browsing data\" section).",
@@ -12096,6 +12260,7 @@ window.mountChatbotApp = (container, props) => {
                             <div class="local-ai-consent-fact"><span>${isIT ? 'Download richiesto' : 'Required download'}</span><strong>${formatLocalAIBytes(model.downloadBytes)}</strong></div>
                             <div class="local-ai-consent-fact"><span>${isIT ? 'Spazio modello attuale' : 'Current model storage'}</span><strong>0 MB</strong></div>
                             <div class="local-ai-consent-fact"><span>${isIT ? 'Backend previsto' : 'Expected backend'}</span><strong>${plannedBackend}</strong></div>
+                            ${model.license ? `<div class="local-ai-consent-fact"><span>${isIT ? 'Licenza' : 'License'}</span><strong><a href="${safeHref(model.license.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--Koda-accent);">${escapeHTML(model.license.name)}</a></strong></div>` : ''}
                         </div>
                         <p style="margin:0;padding:12px;border:1px solid rgba(128,128,128,.2);border-radius:7px;font-size:12px;line-height:1.5;color:var(--Koda-text-secondary);">${isIT
                             ? 'Rimozione: Impostazioni > Modello AI locale > Rimuovi dal dispositivo.'
@@ -14324,10 +14489,10 @@ window.mountChatbotApp = (container, props) => {
                             <div class="tool-card-list multi-select-mode ${isSelected ? 'selected' : ''}" data-action="toggle-tool-for-add" data-tool-id="${tool.id}" style="cursor: pointer; transition: all 0.2s;">
                                 <div class="select-checkbox"></div>
                                 <div class="logo-container">
-                                    <img src="${tool.logoUrl}" alt="${tool.name}" class="tool-logo">
+                                    <img src="${safeImageSrc(tool.logoUrl)}" alt="${escapeHTML(tool.name)}" class="tool-logo">
                                 </div>
                                 <div class="info">
-                                    <div class="tool-name">${tool.name}</div>
+                                    <div class="tool-name">${escapeHTML(tool.name)}</div>
                                     <div class="tool-subtext">${description.split('.')[0]}.</div>
                                 </div>
                             </div>
@@ -14548,11 +14713,11 @@ window.mountChatbotApp = (container, props) => {
                 const toolsListHTML = availableTools.map(tool => `
                     <div class="collection-list-item tool-item-selectable" data-action="toggle-tool-selection-for-add" data-tool-id="${tool.id}" data-category="${tool.category || ''}" data-pricing="${tool.pricing || ''}" style="cursor: pointer;">
                         <div class="collection-list-item-cover">
-                            <img src="${tool.logoUrl}" alt="${tool.name}" style="width: 100%; height: 100%; object-fit: cover;">
+                            <img src="${safeImageSrc(tool.logoUrl)}" alt="${escapeHTML(tool.name)}" style="width: 100%; height: 100%; object-fit: cover;">
                         </div>
                         <div class="collection-list-item-info">
-                            <div class="collection-list-item-name">${tool.name}</div>
-                            ${tool.category ? `<div class="collection-list-item-count" style="font-size: 11px;">${tool.category}</div>` : ''}
+                            <div class="collection-list-item-name">${escapeHTML(tool.name)}</div>
+                            ${tool.category ? `<div class="collection-list-item-count" style="font-size: 11px;">${escapeHTML(tool.category)}</div>` : ''}
                         </div>
                         <div class="collection-list-item-check">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
@@ -15774,9 +15939,9 @@ window.mountChatbotApp = (container, props) => {
                                 </div>
                             </div>
                             <div style="display: flex; align-items: center; gap: 16px;">
-                                <img src="${aiOfTheDay.logoUrl}" style="width: 64px; height: 64px; border-radius: 12px; object-fit: cover; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+                                <img src="${safeImageSrc(aiOfTheDay.logoUrl)}" style="width: 64px; height: 64px; border-radius: 12px; object-fit: cover; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
                                 <div>
-                                    <h3 style="font-size: 20px; margin: 0 0 4px 0;">${aiOfTheDay.name}</h3>
+                                    <h3 style="font-size: 20px; margin: 0 0 4px 0;">${escapeHTML(aiOfTheDay.name)}</h3>
                                     <p style="font-size: 14px; color: var(--Koda-text-secondary); margin: 0; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${aiOfTheDay.description}</p>
                                 </div>
                             </div>
@@ -15828,9 +15993,9 @@ window.mountChatbotApp = (container, props) => {
                         return `
                         <li class="ranking-item stagger-item" data-id="${tool.id}">
                             <span class="ranking-item-rank">${rank}</span>
-                            <img src="${tool.logoUrl}" alt="${tool.name}" class="ranking-item-logo" loading="lazy">
+                            <img src="${safeImageSrc(tool.logoUrl)}" alt="${escapeHTML(tool.name)}" class="ranking-item-logo" loading="lazy">
                             <div class="ranking-item-info">
-                                <div class="tool-name">${tool.name}</div>
+                                <div class="tool-name">${escapeHTML(tool.name)}</div>
                                 <div class="ranking-item-reason">${escapeHTML(localizedReason)}</div>
                             </div>
                         </li>
@@ -16368,9 +16533,9 @@ ${filtersHTML}
                                         ${recentTools.map(tool => `
                                             <div class="tool-item-horizontal stagger-item" data-id="${tool.id}">
                                                 <div class="tool-item-logo-container">
-                                                    <img src="${tool.logoUrl}" class="tool-logo" alt="${tool.name}" loading="lazy">
+                                                    <img src="${safeImageSrc(tool.logoUrl)}" class="tool-logo" alt="${escapeHTML(tool.name)}" loading="lazy">
                                                 </div>
-                                                <div class="tool-item-name">${tool.name}</div>
+                                                <div class="tool-item-name">${escapeHTML(tool.name)}</div>
                                             </div>
                                         `).join('')}
                                     </div>
@@ -16391,9 +16556,9 @@ ${filtersHTML}
                                             <div class="tool-item-horizontal stagger-item" data-id="${tool.id}">
                                                 <div class="tool-item-logo-container" style="position: relative;">
                                                     <div class="new-badge-overlay">${t.newBadge || 'NEW'}</div>
-                                                    <img src="${tool.logoUrl}" class="tool-logo" alt="${tool.name}" loading="lazy">
+                                                    <img src="${safeImageSrc(tool.logoUrl)}" class="tool-logo" alt="${escapeHTML(tool.name)}" loading="lazy">
                                                 </div>
-                                                <div class="tool-item-name">${tool.name}</div>
+                                                <div class="tool-item-name">${escapeHTML(tool.name)}</div>
                                             </div>
                                         `).join('')}
                                     </div>
@@ -16421,9 +16586,9 @@ ${filtersHTML}
                                         ${tools.map(tool => `
                                             <div class="tool-item-horizontal stagger-item" data-id="${tool.id}">
                                                 <div class="tool-item-logo-container">
-                                                    <img src="${tool.logoUrl}" class="tool-logo" alt="${tool.name}" loading="lazy">
+                                                    <img src="${safeImageSrc(tool.logoUrl)}" class="tool-logo" alt="${escapeHTML(tool.name)}" loading="lazy">
                                                 </div>
-                                                <div class="tool-item-name">${tool.name}</div>
+                                                <div class="tool-item-name">${escapeHTML(tool.name)}</div>
                                             </div>
                                         `).join('')}
                                     </div>
@@ -16892,7 +17057,9 @@ ${filtersHTML}
                                         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px;">
                                             <div style="min-width:0;">
                                                 <div style="font-size:16px;font-weight:800;color:var(--Koda-text);">${escapeHTML(model.name)}</div>
+                                                ${model.description ? `<div style="font-size:13px;line-height:1.4;color:var(--Koda-text);margin-top:3px;">${escapeHTML(model.description[currentLanguage] || model.description.en || '')}</div>` : ''}
                                                 <div style="font-size:12px;color:var(--Koda-text-secondary);margin-top:3px;">${formatLocalAIModelSize(model.downloadBytes)}${model.requiresWebGPU ? ' · WebGPU' : ' · WebGPU / WASM'}</div>
+                                                ${model.license ? `<div style="font-size:12px;color:var(--Koda-text-secondary);margin-top:3px;">${currentLanguage === 'it' ? 'Licenza' : 'License'}: <a href="${safeHref(model.license.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--Koda-accent);">${escapeHTML(model.license.name)}</a></div>` : ''}
                                                 <div style="font-size:12px;color:var(--Koda-text-secondary);margin-top:3px;">${backendLabel}</div>
                                             </div>
                                             <span style="flex:0 0 auto;font-size:11px;font-weight:800;color:${isDownloaded ? 'var(--Koda-accent)' : 'var(--Koda-text-secondary)'};text-transform:uppercase;">${isDownloaded ? (currentLanguage === 'it' ? 'Scaricato' : 'Downloaded') : (currentLanguage === 'it' ? 'Non scaricato' : 'Not downloaded')}</span>
@@ -16906,7 +17073,7 @@ ${filtersHTML}
                                     </div>`;
                             }).join('')}
                         </div>
-                        ${models.length > 1 ? `<button type="button" id="download-all-local-ai-models" ${allDownloaded || !webGPUAvailable || isDownloading ? 'disabled' : ''} style="width:100%;min-height:44px;margin-top:12px;padding:10px 14px;border-radius:7px;border:1px solid rgba(128,128,128,0.3);background:transparent;color:var(--Koda-text);font-size:14px;font-weight:800;cursor:${allDownloaded || !webGPUAvailable || isDownloading ? 'default' : 'pointer'};opacity:${allDownloaded || !webGPUAvailable ? '.5' : '1'};display:flex;align-items:center;justify-content:center;gap:7px;">${kodaIcon(allDownloaded ? 'free' : 'download', 17)} ${allDownloaded ? (currentLanguage === 'it' ? 'Tutti scaricati' : 'All downloaded') : (currentLanguage === 'it' ? 'Scarica tutti' : 'Download all')}</button>` : ''}
+                        ${models.length > 1 ? `<button type="button" id="download-all-local-ai-models" ${allDownloaded || isDownloading ? 'disabled' : ''} style="width:100%;min-height:44px;margin-top:12px;padding:10px 14px;border-radius:7px;border:1px solid rgba(128,128,128,0.3);background:transparent;color:var(--Koda-text);font-size:14px;font-weight:800;cursor:${allDownloaded || isDownloading ? 'default' : 'pointer'};opacity:${allDownloaded ? '.5' : '1'};display:flex;align-items:center;justify-content:center;gap:7px;">${kodaIcon(allDownloaded ? 'free' : 'download', 17)} ${allDownloaded ? (currentLanguage === 'it' ? 'Tutti scaricati' : 'All downloaded') : (currentLanguage === 'it' ? 'Scarica tutti' : 'Download all')}</button>` : ''}
                         <div aria-live="polite" style="min-height:38px;margin-top:11px;font-size:12px;line-height:1.45;color:var(--Koda-text-secondary);">
                             <div id="local-ai-download-status">${escapeHTML(statusMessage)}</div>
                             <div id="local-ai-download-progress" class="local-ai-download-progress${progress === null ? ' is-indeterminate' : ''}" role="progressbar" aria-label="${currentLanguage === 'it' ? 'Avanzamento download modello' : 'Model download progress'}" aria-valuemin="0" aria-valuemax="100" ${progress === null ? '' : `aria-valuenow="${progress}"`} ${isDownloading ? '' : 'hidden'}>
@@ -19654,8 +19821,8 @@ ${filtersHTML}
 
                     thHeaders += `
                         <th>
-                            <img src="${tool.logoUrl}" class="compare-table-img"><br>
-                            <span style="font-size: 20px; font-weight: 800;">${tool.name}</span>
+                            <img src="${safeImageSrc(tool.logoUrl)}" class="compare-table-img"><br>
+                            <span style="font-size: 20px; font-weight: 800;">${escapeHTML(tool.name)}</span>
                         </th>`;
                     tdCategories += `<td><span class="compare-label">${t.categoryLabel}</span><span class="compare-value">${getTranslatedCategoryName(tool.category)}</span></td>`;
                     tdPricing += `<td><span class="compare-label">${isIT ? 'Prezzo' : 'Pricing'}</span><span class="compare-value">${getPricingBadgeHTML(tool.pricing) || '-'}</span></td>`;
@@ -21287,9 +21454,9 @@ ${filtersHTML}
                                     <div class="tool-item-horizontal stagger-item" data-id="${tool.id}">
                                         <div class="tool-item-logo-container" style="position: relative;">
                                             <div class="new-badge-overlay">${t.newBadge || 'NEW'}</div>
-                                            <img src="${tool.logoUrl}" class="tool-logo" alt="${tool.name}" loading="lazy">
+                                            <img src="${safeImageSrc(tool.logoUrl)}" class="tool-logo" alt="${escapeHTML(tool.name)}" loading="lazy">
                                         </div>
-                                        <div class="tool-item-name">${tool.name}</div>
+                                        <div class="tool-item-name">${escapeHTML(tool.name)}</div>
                                     </div>
                                 `).join('')}
                             </div>
@@ -21316,9 +21483,9 @@ ${filtersHTML}
                                 ${tools.map(tool => `
                                     <div class="tool-item-horizontal stagger-item" data-id="${tool.id}">
                                         <div class="tool-item-logo-container">
-                                            <img src="${tool.logoUrl}" class="tool-logo" alt="${tool.name}" loading="lazy">
+                                            <img src="${safeImageSrc(tool.logoUrl)}" class="tool-logo" alt="${escapeHTML(tool.name)}" loading="lazy">
                                         </div>
-                                        <div class="tool-item-name">${tool.name}</div>
+                                        <div class="tool-item-name">${escapeHTML(tool.name)}</div>
                                     </div>
                                 `).join('')}
                             </div>
@@ -21740,7 +21907,7 @@ ${filtersHTML}
                             <img src="${selectedTool.logoUrl || ''}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.4);">
                         </div>
 
-                        <h2 style="font-size: 28px; font-weight: 800; margin-bottom: 8px; color: var(--Koda-text);">${selectedTool.name}</h2>
+                        <h2 style="font-size: 28px; font-weight: 800; margin-bottom: 8px; color: var(--Koda-text);">${escapeHTML(selectedTool.name)}</h2>
                         <p style="color: #a7a7a7; font-size: 15px; margin-bottom: 40px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
                             ${selectedTool.description || ''}
                         </p>
@@ -21760,7 +21927,7 @@ ${filtersHTML}
                 document.getElementById('dice-close-btn-new').onclick = closeDiceOverlay;
                 document.getElementById('dice-view-btn-new').onclick = () => {
                     const websiteUrl = selectedTool.website || selectedTool.url || selectedTool.link;
-                    if (websiteUrl) window.open(websiteUrl, '_blank');
+                    if (websiteUrl) openExternalUrl(websiteUrl);
                     closeDiceOverlay();
                 }; // <-- MANCAVA QUESTA
             } // <-- MANCAVA QUESTA

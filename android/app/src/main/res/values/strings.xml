@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Koda</string>
+    <string name="share_chooser_title">Condividi</string>
+    <string name="copied">Copiato negli appunti</string>
+    <string name="no_app_for_link">Nessuna app disponibile per aprire questo link</string>
+    <string name="file_chooser_title">Scegli un file</string>
+</resources>

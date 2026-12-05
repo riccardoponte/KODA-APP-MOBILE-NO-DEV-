@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!--
+  Mostrata solo se il sito non si carica e non è ancora in memoria
+  (di solito al primissimo avvio senza connessione). Il pulsante "Riprova"
+  apre koda://retry, che l'app intercetta per ricaricare il sito.
+-->
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <style>
+        html, body { margin: 0; height: 100%; background: #121212; color: #fff;
+            font-family: 'Montserrat', 'Roboto', sans-serif; }
+        main { min-height: 100%; display: flex; flex-direction: column; align-items: center;
+            justify-content: center; gap: 14px; padding: 24px; box-sizing: border-box; text-align: center; }
+        svg { width: 72px; height: auto; opacity: 0.9; }
+        h1 { font-size: 1.35rem; margin: 6px 0 0; }
+        p { margin: 0; color: #b3b3b3; line-height: 1.45; max-width: 320px; }
+        a { margin-top: 12px; display: inline-block; padding: 13px 34px; border-radius: 999px;
+            background: #1DB954; color: #000; font-weight: 700; text-decoration: none; }
+    </style>
+</head>
+<body>
+<main>
+    <svg viewBox="315 200 300 315" aria-hidden="true" fill="#1DB954">
+        <path d="M398 210 V424 Q398 432 392 439 L352 490 Q342 503 326 503 V296 Q326 281 335 271 L379 220 Q387 210 398 210 Z" />
+        <path d="M601 210 L422 415 V307 L482 234 Q502 210 524 210 Z" />
+        <path d="M497 364 L598 503 H519 Q500 503 489 488 L450 428 Q447 421 452 416 Z" />
+    </svg>
+    <h1>Nessuna connessione</h1>
+    <p>Koda ha bisogno di internet per il primo avvio. Controlla la connessione e riprova.</p>
+    <a href="koda://retry">Riprova</a>
+</main>
+</body>
+</html>

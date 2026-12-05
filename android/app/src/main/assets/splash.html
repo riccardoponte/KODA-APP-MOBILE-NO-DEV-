@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<!--
+  Apertura animata di Koda AI.
+  La "K" si disegna tratto per tratto, si riempie di verde, una luce la attraversa
+  e compare la scritta "Koda AI". L'app nativa copre questa pagina sopra il sito
+  e la fa sparire (dissolvenza) quando il sito ha finito di caricare,
+  dopo almeno SPLASH_MIN_MS (vedi AppConfig.kt).
+  Colori e tempi si cambiano qui sotto, nel CSS.
+-->
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+    <style>
+        :root {
+            --bg: #121212;
+            --accent: #1DB954;
+            --text: #ffffff;
+        }
+        html, body {
+            margin: 0;
+            height: 100%;
+            background: var(--bg);
+            overflow: hidden;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        #splash {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.1rem;
+        }
+        svg {
+            width: min(42vw, 180px);
+            height: auto;
+            overflow: visible;
+            filter: drop-shadow(0 0 16px rgba(29, 185, 84, 0.35));
+        }
+        /* 1) Contorni che si disegnano */
+        .k-line {
+            fill: var(--accent);
+            fill-opacity: 0;
+            stroke: var(--accent);
+            stroke-width: 7;
+            stroke-linejoin: round;
+            stroke-linecap: round;
+            stroke-dasharray: 1;
+            stroke-dashoffset: 1;
+            animation:
+                kDraw 0.7s ease-out forwards,
+                kFill 0.35s ease-out forwards;
+        }
+        .k-stem { animation-delay: 0s, 0.75s; }
+        .k-arm  { animation-delay: 0.18s, 0.85s; }
+        .k-leg  { animation-delay: 0.36s, 0.95s; }
+
+        /* 2) Luce che attraversa la K, poi "respiro" lento */
+        .k-shine {
+            opacity: 0;
+            animation: kShine 0.9s ease-in-out 1.15s forwards;
+        }
+        .k-glow {
+            animation: kGlow 2.6s ease-in-out 2.1s infinite;
+            transform-origin: center;
+            transform-box: fill-box;
+        }
+
+        /* 3) Nome */
+        .k-name {
+            font-family: 'Montserrat', 'Roboto', 'Segoe UI', -apple-system, sans-serif;
+            font-weight: 800;
+            font-size: 2.3rem;
+            letter-spacing: -0.5px;
+            line-height: 1;
+            color: var(--text);
+            opacity: 0;
+            transform: translateY(12px);
+            animation: kRise 0.5s ease-out 1.2s forwards;
+        }
+        .k-name span { color: var(--accent); margin-left: 0.25em; }
+
+        /* 4) Tre puntini "sto pensando" */
+        .k-dots {
+            display: flex;
+            gap: 7px;
+            height: 8px;
+            opacity: 0;
+            animation: kLight 0.3s ease-out 1.6s forwards;
+        }
+        .k-dots i {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--accent);
+            opacity: 0.3;
+            animation: kDot 1.2s ease-in-out infinite;
+        }
+        .k-dots i:nth-child(2) { animation-delay: 0.2s; }
+        .k-dots i:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes kDraw  { to { stroke-dashoffset: 0; } }
+        @keyframes kFill  { to { fill-opacity: 1; } }
+        @keyframes kLight { to { opacity: 1; } }
+        @keyframes kRise  { to { opacity: 1; transform: none; } }
+        @keyframes kShine {
+            0%   { opacity: 1; transform: translateX(-60px); }
+            100% { opacity: 1; transform: translateX(460px); }
+        }
+        @keyframes kGlow {
+            0%, 100% { transform: scale(1); }
+            50%      { transform: scale(1.035); }
+        }
+        @keyframes kDot {
+            0%, 100% { opacity: 0.3; transform: translateY(0); }
+            50%      { opacity: 1;   transform: translateY(-3px); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; }
+            .k-line { stroke-dashoffset: 0; fill-opacity: 1; }
+            .k-name, .k-dots { opacity: 1; transform: none; }
+        }
+    </style>
+</head>
+<body>
+    <div id="splash" role="img" aria-label="Koda AI">
+        <svg viewBox="315 200 300 315" aria-hidden="true">
+            <defs>
+                <clipPath id="k-clip">
+                    <path d="M398 210 V424 Q398 432 392 439 L352 490 Q342 503 326 503 V296 Q326 281 335 271 L379 220 Q387 210 398 210 Z" />
+                    <path d="M601 210 L422 415 V307 L482 234 Q502 210 524 210 Z" />
+                    <path d="M497 364 L598 503 H519 Q500 503 489 488 L450 428 Q447 421 452 416 Z" />
+                </clipPath>
+                <linearGradient id="k-shine-grad" x1="0" x2="1" y1="0" y2="0">
+                    <stop offset="0" stop-color="#ffffff" stop-opacity="0" />
+                    <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.75" />
+                    <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+                </linearGradient>
+            </defs>
+            <g class="k-glow">
+                <!-- Asta verticale -->
+                <path class="k-line k-stem" pathLength="1"
+                      d="M398 210 V424 Q398 432 392 439 L352 490 Q342 503 326 503 V296 Q326 281 335 271 L379 220 Q387 210 398 210 Z" />
+                <!-- Braccio superiore -->
+                <path class="k-line k-arm" pathLength="1"
+                      d="M601 210 L422 415 V307 L482 234 Q502 210 524 210 Z" />
+                <!-- Gamba inferiore -->
+                <path class="k-line k-leg" pathLength="1"
+                      d="M497 364 L598 503 H519 Q500 503 489 488 L450 428 Q447 421 452 416 Z" />
+                <!-- Riflesso di luce, ritagliato sulla forma della K -->
+                <g clip-path="url(#k-clip)">
+                    <g transform="skewX(-20)">
+                        <rect class="k-shine" x="330" y="180" width="90" height="360"
+                              fill="url(#k-shine-grad)" />
+                    </g>
+                </g>
+            </g>
+        </svg>
+        <div class="k-name">Koda<span>AI</span></div>
+        <div class="k-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema dell'app: nessuna barra in alto, sfondo scuro Koda -->
+    <style name="Theme.Koda" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/koda_bg</item>
+        <item name="android:colorAccent">@color/koda_accent</item>
+        <item name="android:statusBarColor">@color/koda_bg</item>
+        <item name="android:navigationBarColor">@color/koda_bg</item>
+    </style>
+
+    <!-- Schermata di avvio del sistema: solo sfondo scuro, senza icona.
+         Subito dopo parte l'animazione HTML (assets/splash.html), così il passaggio è continuo. -->
+    <style name="Theme.Koda.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/koda_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
+        <item name="postSplashScreenTheme">@style/Theme.Koda</item>
+    </style>
+</resources>

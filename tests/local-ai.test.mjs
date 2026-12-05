@@ -28,8 +28,10 @@ class FakeWorker {
     terminate() {}
 }
 
+// I test storici usano SmolLM2; i test di Gemma lo selezionano esplicitamente (withGemma).
 const localStorageValues = new Map([
-    ['koda-local-ai-downloaded-models-smollm2-v1', JSON.stringify(['smollm2-135m'])]
+    ['koda-local-ai-model', 'smollm2-135m'],
+    ['koda-local-ai-downloaded-models-smollm2-v1', JSON.stringify(['smollm2-135m', 'gemma3-1b'])]
 ]);
 globalThis.localStorage = {
     getItem: key => localStorageValues.get(key) ?? null,
@@ -612,6 +614,174 @@ test('handles typo greetings, identity, creators, and capabilities deterministic
     assert.equal(capabilities.metadata.intent, 'capabilities');
     assert.doesNotMatch(capabilities.text, /creare file|create files/i);
     assert.equal(workerRequests.length, 0);
+});
+
+const withGemma = async run => {
+    localModule.localAI.selectModel('gemma3-1b');
+    try {
+        await run();
+    } finally {
+        localModule.localAI.selectModel('smollm2-135m');
+    }
+};
+
+const SEVEN_SECTION_PROMPT = [
+    '1. RUOLO', 'Agisci come specialista della comunicazione professionale con esperienza nelle richieste formali.', '',
+    '2. PUBBLICO', 'Rivolgiti al tuo responsabile diretto, con un linguaggio cortese e professionale.', '',
+    '3. TIPO DI CONTENUTO', "Restituisci oggetto e corpo dell'email, pronti per l'invio.", '',
+    '4. OBIETTIVO', 'Scrivi una email per chiedere ferie, indicando periodo, motivazione sintetica e disponibilità al passaggio di consegne.', '',
+    '5. TONO', 'Usa un tono professionale, chiaro e diretto, coerente con il pubblico e con l\'obiettivo.', '',
+    '6. VINCOLI', 'Mantieni tutti i nomi, i dati e i requisiti espliciti. Non inventare fatti. Fornisci esclusivamente il risultato richiesto.', '',
+    '7. RIFERIMENTI', 'Usa tutto il contesto presente nella richiesta. Se manca un dato indispensabile, inserisci un segnaposto chiaro come [DATE].'
+].join('\n');
+
+test('Gemma answers greetings with the model and keeps the menu buttons as shortcuts', async () => {
+    await withGemma(async () => {
+        queueModelOutput('Ciao! Sono Koda: posso aiutarti a trovare uno strumento AI, confrontarne due o migliorare un prompt.');
+        const chat = localModule.createLocalChatSession('it', [], 'catalog');
+        const greeting = await send(chat, 'ciao');
+        assert.equal(greeting.metadata.intent, 'free-chat-greeting');
+        assert.equal(greeting.metadata.strategy, 'model');
+        assert.match(greeting.text, /Sono Koda/);
+        assert.ok(greeting.metadata.quickReplies.includes("Trova un'AI"));
+        assert.match(workerRequests[0].messages[0].content, /friendly and precise assistant/);
+
+        // Un messaggio libero dopo il menu non ripete il menu: passa alla chat.
+        queueModelOutput('Il calcio è uno sport di squadra molto seguito in Italia, con campionati e coppe nazionali.');
+        const free = await send(chat, 'parlami del calcio');
+        assert.equal(free.metadata.strategy, 'model');
+        assert.doesNotMatch(free.text, /passaggio corrente/i);
+        assert.equal(chat.guidedState, null);
+    });
+});
+
+test('Gemma still runs the guided flow when a menu button is pressed', async () => {
+    await withGemma(async () => {
+        queueModelOutput('Ciao! Dimmi pure di cosa hai bisogno oppure usa i pulsanti qui sotto.');
+        const chat = localModule.createLocalChatSession('it', [], 'catalog');
+        await send(chat, 'ciao');
+        const area = await send(chat, "Trova un'AI");
+        assert.equal(area.metadata.intent, 'guided-recommend-specialization');
+        assert.equal(area.metadata.strategy, 'deterministic');
+    });
+});
+
+test('Gemma falls back to the verified text when its chat answer is invalid', async () => {
+    await withGemma(async () => {
+        queueModelOutput('Il calcio. Fonte: https://invented.example/calcio');
+        const result = await ask('chi ha vinto i mondiali di calcio?');
+        assert.equal(result.metadata.strategy, 'verified-fallback');
+        assert.match(result.text, /resta focalizzata/i);
+    });
+});
+
+test('Gemma writes the Prompt Optimizer result when it keeps the seven sections', async () => {
+    await withGemma(async () => {
+        queueModelOutput(SEVEN_SECTION_PROMPT);
+        const accepted = await ask('scrivi una email per chiedere ferie', { mode: 'prompt-rewrite' });
+        assert.equal(accepted.metadata.strategy, 'model');
+        assert.equal(accepted.text, SEVEN_SECTION_PROMPT);
+        assert.equal(workerRequests[0].maxNewTokens, 480);
+        assert.match(workerRequests[0].messages[0].content, /fluent, natural, professional Italian/);
+
+        queueModelOutput('Ecco una email: Gentile capo, vorrei le ferie.');
+        const rejected = await ask('scrivi una email per chiedere ferie', { mode: 'prompt-rewrite' });
+        assert.equal(rejected.metadata.strategy, 'verified-fallback');
+        assert.match(rejected.text, /1\. RUOLO/);
+        assert.match(rejected.text, /7\. RIFERIMENTI/);
+    });
+});
+
+test('Gemma Prompt Optimizer output is cleaned of prefaces, bold headings and trailing repeats', async () => {
+    // Risposta reale di Gemma 3 1B (accorciata): frase iniziale, titoli in grassetto, coda ripetuta.
+    const raw = [
+        'Ecco una revisione del draft, ottimizzato per la professionalità:',
+        '',
+        '**1. RUOLO**', 'Interpreta il ruolo di un professionista della comunicazione aziendale, specializzato in email formali.',
+        '',
+        '**2. PUBBLICO**', 'Il pubblico è il responsabile diretto o l\'ufficio del personale che gestisce le richieste di ferie.',
+        '',
+        '**3. TIPO DI CONTENUTO**', "Prepara oggetto e corpo dell'email, strutturati in paragrafi chiari e pronti per l'invio.",
+        '',
+        '**4. OBIETTIVO**', 'Redigi una email formale per richiedere ferie ad agosto, indicando le date con un segnaposto [DATE].',
+        '',
+        '**5. TONO**', 'Usa un tono professionale, cortese e diretto, senza formule eccessivamente colloquiali.',
+        '',
+        '**6. VINCOLI**', 'Mantieni tutti i dati espliciti, non inventare fatti e restituisci solo il risultato richiesto.',
+        '',
+        '**7. RIFERIMENTI**', 'Considera le eventuali politiche aziendali sulle ferie; se mancano informazioni usa segnaposto chiari (es. "a titolo indicativo").',
+        '',
+        '---',
+        '',
+        '**2. RUOLO'
+    ].join('\n');
+    await withGemma(async () => {
+        queueModelOutput(raw);
+        const result = await ask('scrivi una email per chiedere ferie ad agosto', { mode: 'prompt-rewrite' });
+        assert.equal(result.metadata.strategy, 'model');
+        assert.match(result.text, /^1\. RUOLO\nInterpreta il ruolo/);
+        assert.match(result.text, /7\. RIFERIMENTI\nConsidera/);
+        assert.doesNotMatch(result.text, /Ecco una revisione|\*\*|---|2\. RUOLO$/);
+    });
+});
+
+test('Gemma Prompt Optimizer output with invented details falls back to the draft', async () => {
+    const invented = SEVEN_SECTION_PROMPT.replace(
+        '6. VINCOLI\n',
+        '6. VINCOLI\nIl corso si intitola "Fotografia Avanzata per Principianti" e dura 8 moduli. '
+    );
+    await withGemma(async () => {
+        queueModelOutput(invented);
+        const result = await ask('crea un post linkedin per lanciare il mio nuovo corso di fotografia', { mode: 'prompt-rewrite' });
+        assert.equal(result.metadata.strategy, 'verified-fallback');
+        assert.doesNotMatch(result.text, /Fotografia Avanzata|8 moduli/);
+    });
+});
+
+test('Gemma introduces catalog results without changing the verified cards', async () => {
+    const tools = [
+        {
+            id: 'sheet-pro',
+            name: 'SheetPro',
+            description: { it: 'Crea e legge fogli di calcolo.', en: 'Creates and reads spreadsheets.' },
+            category: 'Produttivita',
+            pricing: 'Free',
+            website: 'https://sheetpro.example',
+            specializations: [{ type: 'excel', capabilities: { create: true, read: true, edit: false } }]
+        },
+        {
+            id: 'deck-maker',
+            name: 'DeckMaker',
+            description: { it: 'Crea presentazioni.', en: 'Creates presentations.' },
+            category: 'Produttivita',
+            specializations: [{ type: 'pptx', capabilities: { create: true, read: false, edit: false } }]
+        }
+    ];
+    await withGemma(async () => {
+        queueModelOutput('Per creare fogli Excel ti consiglio SheetPro, che crea e legge fogli di calcolo.');
+        const accepted = await ask('consigliami uno strumento per creare file Excel', { tools });
+        assert.equal(accepted.metadata.intent, 'catalog-recommendation');
+        assert.equal(accepted.metadata.strategy, 'model-comment');
+        assert.match(accepted.text, /^Per creare fogli Excel ti consiglio SheetPro/);
+        assert.match(accepted.text, /\u2022 \*\*SheetPro\*\*/);
+        assert.deepEqual(accepted.metadata.toolIds, ['sheet-pro']);
+
+        queueModelOutput('Per creare fogli Excel prova DeckMaker, costa solo 5 euro al mese.');
+        const rejected = await ask('consigliami uno strumento per creare file Excel', { tools });
+        assert.equal(rejected.metadata.strategy, 'deterministic');
+        assert.match(rejected.text, /^Questi strumenti sono i piu pertinenti:/);
+    });
+});
+
+test('SmolLM2 keeps the deterministic Prompt Optimizer and catalog text', async () => {
+    const result = await ask('scrivi una email per chiedere ferie', { mode: 'prompt-rewrite' });
+    assert.equal(result.metadata.strategy, 'deterministic');
+    assert.equal(workerRequests.length, 0);
+});
+
+test('removing one model keeps the other downloaded', async () => {
+    await localModule.localAI.removeModel('gemma3-1b');
+    assert.deepEqual(localModule.localAI.getDownloadedModels(), ['smollm2-135m']);
 });
 
 test('requires explicit consent before a model-backed request can download files', async () => {
