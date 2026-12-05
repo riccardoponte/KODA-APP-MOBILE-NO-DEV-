@@ -2,10 +2,10 @@ const STATUS_EVENT = 'koda-local-ai-status';
 const WORKER_URL = new URL('./ai-worker.js', import.meta.url);
 const MODEL_STORAGE_KEY = 'koda-local-ai-model';
 const DOWNLOADED_MODELS_STORAGE_KEY = 'koda-local-ai-downloaded-models-smollm2-v1';
-// Nuove installazioni: Gemma 3 1B se il dispositivo ha WebGPU, altrimenti SmolLM2.
-// Chi aveva già scelto un modello lo mantiene (la scelta è salvata in localStorage).
-const PLANNED_BACKEND_IS_WEBGPU = typeof navigator !== 'undefined' && !!navigator.gpu;
-const DEFAULT_MODEL_KEY = PLANNED_BACKEND_IS_WEBGPU ? 'gemma3-1b' : 'smollm2-135m';
+// Unico modello: Gemma 3 1B (richiede WebGPU). Senza WebGPU la chat usa solo le
+// risposte preparate dal codice. SmolLM2 è stato rimosso: la sua cartella viene cancellata.
+const DEFAULT_MODEL_KEY = 'gemma3-1b';
+const RETIRED_MODEL_CACHE_DIRECTORIES = ['koda-transformers-cache-smollm2-v1', 'koda-transformers-cache-gemma3-270m-v1'];
 // capabilities:
 //  - promptRewrite: il Prompt Optimizer usa il modello (altrimenti solo la bozza a 7 sezioni)
 //  - catalogComment: aggiunge un breve commento scritto dal modello sopra le schede del catalogo
@@ -23,18 +23,6 @@ const MODEL_CATALOG = Object.freeze({
         requiresWebGPU: true,
         capabilities: Object.freeze({ promptRewrite: true, catalogComment: true, freeChat: true }),
         tokens: Object.freeze({ conversation: 260, promptRewrite: 480, transformation: 320, catalogComment: 90 })
-    }),
-    'smollm2-135m': Object.freeze({
-        key: 'smollm2-135m',
-        id: 'HuggingFaceTB/SmolLM2-135M-Instruct',
-        name: 'SmolLM2 135M',
-        description: { it: 'Leggero e veloce, soprattutto in inglese.', en: 'Light and fast, mostly English.' },
-        downloadBytes: 118000000,
-        cacheDirectory: 'koda-transformers-cache-smollm2-v1',
-        license: { name: 'Apache 2.0', url: 'https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct' },
-        requiresWebGPU: false,
-        capabilities: Object.freeze({ promptRewrite: false, catalogComment: false, freeChat: false }),
-        tokens: Object.freeze({ conversation: 120, promptRewrite: 240, transformation: 180, catalogComment: 0 })
     })
 });
 const CATALOG_COMMENT_MODE = 'catalog-comment';
@@ -51,6 +39,23 @@ const WASM_MODEL_IDLE_TIMEOUT_MS = 240000;
 const MODEL_PROMPT_LEAKAGE = /\b(verifaxed|verifydraft|verified draft|verified database records|database records|user request|raw prompt to rewrite)\b/i;
 
 const hasLocalInference = () => typeof Worker !== 'undefined' && typeof WebAssembly !== 'undefined';
+const isModelSupportedOnDevice = modelKey => hasLocalInference()
+    && (!MODEL_CATALOG[modelKey]?.requiresWebGPU || Boolean(globalThis.navigator?.gpu));
+
+// Pulizia una tantum dei modelli non più usati (best effort, in background).
+if (typeof window !== 'undefined') {
+    void (async () => {
+        try {
+            const root = await globalThis.navigator?.storage?.getDirectory?.();
+            if (root) {
+                await Promise.all(RETIRED_MODEL_CACHE_DIRECTORIES.map(name => root.removeEntry(name, { recursive: true }).catch(() => {})));
+            }
+            if (globalThis.caches?.delete) await globalThis.caches.delete('transformers-cache');
+        } catch (error) {
+            // Nessun problema: si riprova al prossimo avvio.
+        }
+    })();
+}
 const isModelKey = value => Object.hasOwn(MODEL_CATALOG, value);
 const readSelectedModelKey = () => {
     try {
@@ -3338,6 +3343,9 @@ export async function* sendLocalMessageStream(chat, message) {
         } catch (error) {
             updateStatus({ state: 'fallback', progress: null, reason: error instanceof Error ? error.message : String(error) });
         }
+    } else if (plan.useModel && !isModelSupportedOnDevice(selectedModelKey)) {
+        // Dispositivo senza WebGPU: niente richiesta di download, solo risposte verificate.
+        updateStatus({ state: 'fallback', progress: null, supported: false, reason: 'WEBGPU_REQUIRED' });
     } else if (plan.useModel && hasLocalInference() && !selectedModelDownloaded) {
         updateStatus({
             state: 'consent-required',

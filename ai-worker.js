@@ -1,22 +1,9 @@
 import { env, pipeline, TextStreamer } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0/dist/transformers.min.js';
 
-const DEFAULT_MODEL_KEY = 'smollm2-135m';
-// Ogni modello ha la sua cartella nell'archivio del browser (OPFS), così si può
-// rimuovere un modello senza toccare l'altro. I nomi devono coincidere con local-ai.js.
+const DEFAULT_MODEL_KEY = 'gemma3-1b';
+// Il modello ha la sua cartella nell'archivio del browser (OPFS).
+// I nomi devono coincidere con local-ai.js.
 const MODEL_CATALOG = Object.freeze({
-    'smollm2-135m': Object.freeze({
-        id: 'HuggingFaceTB/SmolLM2-135M-Instruct',
-        webgpuDownloadBytes: 118000000,
-        wasmDownloadBytes: 118000000,
-        loader: 'pipeline',
-        webgpuDtype: 'q4f16',
-        wasmDtype: 'q4',
-        requiresWebGPU: false,
-        cacheDirectory: 'koda-transformers-cache-smollm2-v1',
-        maxRequestTokens: 384,
-        maxWasmTokens: 128,
-        repetitionPenalty: 1.16
-    }),
     // Gemma 3 1B: richiede WebGPU (su WASM sarebbe troppo lento su telefono).
     'gemma3-1b': Object.freeze({
         id: 'onnx-community/gemma-3-1b-it-ONNX',
@@ -34,7 +21,11 @@ const MODEL_CATALOG = Object.freeze({
 });
 const DEFAULT_MAX_NEW_TOKENS = 120;
 // Cartelle di modelli non più usati: vengono cancellate per liberare spazio.
-const RETIRED_OPFS_CACHE_DIRECTORIES = ['koda-transformers-cache-v1', 'koda-transformers-cache-gemma3-270m-v1'];
+const RETIRED_OPFS_CACHE_DIRECTORIES = [
+    'koda-transformers-cache-v1',
+    'koda-transformers-cache-smollm2-v1',
+    'koda-transformers-cache-gemma3-270m-v1'
+];
 
 class OPFSModelCache {
     constructor(cacheDirectory) {

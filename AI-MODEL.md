@@ -2,14 +2,13 @@
 
 ## Models
 
-| Model | Model ID | Execution | Quantization | Approximate download | Role |
-| --- | --- | --- | --- | --- | --- |
-| Gemma 3 1B | `onnx-community/gemma-3-1b-it-ONNX` | WebGPU only | `q4f16` (`q4` without shader-f16) | 763 MB | Default when WebGPU is available: free chat, writing, Prompt Optimizer, catalog introductions |
-| SmolLM2 135M | `HuggingFaceTB/SmolLM2-135M-Instruct` | WebGPU or WASM | `q4f16` on WebGPU, `q4` on WASM | 118 MB | Lightweight fallback, limited conversation and translation |
+| Model | Model ID | Execution | Quantization | Approximate download |
+| --- | --- | --- | --- | --- |
+| Gemma 3 1B | `onnx-community/gemma-3-1b-it-ONNX` | WebGPU only | `q4f16` (`q4` without shader-f16) | 763 MB |
 
-Koda uses Transformers.js 4.2.0 and the text-generation pipeline in a dedicated Web Worker. Settings list both models with download state, size, license and a per-model removal control. Each model is stored in its own OPFS directory (`koda-transformers-cache-gemma3-1b-v1`, `koda-transformers-cache-smollm2-v1`).
+Koda uses Transformers.js 4.2.0 and the text-generation pipeline in a dedicated Web Worker. Gemma 3 1B is the only local model: Settings show its download state, size, license and removal control. It is stored in the OPFS directory `koda-transformers-cache-gemma3-1b-v1`. On devices without WebGPU no download is offered and Koda uses only its deterministic, verified answers.
 
-Gemma 3 1B is distributed under the [Gemma Terms of Use](https://ai.google.dev/gemma/terms); SmolLM2 under Apache 2.0. Gemma 3 270M was evaluated and rejected: its Italian output was ungrammatical and factually wrong in manual tests.
+Gemma 3 1B is distributed under the [Gemma Terms of Use](https://ai.google.dev/gemma/terms). SmolLM2 135M was removed (weak Italian); its OPFS directory is deleted on startup. Gemma 3 270M was evaluated and rejected: its Italian output was ungrammatical and factually wrong in manual tests.
 
 ### Model-first chat (Gemma 3 1B)
 
@@ -21,7 +20,7 @@ When the selected model has the `freeChat` capability and is downloaded:
 - the Prompt Optimizer uses the model; output is cleaned (preface, bold headings, text after section 7 removed) and rejected if it invents numbers or quoted titles;
 - every rejected answer falls back to the deterministic text and is logged in the browser console as `[Koda AI] … scartata dai controlli`.
 
-SmolLM2 keeps the previous behaviour (deterministic Prompt Optimizer and guided menu).
+Without the model (not downloaded or no WebGPU) Koda keeps the deterministic behaviour: guided menu, Prompt Optimizer draft and catalog cards.
 
 ## Runtime Flow
 
@@ -50,7 +49,7 @@ flowchart LR
 
 ## Response Hardening
 
-Common, bounded requests bypass SmolLM2. Deterministic handlers cover conversation controls, safety and high-stakes boundaries, live-data limitations, arithmetic and percentages, local date/time, text counts, common unit conversions, selected stable definitions and comparisons, extractive summaries, outlines, checklists, agendas, plans, email and social templates, and common Italian/English translations.
+Common, bounded requests bypass Gemma 3 1B. Deterministic handlers cover conversation controls, safety and high-stakes boundaries, live-data limitations, arithmetic and percentages, local date/time, text counts, common unit conversions, selected stable definitions and comparisons, extractive summaries, outlines, checklists, agendas, plans, email and social templates, and common Italian/English translations.
 
 Open-ended conversation is limited to AI, models, prompts, and the verified catalog. It has a separate system prompt requiring a direct first sentence, stable knowledge, concise structure, explicit uncertainty, and no invented live data, sources, URLs, or actions. Validation checks topic overlap, language, informative content, prompt leakage, repeated segments, degenerate token repetition, and unapproved URLs. Unrelated conversation is redirected to the guided menu without model inference.
 
@@ -58,7 +57,7 @@ Arbitrary translation and rewriting use a transformation-only prompt. Accepted o
 
 ## AI Concept Explanations
 
-The reviewed bilingual glossary covers 22 concepts: Projects, custom assistants, Gems, Connectors, Plugins, Skills, tool use/function calling, MCP, AI agents, Computer Use, memory, Artifacts/Canvas, Deep Research, RAG, embeddings, fine-tuning, multimodal AI, reasoning models, context windows, tokens, guardrails, and grounding/hallucinations. These requests do not invoke SmolLM2. The router returns a stable `ai-concept-<id>` response type and related-concept quick replies.
+The reviewed bilingual glossary covers 22 concepts: Projects, custom assistants, Gems, Connectors, Plugins, Skills, tool use/function calling, MCP, AI agents, Computer Use, memory, Artifacts/Canvas, Deep Research, RAG, embeddings, fine-tuning, multimodal AI, reasoning models, context windows, tokens, guardrails, and grounding/hallucinations. These requests do not invoke Gemma 3 1B. The router returns a stable `ai-concept-<id>` response type and related-concept quick replies.
 
 The React chat maps every response type to a concept-specific diagram assembled from device, hub, loop, pipeline, convergence, vector-cluster, and context-window visual structures. The diagrams use CSS animation, retain a textual accessible label, adapt to the rendered message width, and stop moving when `prefers-reduced-motion` is enabled. The full written explanation remains visible below each diagram.
 
@@ -68,7 +67,7 @@ Greetings and short or incomplete messages open a deterministic menu with three 
 
 An active path owns the next message. Invalid or unrelated replies repeat the current question and valid choices instead of falling through to open conversation. `back`/`indietro`, `menu`, and `cancel`/`annulla` provide deterministic navigation. Complete supported requests can still bypass the menu.
 
-Guided recommendations use only declared Firestore specializations and create/read/edit capabilities. All compatible records are available in pages of four through `Show more`/`Mostra altri`; each card preloads its catalog logo and keeps initials visible while loading or after an image error. Guided comparisons use verified catalog records. No guided step invokes SmolLM2.
+Guided recommendations use only declared Firestore specializations and create/read/edit capabilities. All compatible records are available in pages of four through `Show more`/`Mostra altri`; each card preloads its catalog logo and keeps initials visible while loading or after an image error. Guided comparisons use verified catalog records. No guided step invokes Gemma 3 1B.
 
 ## Retrieval and Grounding
 
@@ -82,21 +81,21 @@ Tool comparisons are deterministic and use only Firestore fields. They include l
 
 ### Prompt Optimizer
 
-Prompt Optimizer is an inline mode in the existing conversation. Toggling it does not clear messages or open a separate chat. With SmolLM2 it uses the deterministic seven-section rewrite directly, avoiding a slower model attempt that is unlikely to pass validation.
+Prompt Optimizer is an inline mode in the existing conversation. Toggling it does not clear messages or open a separate chat. With Gemma 3 1B the model rewrites the deterministic seven-section draft; the result is cleaned and validated, otherwise the draft is shown.
 
 ### File Requests
 
-Explicit requests to generate files return a deterministic unavailable response. They do not invoke SmolLM2 and do not attach downloadable content. Requests to find catalog tools capable of creating or editing a format remain supported.
+Explicit requests to generate files return a deterministic unavailable response. They do not invoke Gemma 3 1B and do not attach downloadable content. Requests to find catalog tools capable of creating or editing a format remain supported.
 
 ## Loading, Caching, and Timeouts
 
 - No model download starts automatically when the application opens.
-- A request that could use generation keeps the verified deterministic result when SmolLM2 is absent and opens an explicit consent dialog. The dialog identifies the 118 MB download, current model storage, expected backend, and removal path.
-- Download starts only after confirmation. Once downloaded, subsequent eligible requests can invoke SmolLM2.
+- A request that could use generation keeps the verified deterministic result when Gemma 3 1B is absent and opens an explicit consent dialog. The dialog identifies the 118 MB download, current model storage, expected backend, and removal path.
+- Download starts only after confirmation. Once downloaded, subsequent eligible requests can invoke Gemma 3 1B.
 - Transformers.js downloads model assets from Hugging Face and its runtime from jsDelivr.
 - Transformers.js uses a custom OPFS cache that streams weights to local browser storage. Existing Cache API entries remain readable as a compatibility fallback. The service worker caches application modules, not model weights.
-- The SmolLM2 cache uses a dedicated directory. The Settings removal command terminates the worker and deletes the OPFS directory, compatibility Cache Storage entry, and local download marker.
-- WebGPU is preferred. SmolLM2 falls back to single-threaded WASM when WebGPU is unavailable.
+- The Gemma cache uses a dedicated directory. The Settings removal command terminates the worker and deletes the OPFS directory, compatibility Cache Storage entry, and local download marker.
+- Gemma 3 1B runs only on WebGPU; without it no download is offered.
 - Normal model requests use a 120-second inactivity timeout. WASM requests use 240 seconds.
 - The worker aggregates downloaded bytes across concurrent files and emits monotonic progress at a limited rate.
 
@@ -114,6 +113,6 @@ The suite uses a simulated Worker and controlled outputs, so it tests model acce
 
 ## Limitations
 
-SmolLM2 135M is optimized for size and speed. It primarily understands English and has limited factual recall, reasoning, context handling, and Italian quality. Raw output may be irrelevant, repetitive, incomplete, or switch language.
+Gemma 3 1B is optimized for size and speed. It primarily understands English and has limited factual recall, reasoning, context handling, and Italian quality. Raw output may be irrelevant, repetitive, incomplete, or switch language.
 
 Koda mitigates these limits with short prompts, reduced history, deterministic drafts, verified catalog records, language and topic validation, repetition checks, and mode-specific fallbacks. Invalid model output is discarded. These controls reduce risk but do not make generated content authoritative. Users should verify important factual, financial, medical, legal, or security-related output.

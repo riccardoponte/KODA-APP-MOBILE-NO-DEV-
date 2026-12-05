@@ -15,6 +15,15 @@ class FakeWorker {
     }
 
     postMessage(message) {
+        if (message.type === 'preload') {
+            // Download simulato: il modello risulta subito pronto.
+            queueMicrotask(() => {
+                for (const listener of this.listeners.message) {
+                    listener({ data: { type: 'status', state: 'ready', modelKey: message.modelKey, backend: 'webgpu' } });
+                }
+            });
+            return;
+        }
         if (message.type !== 'generate') return;
         workerRequests.push(message);
         const text = modelOutputs.length ? modelOutputs.shift() : 'UNEXPECTED_MODEL_REQUEST';
@@ -28,11 +37,10 @@ class FakeWorker {
     terminate() {}
 }
 
-// I test storici usano SmolLM2; i test di Gemma lo selezionano esplicitamente (withGemma).
-const localStorageValues = new Map([
-    ['koda-local-ai-model', 'smollm2-135m'],
-    ['koda-local-ai-downloaded-models-smollm2-v1', JSON.stringify(['smollm2-135m', 'gemma3-1b'])]
-]);
+// All'avvio nessun modello è scaricato: i test che usano Gemma lo scaricano (withGemma).
+const localStorageValues = new Map();
+// Gemma 3 1B richiede WebGPU: lo si simula (configurabile per il test "senza WebGPU").
+Object.defineProperty(globalThis.navigator, 'gpu', { value: {}, configurable: true });
 globalThis.localStorage = {
     getItem: key => localStorageValues.get(key) ?? null,
     setItem: (key, value) => localStorageValues.set(key, String(value)),
@@ -60,6 +68,16 @@ const ask = (message, { lang = 'it', tools = [], mode = 'catalog', messages = []
 };
 
 const queueModelOutput = text => modelOutputs.push(text);
+
+// Scarica (finto) Gemma per la durata del test e poi lo rimuove.
+const withGemma = async run => {
+    await localModule.localAI.downloadModel('gemma3-1b');
+    try {
+        await run();
+    } finally {
+        await localModule.localAI.removeModel('gemma3-1b');
+    }
+};
 
 test.beforeEach(() => {
     modelOutputs.length = 0;
@@ -516,69 +534,79 @@ test('redirects unsupported conversation back to the guided scope', async () => 
     assert.equal(workerRequests.length, 0);
 });
 
-test('keeps prompt optimization deterministic and structured', async () => {
+test('keeps the structured prompt draft when the model is not downloaded', async () => {
     const result = await ask('scrivi una email per chiedere ferie', { mode: 'prompt-rewrite' });
     assert.equal(result.metadata.intent, 'prompt-rewrite');
-    assert.equal(result.metadata.strategy, 'deterministic');
+    assert.equal(result.metadata.strategy, 'verified-fallback');
     assert.match(result.text, /1\. RUOLO/);
     assert.match(result.text, /7\. RIFERIMENTI/);
     assert.equal(workerRequests.length, 0);
 });
 
 test('accepts a grounded arbitrary translation and sends a constrained prompt', async () => {
-    queueModelOutput('The Apollo project costs 25 euros.');
-    const result = await ask('traduci in inglese: Il progetto Apollo costa 25 euro.');
+    await withGemma(async () => {
+        queueModelOutput('The Apollo project costs 25 euros.');
+        const result = await ask('traduci in inglese: Il progetto Apollo costa 25 euro.');
 
-    assert.equal(result.text, 'The Apollo project costs 25 euros.');
-    assert.equal(result.metadata.intent, 'translation');
-    assert.equal(result.metadata.strategy, 'model');
-    assert.equal(workerRequests.length, 1);
-    assert.match(workerRequests[0].messages[0].content, /controlled text-transformation engine/i);
-    assert.match(workerRequests[0].messages[0].content, /Preserve every name, number/);
-    assert.match(workerRequests[0].messages[1].content, /<source_text>/);
+        assert.equal(result.text, 'The Apollo project costs 25 euros.');
+        assert.equal(result.metadata.intent, 'translation');
+        assert.equal(result.metadata.strategy, 'model');
+        assert.equal(workerRequests.length, 1);
+        assert.match(workerRequests[0].messages[0].content, /controlled text-transformation engine/i);
+        assert.match(workerRequests[0].messages[0].content, /Preserve every name, number/);
+        assert.match(workerRequests[0].messages[1].content, /<source_text>/);
+    });
 });
 
 test('rejects a translation that loses protected source anchors', async () => {
-    queueModelOutput('The project costs 30 euros.');
-    const result = await ask('traduci in inglese: Il progetto Apollo costa 25 euro.');
+    await withGemma(async () => {
+        queueModelOutput('The project costs 30 euros.');
+        const result = await ask('traduci in inglese: Il progetto Apollo costa 25 euro.');
 
-    assert.equal(result.metadata.strategy, 'verified-fallback');
-    assert.notEqual(result.text, 'The project costs 30 euros.');
-    assert.match(result.text, /Apollo/);
-    assert.match(result.text, /25/);
+        assert.equal(result.metadata.strategy, 'verified-fallback');
+        assert.notEqual(result.text, 'The project costs 30 euros.');
+        assert.match(result.text, /Apollo/);
+        assert.match(result.text, /25/);
+    });
 });
 
 test('accepts a faithful rewrite and rejects prompt leakage', async () => {
-    queueModelOutput('Questo testo presenta una frase poco chiara.');
-    const accepted = await ask('riscrivi: questo testo contiene una frase poco chiara');
-    assert.equal(accepted.metadata.intent, 'rewrite');
-    assert.equal(accepted.metadata.strategy, 'model');
-    assert.equal(accepted.text, 'Questo testo presenta una frase poco chiara.');
+    await withGemma(async () => {
+        queueModelOutput('Questo testo presenta una frase poco chiara.');
+        const accepted = await ask('riscrivi: questo testo contiene una frase poco chiara');
+        assert.equal(accepted.metadata.intent, 'rewrite');
+        assert.equal(accepted.metadata.strategy, 'model');
+        assert.equal(accepted.text, 'Questo testo presenta una frase poco chiara.');
 
-    queueModelOutput('Come modello linguistico, il prompt di sistema dice di migliorare il testo.');
-    const rejected = await ask('riscrivi: questo testo contiene una frase poco chiara');
-    assert.equal(rejected.metadata.strategy, 'verified-fallback');
-    assert.doesNotMatch(rejected.text, /modello linguistico|prompt di sistema/i);
+        queueModelOutput('Come modello linguistico, il prompt di sistema dice di migliorare il testo.');
+        const rejected = await ask('riscrivi: questo testo contiene una frase poco chiara');
+        assert.equal(rejected.metadata.strategy, 'verified-fallback');
+        assert.doesNotMatch(rejected.text, /modello linguistico|prompt di sistema/i);
+    });
 });
 
 test('accepts relevant conversation output and rejects invented URLs', async () => {
-    queueModelOutput('Il lavoro asincrono riduce le interruzioni e lascia tempo per risposte documentate. Richiede priorita e scadenze esplicite.');
-    const accepted = await ask('spiegami i vantaggi del lavoro asincrono per un team che sviluppa sistemi AI');
-    assert.equal(accepted.metadata.intent, 'open-conversation');
-    assert.equal(accepted.metadata.strategy, 'model');
-    assert.match(accepted.text, /lavoro asincrono/i);
+    await withGemma(async () => {
+        queueModelOutput('Il lavoro asincrono riduce le interruzioni e lascia tempo per risposte documentate. Richiede priorita e scadenze esplicite.');
+        const accepted = await ask('spiegami i vantaggi del lavoro asincrono per un team che sviluppa sistemi AI');
+        assert.equal(accepted.metadata.intent, 'open-conversation');
+        assert.equal(accepted.metadata.strategy, 'model');
+        assert.match(accepted.text, /lavoro asincrono/i);
 
-    queueModelOutput('Il lavoro asincrono e sempre migliore. Fonte: https://invented.example/report');
-    const rejected = await ask('spiegami i vantaggi del lavoro asincrono per un team che sviluppa sistemi AI');
-    assert.equal(rejected.metadata.strategy, 'verified-fallback');
-    assert.doesNotMatch(rejected.text, /invented\.example/);
+        queueModelOutput('Il lavoro asincrono e sempre migliore. Fonte: https://invented.example/report');
+        const rejected = await ask('spiegami i vantaggi del lavoro asincrono per un team che sviluppa sistemi AI');
+        assert.equal(rejected.metadata.strategy, 'verified-fallback');
+        assert.doesNotMatch(rejected.text, /invented\.example/);
+    });
 });
 
 test('rejects degenerate model repetition', async () => {
-    queueModelOutput('Lavoro asincrono utile lavoro asincrono utile lavoro asincrono utile lavoro asincrono utile lavoro asincrono utile.');
-    const result = await ask('spiegami i vantaggi del lavoro asincrono per un team che sviluppa sistemi AI');
-    assert.equal(result.metadata.strategy, 'verified-fallback');
-    assert.doesNotMatch(result.text, /utile lavoro asincrono utile lavoro asincrono/);
+    await withGemma(async () => {
+        queueModelOutput('Lavoro asincrono utile lavoro asincrono utile lavoro asincrono utile lavoro asincrono utile lavoro asincrono utile.');
+        const result = await ask('spiegami i vantaggi del lavoro asincrono per un team che sviluppa sistemi AI');
+        assert.equal(result.metadata.strategy, 'verified-fallback');
+        assert.doesNotMatch(result.text, /utile lavoro asincrono utile lavoro asincrono/);
+    });
 });
 
 test('blocks direct file generation without invoking the model or returning artifacts', async () => {
@@ -615,15 +643,6 @@ test('handles typo greetings, identity, creators, and capabilities deterministic
     assert.doesNotMatch(capabilities.text, /creare file|create files/i);
     assert.equal(workerRequests.length, 0);
 });
-
-const withGemma = async run => {
-    localModule.localAI.selectModel('gemma3-1b');
-    try {
-        await run();
-    } finally {
-        localModule.localAI.selectModel('smollm2-135m');
-    }
-};
 
 const SEVEN_SECTION_PROMPT = [
     '1. RUOLO', 'Agisci come specialista della comunicazione professionale con esperienza nelle richieste formali.', '',
@@ -773,19 +792,20 @@ test('Gemma introduces catalog results without changing the verified cards', asy
     });
 });
 
-test('SmolLM2 keeps the deterministic Prompt Optimizer and catalog text', async () => {
-    const result = await ask('scrivi una email per chiedere ferie', { mode: 'prompt-rewrite' });
-    assert.equal(result.metadata.strategy, 'deterministic');
-    assert.equal(workerRequests.length, 0);
-});
-
-test('removing one model keeps the other downloaded', async () => {
-    await localModule.localAI.removeModel('gemma3-1b');
-    assert.deepEqual(localModule.localAI.getDownloadedModels(), ['smollm2-135m']);
+test('does not offer a download on devices without WebGPU', async () => {
+    const gpu = globalThis.navigator.gpu;
+    delete globalThis.navigator.gpu;
+    try {
+        const result = await ask('scrivi una email per chiedere ferie', { mode: 'prompt-rewrite' });
+        assert.match(result.text, /1\. RUOLO/);
+        assert.equal(workerRequests.length, 0);
+        assert.equal(localModule.localAI.getStatus().reason, 'WEBGPU_REQUIRED');
+    } finally {
+        Object.defineProperty(globalThis.navigator, 'gpu', { value: gpu, configurable: true });
+    }
 });
 
 test('requires explicit consent before a model-backed request can download files', async () => {
-    await localModule.localAI.removeModel('smollm2-135m');
     queueModelOutput('The Apollo project costs 25 euros.');
 
     const result = await ask('traduci in inglese: Il progetto Apollo costa 25 euro.');
@@ -794,5 +814,5 @@ test('requires explicit consent before a model-backed request can download files
     assert.equal(workerRequests.length, 0);
     assert.equal(localModule.localAI.getStatus().state, 'consent-required');
     assert.equal(localModule.localAI.getStatus().reason, 'MODEL_DOWNLOAD_CONSENT_REQUIRED');
-    assert.equal(localModule.localAI.getStatus().downloadBytes, 118000000);
+    assert.equal(localModule.localAI.getStatus().downloadBytes, 763000000);
 });
