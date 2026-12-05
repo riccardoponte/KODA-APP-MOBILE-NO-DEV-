@@ -6753,6 +6753,15 @@
             font-size: 19px;
             font-weight: 800;
             letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .koda-onboarding-tooltip h3 .koda-icon {
+            width: 20px;
+            height: 20px;
+            color: var(--Koda-accent);
         }
 
         .koda-onboarding-tooltip p {
@@ -11588,6 +11597,15 @@
                 compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
                 bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
                 globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+                trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>',
+                heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
+                heartOff: '<line x1="2" y1="2" x2="22" y2="22"/><path d="M16.5 16.5 12 21l-7-7c-1.5-1.45-3-3.2-3-5.5a5.5 5.5 0 0 1 2.14-4.35"/><path d="M8.76 3.1c1.15.22 2.13.78 3.24 1.9 1.5-1.5 2.74-2 4.5-2A5.5 5.5 0 0 1 22 8.5c0 2.12-1.3 3.78-2.67 5.17"/>',
+                playlistAdd: '<path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="M18 9v6"/><path d="M21 12h-6"/>',
+                warning: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+                link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+                plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+                clapperboard: '<path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"/><path d="m6.2 5.3 3.1 3.9"/><path d="m12.4 3.4 3.1 4"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+                wave: '<path d="M18 11V6a2 2 0 0 0-4 0v0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
                 dot: '<circle cx="12" cy="12" r="4"/>'
             };
             // categoryId -> nome icona Koda
@@ -11871,7 +11889,7 @@
                         message: currentLanguage === 'it'
                             ? 'Vuoi rimuovere questa AI dalla collezione?'
                             : 'Do you want to remove this AI from the collection?',
-                        icon: '🗑️',
+                        icon: 'trash',
                         confirmText: currentLanguage === 'it' ? 'Rimuovi' : 'Remove',
                         cancelText: currentLanguage === 'it' ? 'Annulla' : 'Cancel'
                     });
@@ -11933,7 +11951,7 @@
                     message: currentLanguage === 'it'
                         ? `Sei sicuro di voler rimuovere ${count} ${count === 1 ? 'elemento' : 'elementi'} da questa collezione?`
                         : `Do you want to remove ${count} ${count === 1 ? 'item' : 'items'} from this collection?`,
-                    icon: '🗑️',
+                    icon: 'trash',
                     confirmText: currentLanguage === 'it' ? 'Rimuovi' : 'Remove',
                     cancelText: currentLanguage === 'it' ? 'Annulla' : 'Cancel'
                 });
@@ -12146,13 +12164,13 @@
                     if (e && e.name === 'AbortError') return;
                 }
                 if (await copyViaMedian(url)) {
-                    showToast(isIT ? '🔗 Link copiato negli appunti!' : '🔗 Link copied to clipboard!');
+                    showToast(isIT ? 'Link copiato negli appunti!' : 'Link copied to clipboard!');
                     return;
                 }
                 try {
                     if (navigator.clipboard && navigator.clipboard.writeText) {
                         await navigator.clipboard.writeText(url);
-                        showToast(isIT ? '🔗 Link copiato negli appunti!' : '🔗 Link copied to clipboard!');
+                        showToast(isIT ? 'Link copiato negli appunti!' : 'Link copied to clipboard!');
                         return;
                     }
                 } catch (e) { /* fallthrough */ }
@@ -12338,7 +12356,7 @@
                 <div id="shared-collection-modal" class="modal-overlay visible" style="background: var(--Koda-bg); z-index: 10007; align-items: flex-start; padding: 0; overflow-y: auto;">
                     <div style="width: 100%; max-width: 600px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column;">
                         <div style="position: sticky; top: 0; background: var(--Koda-bg); padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; z-index: 10; border-bottom: 1px solid rgba(128,128,128,0.1);">
-                            <span style="font-size: 12px; font-weight: 800; color: var(--Koda-accent); text-transform: uppercase; letter-spacing: 1px;">${isIT ? '🔗 Collezione condivisa' : '🔗 Shared collection'}</span>
+                            <span style="font-size: 12px; font-weight: 800; color: var(--Koda-accent); text-transform: uppercase; letter-spacing: 1px; display: inline-flex; align-items: center; gap: 6px;">${kodaIcon('link', 14)} ${isIT ? 'Collezione condivisa' : 'Shared collection'}</span>
                             <button data-action="close-shared-collection" style="background: none; border: none; color: var(--Koda-text-secondary); font-size: 32px; cursor: pointer; line-height: 1;">&times;</button>
                         </div>
                         <div style="padding: 24px 20px 12px;">
@@ -12349,8 +12367,8 @@
                                     <div style="font-size: 13px; color: var(--Koda-text-secondary);">${countText}</div>
                                 </div>
                             </div>
-                            <button data-action="save-shared-collection" style="width: 100%; margin-top: 20px; padding: 14px; border-radius: 500px; background-color: var(--Koda-accent); color: #000; font-size: 15px; font-weight: 800; border: none; cursor: pointer;">
-                                ${isIT ? '➕ Salva nelle mie collezioni' : '➕ Save to my collections'}
+                            <button data-action="save-shared-collection" style="width: 100%; margin-top: 20px; padding: 14px; border-radius: 500px; background-color: var(--Koda-accent); color: #000; font-size: 15px; font-weight: 800; border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
+                                ${kodaIcon('plus', 17)} ${isIT ? 'Salva nelle mie collezioni' : 'Save to my collections'}
                             </button>
                         </div>
                         <div class="list-container" style="padding: 8px 16px 40px;">
@@ -12371,7 +12389,7 @@
                 if (!newCollection) return;
                 window.pendingSharedCollection = null;
                 if (window.triggerHaptic) window.triggerHaptic('medium');
-                showToast(isIT ? `✅ "${data.n}" salvata nelle tue collezioni!` : `✅ "${data.n}" saved to your collections!`);
+                showToast(isIT ? `"${data.n}" salvata nelle tue collezioni!` : `"${data.n}" saved to your collections!`);
                 const modal = document.getElementById('shared-collection-modal');
                 if (modal) modal.remove();
             };
@@ -12905,14 +12923,21 @@
                     const btnTextColor = isDestructive ? '#fff' : '#000';
                     const titleHTML = escapeHTML(title);
                     const messageHTML = escapeHTML(message);
-                    const iconHTML = escapeHTML(icon);
+                    const confirmIconMap = { '🗑️': 'trash', '💔': 'heartOff', '📝': 'playlistAdd', '❤️': 'heart', '⚠️': 'warning' };
+                    const resolvedIcon = confirmIconMap[icon] || icon;
+                    const isThemedIcon = Boolean(resolvedIcon && KODA_ICON_PATHS[resolvedIcon]);
+                    const iconColor = isDestructive ? '#ff4444' : 'var(--Koda-accent)';
+                    const iconBg = isDestructive ? 'rgba(255, 68, 68, 0.14)' : 'color-mix(in srgb, var(--Koda-accent) 16%, transparent)';
+                    const iconMarkup = isThemedIcon
+                        ? `<div class="confirm-modal-icon" style="width: 68px; height: 68px; font-size: 30px; border-radius: 50%; background: ${iconBg}; color: ${iconColor}; display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">${kodaIcon(resolvedIcon)}</div>`
+                        : (icon ? `<div style="font-size: 48px; margin-bottom: 24px;">${escapeHTML(icon)}</div>` : '');
                     const confirmTextHTML = escapeHTML(confirmText);
                     const cancelTextHTML = escapeHTML(cancelText);
 
                     const modalHTML = `
                         <div class="confirm-modal visible" role="dialog" aria-modal="true" aria-label="${titleHTML}" style="background: rgba(0,0,0,0.9); align-items: center; justify-content: center; padding: 20px; z-index: 10007;">
                             <div style="width: 100%; max-width: 350px; display: flex; flex-direction: column; align-items: center; text-align: center;">
-                                ${icon ? `<div style="font-size: 48px; margin-bottom: 24px;">${iconHTML}</div>` : ''}
+                                ${iconMarkup}
                                 
                                 <h2 style="font-size: clamp(24px, 7vw, 32px); font-weight: 900; letter-spacing: -1px; line-height: 1.2; margin-bottom: 16px; color: var(--Koda-text);">
                                     ${titleHTML}
@@ -12976,7 +13001,7 @@
                             message: currentLanguage === 'it'
                                 ? 'Sei sicuro di voler rimuovere questa AI dai preferiti?'
                                 : 'Do you want to remove this AI from favorites?',
-                            icon: '💔',
+                            icon: 'heartOff',
                             confirmText: currentLanguage === 'it' ? 'Rimuovi' : 'Remove',
                             cancelText: currentLanguage === 'it' ? 'Annulla' : 'Cancel'
                         });
@@ -13012,7 +13037,7 @@
                             message: currentLanguage === 'it'
                                 ? 'Sei sicuro di voler rimuovere questa AI dai preferiti?'
                                 : 'Do you want to remove this AI from favorites?',
-                            icon: '💔',
+                            icon: 'heartOff',
                             confirmText: currentLanguage === 'it' ? 'Rimuovi' : 'Remove',
                             cancelText: currentLanguage === 'it' ? 'Annulla' : 'Cancel'
                         });
@@ -13214,8 +13239,8 @@
                             `}
                         </div>
                         <div style="padding: 16px 0 0 0; border-top: 1px solid rgba(128, 128, 128, 0.2); margin-top: 16px;">
-                            <button class="add-review-btn" data-action="create-new-collection-multi" style="width: 100%;">
-                                ➕ ${t.createCollection}
+                            <button class="add-review-btn" data-action="create-new-collection-multi" style="width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
+                                ${kodaIcon('plus', 16)} ${t.createCollection}
                             </button>
                         </div>
                     </div>
@@ -14285,7 +14310,7 @@
                 const confirmed = await showConfirmModal({
                     title: currentLanguage === 'it' ? 'Elimina collezione' : 'Delete collection',
                     message: t.confirmDeleteCollection,
-                    icon: '🗑️',
+                    icon: 'trash',
                     confirmText: currentLanguage === 'it' ? 'Elimina' : 'Delete',
                     cancelText: currentLanguage === 'it' ? 'Annulla' : 'Cancel'
                 });
@@ -14601,9 +14626,9 @@
                 const it = currentLanguage === 'it';
                 const s = computeNotifStats();
                 const parts = [];
-                if (s.ai.new > 0) parts.push({ page: 'explore', target: null, count: s.ai.new, label: it ? `${s.ai.new} nuovi strumenti` : `${s.ai.new} new tools`, icon: '🤖' });
-                if (s.video.new > 0) parts.push({ page: 'cinema', target: '#video-catalog-btn', count: s.video.new, label: it ? `${s.video.new} nuovi video` : `${s.video.new} new videos`, icon: '🎬' });
-                if (s.news.new > 0) parts.push({ page: 'news', target: null, count: s.news.new, label: it ? `${s.news.new} notizie` : `${s.news.new} news`, icon: '📰' });
+                if (s.ai.new > 0) parts.push({ page: 'explore', target: null, count: s.ai.new, label: it ? `${s.ai.new} nuovi strumenti` : `${s.ai.new} new tools`, icon: 'agente' });
+                if (s.video.new > 0) parts.push({ page: 'cinema', target: '#video-catalog-btn', count: s.video.new, label: it ? `${s.video.new} nuovi video` : `${s.video.new} new videos`, icon: 'clapperboard' });
+                if (s.news.new > 0) parts.push({ page: 'news', target: null, count: s.news.new, label: it ? `${s.news.new} notizie` : `${s.news.new} news`, icon: 'news' });
                 if (parts.length === 0) return;
 
                 sessionStorage.setItem('koda-novita-shown', '1');
@@ -14611,7 +14636,7 @@
                 // Ordina per quantità: la categoria con più novità guida il tap
                 parts.sort((a, b) => b.count - a.count);
                 const primary = parts[0];
-                const text = parts.map(p => `${p.icon} ${p.label}`).join('  ·  ');
+                const text = parts.map(p => `<span style="display:inline-flex;align-items:center;gap:5px;"><span style="display:inline-flex;font-size:15px;color:var(--Koda-accent);">${kodaIcon(p.icon)}</span>${escapeHTML(p.label)}</span>`).join('<span style="opacity:0.5;margin:0 6px;">·</span>');
 
                 const banner = document.createElement('div');
                 banner.id = 'koda-novita-banner';
@@ -14884,7 +14909,7 @@
                     await registerPeriodicContentSync();
                     runContentNotificationCheck(true); // baseline silenzioso
                     sendNotifPrefsToSW();
-                    showToast(it ? '🔔 Notifiche attivate' : '🔔 Notifications enabled');
+                    showToast(it ? 'Notifiche attivate' : 'Notifications enabled');
                     // Notifica di conferma immediata: prova concreta che le notifiche
                     // di sistema funzionano (su Android passa dal Service Worker).
                     showSystemNotification(
@@ -14899,7 +14924,7 @@
                     await unregisterPeriodicContentSync();
                     navigator.clearAppBadge && navigator.clearAppBadge().catch(() => {});
                     sendNotifPrefsToSW();
-                    showToast(it ? '🔕 Notifiche disattivate' : '🔕 Notifications disabled');
+                    showToast(it ? 'Notifiche disattivate' : 'Notifications disabled');
                 }
                 if (document.getElementById('notifications-modal')) openNotificationsModal();
             };
@@ -14976,7 +15001,7 @@
                         ${row(`<span style="display:inline-flex;align-items:center;gap:8px;">${kodaIcon('news')} ${it ? 'Notizie' : 'News'}</span>`, it ? 'Nuove notizie pubblicate' : 'New stories published', isNotifCategoryOn('news'), 'toggle-notif-news')}
                     </div>` : '';
 
-                const deniedHTML = denied ? `<div style="margin-top:16px;padding:14px;border-radius:10px;background:rgba(226,85,106,0.12);color:#e2556a;font-size:13px;text-align:left;">${it ? '⚠️ Le notifiche sono bloccate nel browser. Abilitale dalle impostazioni del sito per riceverle.' : '⚠️ Notifications are blocked. Enable them in your browser site settings.'}</div>` : '';
+                const deniedHTML = denied ? `<div style="margin-top:16px;padding:14px;border-radius:10px;background:rgba(226,85,106,0.12);color:#e2556a;font-size:13px;text-align:left;display:flex;align-items:flex-start;gap:10px;"><span style="display:inline-flex;font-size:18px;margin-top:1px;flex-shrink:0;">${kodaIcon('warning')}</span><span>${it ? 'Le notifiche sono bloccate nel browser. Abilitale dalle impostazioni del sito per riceverle.' : 'Notifications are blocked. Enable them in your browser site settings.'}</span></div>` : '';
                 const unsupportedHTML = !supported ? `<div style="margin-top:16px;padding:14px;border-radius:10px;background:rgba(128,128,128,0.12);color:var(--Koda-text-secondary);font-size:13px;text-align:left;">${it ? 'Questo browser non supporta le notifiche.' : 'This browser does not support notifications.'}</div>` : '';
 
                 const modalHTML = `
@@ -18059,7 +18084,7 @@ ${filtersHTML}
                     message: currentLanguage === 'it'
                         ? `Sei sicuro di voler rimuovere ${count} ${count === 1 ? 'video' : 'video'} da questa playlist?`
                         : `Do you want to remove ${count} ${count === 1 ? 'video' : 'videos'} from this playlist?`,
-                    icon: '🗑️',
+                    icon: 'trash',
                     confirmText: currentLanguage === 'it' ? 'Rimuovi' : 'Remove',
                     cancelText: currentLanguage === 'it' ? 'Annulla' : 'Cancel'
                 });
@@ -18342,7 +18367,7 @@ ${filtersHTML}
                         const confirmed = await showConfirmModal({
                             title: currentLanguage === 'it' ? 'Aggiungi a playlist?' : 'Add to playlist?',
                             message: currentLanguage === 'it' ? `Vuoi aggiungere questo video alla playlist "${playlist.name}"?` : `Do you want to add this video to the playlist "${playlist.name}"?`,
-                            icon: '📝',
+                            icon: 'playlistAdd',
                             confirmText: currentLanguage === 'it' ? 'Aggiungi' : 'Add',
                             cancelText: currentLanguage === 'it' ? 'Annulla' : 'Cancel'
                         });
@@ -18461,14 +18486,16 @@ ${filtersHTML}
                         {
                             lang: true,
                             target: null,
-                            title: isIT ? 'Scegli la lingua 🌐' : 'Choose your language 🌐',
+                            icon: 'globe',
+                            title: isIT ? 'Scegli la lingua' : 'Choose your language',
                             text: isIT
                                 ? 'Seleziona la lingua dell\'app. Potrai cambiarla quando vuoi dalle impostazioni.'
                                 : 'Pick the app language. You can change it anytime in settings.'
                         },
                         {
                             target: null,
-                            title: isIT ? 'Benvenuto su Koda 👋' : 'Welcome to Koda 👋',
+                            icon: 'wave',
+                            title: isIT ? 'Benvenuto su Koda' : 'Welcome to Koda',
                             text: isIT
                                 ? 'Scopri, confronta e salva i migliori strumenti AI. Ti mostriamo tutte le sezioni in pochi secondi.'
                                 : 'Discover, compare and save the best AI tools. Here is a quick tour of every section.'
@@ -18510,14 +18537,16 @@ ${filtersHTML}
                         },
                         {
                             target: '.koda-settings-gear',
-                            title: isIT ? 'Impostazioni ⚙️' : 'Settings ⚙️',
+                            icon: 'automation',
+                            title: isIT ? 'Impostazioni' : 'Settings',
                             text: isIT
                                 ? 'Dall\'ingranaggio cambi lingua, tema chiaro o scuro, aspetto e modello AI.'
                                 : 'From the gear you change language, light or dark theme, appearance and AI model.'
                         },
                         {
                             target: '#video-catalog-btn',
-                            title: isIT ? 'Cinema 🎬' : 'Cinema 🎬',
+                            icon: 'clapperboard',
+                            title: isIT ? 'Cinema' : 'Cinema',
                             text: isIT
                                 ? 'Guarda video e contenuti formativi sull\'AI. Salva i tuoi preferiti e organizzali in playlist personali.'
                                 : 'Watch videos and learning content about AI. Save your favorites and organize them into personal playlists.'
@@ -18583,7 +18612,9 @@ ${filtersHTML}
                     const steps = getSteps();
                     const isIT = currentLanguage === 'it';
                     const step = steps[current];
-                    titleEl.textContent = step.title;
+                    titleEl.innerHTML = step.icon
+                        ? `${escapeHTML(step.title)} ${kodaIcon(step.icon, 20)}`
+                        : escapeHTML(step.title);
                     textEl.textContent = step.text;
                     skipBtn.textContent = isIT ? 'Salta' : 'Skip';
                     nextBtn.textContent = current === steps.length - 1
@@ -19141,7 +19172,7 @@ ${filtersHTML}
                                 <img src="${safeImageSrc(news.imageUrl || fallbackImage)}" alt="${escapeHTML(localizedTitle)}" class="spotlight-item-img" style="aspect-ratio: 1/1; object-fit: cover;">
                                 <div class="spotlight-item-info">
                                     <span class="spotlight-item-title" style="display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;">${escapeHTML(localizedTitle)}</span>
-                                    <span class="spotlight-item-sub" style="color: var(--Koda-accent); margin-top: 2px;">📰 ${dateStr}</span>
+                                    <span class="spotlight-item-sub" style="color: var(--Koda-accent); margin-top: 2px; display: inline-flex; align-items: center; gap: 5px;">${kodaIcon('news', 13)} ${dateStr}</span>
                                 </div>
                             </div>
                         `}).join('');
@@ -19672,7 +19703,7 @@ ${filtersHTML}
                             const confirmDelete = await showConfirmModal({
                                 title: currentLanguage === 'it' ? 'Elimina playlist' : 'Delete playlist',
                                 message: currentLanguage === 'it' ? 'Sei sicuro di voler eliminare questa playlist?' : 'Are you sure you want to delete this playlist?',
-                                icon: '🗑️',
+                                icon: 'trash',
                                 confirmText: currentLanguage === 'it' ? 'Elimina' : 'Delete',
                                 cancelText: currentLanguage === 'it' ? 'Annulla' : 'Cancel'
                             });
@@ -19730,7 +19761,7 @@ ${filtersHTML}
                                 const confirmed = await showConfirmModal({
                                     title: currentLanguage === 'it' ? 'Elimina playlist?' : 'Delete playlist?',
                                     message: currentLanguage === 'it' ? `Sei sicuro di voler eliminare la playlist "${deletePlaylist.name}"?` : `Are you sure you want to delete the playlist "${deletePlaylist.name}"?`,
-                                    icon: '🗑️',
+                                    icon: 'trash',
                                     confirmText: currentLanguage === 'it' ? 'Elimina' : 'Delete',
                                     cancelText: currentLanguage === 'it' ? 'Annulla' : 'Cancel'
                                 });
@@ -19754,7 +19785,7 @@ ${filtersHTML}
                             const confirmed = await showConfirmModal({
                                 title: currentLanguage === 'it' ? 'Elimina playlist?' : 'Delete playlists?',
                                 message: currentLanguage === 'it' ? `Sei sicuro di voler eliminare ${selectedPlaylists.length} playlist?` : `Are you sure you want to delete ${selectedPlaylists.length} playlists?`,
-                                icon: '🗑️',
+                                icon: 'trash',
                                 confirmText: currentLanguage === 'it' ? 'Elimina' : 'Delete',
                                 cancelText: currentLanguage === 'it' ? 'Annulla' : 'Cancel'
                             });
@@ -19832,7 +19863,7 @@ ${filtersHTML}
                                     const confirmed = await showConfirmModal({
                                         title: currentLanguage === 'it' ? 'Rimuovi dai preferiti?' : 'Remove from favorites?',
                                         message: currentLanguage === 'it' ? 'Sei sicuro di voler rimuovere questo video dai preferiti?' : 'Do you want to remove this video from favorites?',
-                                        icon: '❤️',
+                                        icon: 'heartOff',
                                         confirmText: currentLanguage === 'it' ? 'Rimuovi' : 'Remove',
                                         cancelText: currentLanguage === 'it' ? 'Annulla' : 'Cancel'
                                     });
