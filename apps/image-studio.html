@@ -1,1990 +1,681 @@
 <!DOCTYPE html>
-<html lang="it" class="dark h-full">
+<html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Image Studio · Koda</title>
-    <meta name="robots" content="noindex">
-    <link rel="icon" href="image-studio-icon.svg" type="image/svg+xml">
-    <!-- App della sezione Apps di Koda. Originale: "Image Studio" (Applicazioni Desktop e Portable).
-         Tutto avviene nel browser: le immagini non vengono caricate su alcun server. -->
-    
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        brand: {
-                            50: '#f0f9ff',
-                            100: '#e0f2fe',
-                            500: '#0284c7',
-                            600: '#0284c7',
-                            700: '#0369a1',
-                            accent: '#6366f1'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    
-    <!-- Lucide Icons CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/lucide@1.88.0/dist/umd/lucide.min.js"></script>
-    
-    <!-- ImageTracerJS CDN for Raster to SVG Vectorization -->
-    <script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.js"></script>
-    
-    <!-- JSZip CDN for Batch Zip Export -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Immagini · Koda</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="image-studio-icon.svg" type="image/svg+xml">
+<!-- App "Immagini" di Koda: nuova interfaccia di Image Studio (Applicazioni Desktop e Portable).
+     Ridimensiona, vettorializza in SVG, crea icone e codici Base64. Tutto nel browser. -->
+<style>
+    :root {
+        --bg: #121212; --card: #1c1c1e; --card-2: #2a2a2d; --text: #f2f2f2; --muted: #a1a1a6;
+        --line: rgba(255, 255, 255, .09); --accent: #1DB954; --accent-ink: #04140a; --danger: #ef6b6b; --warn: #f5b942;
+        --check-a: #2a2a2d; --check-b: #1f1f22; color-scheme: dark;
+    }
+    html.light {
+        --bg: #f5f5f7; --card: #ffffff; --card-2: #ececef; --text: #1c1c1e; --muted: #6e6e73;
+        --line: rgba(0, 0, 0, .08); --check-a: #ffffff; --check-b: #e9e9ec; color-scheme: light;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; min-height: 100%; }
+    body { background: var(--bg); color: var(--text); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    svg.i { width: 18px; height: 18px; flex: 0 0 auto; }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 18px 16px calc(28px + env(safe-area-inset-bottom, 0px)); }
 
-    <style>
-        .slider-handle {
-            box-shadow: 0 0 15px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(255, 255, 255, 0.8);
-        }
-        
-        .bg-checkerboard {
-            background-color: #1e293b;
-            background-image: 
-                linear-gradient(45deg, #0f172a 25%, transparent 25%), 
-                linear-gradient(-45deg, #0f172a 25%, transparent 25%), 
-                linear-gradient(45deg, transparent 75%, #0f172a 75%), 
-                linear-gradient(-45deg, transparent 75%, #0f172a 75%);
-            background-size: 20px 20px;
-            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
-        }
+    .hero { display: flex; align-items: center; gap: 14px; margin: 4px 0 18px; }
+    .hero img { width: 56px; height: 56px; border-radius: 15px; box-shadow: 0 8px 22px rgba(0, 0, 0, .3); }
+    .hero h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.3px; }
+    .hero p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
 
-        input[type=range] {
-            accent-color: #6366f1;
-        }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-2); cursor: pointer; font-weight: 700; font-size: 14px; transition: transform .15s, background .2s, border-color .2s; }
+    .btn:active { transform: scale(.97); }
+    .btn.primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 30%, transparent); }
+    .btn.ghost { background: transparent; }
+    .btn.block { width: 100%; min-height: 48px; font-size: 15px; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
 
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #0f172a;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #334155;
-            border-radius: 3px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #475569;
-        }
-    </style>
+    /* Caricamento */
+    .drop {
+        position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+        padding: 30px 18px; border-radius: 22px; border: 2px dashed color-mix(in srgb, var(--accent) 35%, var(--line));
+        background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 14%, var(--card)), var(--card) 70%);
+        transition: border-color .2s, transform .2s;
+    }
+    .drop.over { border-color: var(--accent); transform: scale(1.01); }
+    .drop .big { width: 44px; height: 44px; color: var(--accent); }
+    .drop strong { font-size: 16px; }
+    .drop small { color: var(--muted); font-size: 12.5px; max-width: 420px; }
+    .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); pointer-events: none; }
+    .features { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 14px; }
+    @media (min-width: 520px) { .features { grid-template-columns: repeat(2, 1fr); } }
+    .feature { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+    .feature .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); flex: 0 0 auto; }
+    .feature b { display: block; font-size: 13.5px; }
+    .feature span { color: var(--muted); font-size: 12px; line-height: 1.35; }
+
+    /* Galleria */
+    .gallery { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 10px; scrollbar-width: none; }
+    .gallery::-webkit-scrollbar { display: none; }
+    .thumb { position: relative; flex: 0 0 auto; width: 76px; height: 76px; border-radius: 16px; overflow: hidden; border: 2px solid transparent; background: var(--card); cursor: pointer; padding: 0; }
+    .thumb.active { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb .x { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; }
+    .thumb .x svg { width: 12px; height: 12px; }
+    .thumb.add { display: grid; place-items: center; color: var(--accent); border: 2px dashed color-mix(in srgb, var(--accent) 40%, var(--line)); background: transparent; }
+    .info { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 2px 14px; }
+    .info b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .info span { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+
+    /* Strumenti */
+    .tools { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; margin: 0 0 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
+    .tool { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 4px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 11.5px; font-weight: 700; cursor: pointer; transition: background .2s, color .2s; }
+    .tool[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+
+    .card { padding: 16px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); margin-bottom: 14px; }
+    .card h3 { margin: 0 0 12px; font-size: 15px; font-weight: 800; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .label { font-size: 12px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); margin: 14px 0 8px; }
+    .label:first-child { margin-top: 0; }
+    .field { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-2); outline: none; font-size: 16px; }
+    .field:focus { border-color: var(--accent); }
+    .pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: end; }
+    .pair small { display: block; color: var(--muted); font-size: 11.5px; margin-bottom: 4px; }
+    .lock { width: 44px; height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-2); display: grid; place-items: center; cursor: pointer; color: var(--muted); }
+    .lock[aria-pressed="true"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+    .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--card-2); }
+    .seg button { border: 0; padding: 9px 6px; border-radius: 10px; background: none; color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; }
+    .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+    input[type=range] { width: 100%; accent-color: var(--accent); }
+    .val { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 700; font-size: 13px; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
+    .stat { padding: 10px 12px; border-radius: 14px; background: var(--card-2); }
+    .stat span { display: block; color: var(--muted); font-size: 11.5px; }
+    .stat b { font-size: 15px; font-variant-numeric: tabular-nums; }
+    .stat b.good { color: var(--accent); } .stat b.bad { color: var(--warn); }
+
+    /* Anteprime */
+    .checker { background-color: var(--check-a); background-image: linear-gradient(45deg, var(--check-b) 25%, transparent 25%), linear-gradient(-45deg, var(--check-b) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--check-b) 75%), linear-gradient(-45deg, transparent 75%, var(--check-b) 75%); background-size: 18px 18px; background-position: 0 0, 0 9px, 9px -9px, -9px 0; }
+    .compare { position: relative; height: min(62vw, 380px); border-radius: 18px; overflow: hidden; touch-action: none; cursor: ew-resize; user-select: none; margin-bottom: 14px; border: 1px solid var(--line); }
+    .compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+    .compare .after { clip-path: inset(0 0 0 50%); }
+    .compare .handle { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #fff; transform: translateX(-1px); pointer-events: none; box-shadow: 0 0 8px rgba(0, 0, 0, .5); }
+    .compare .handle::after { content: '⟷'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 38px; height: 38px; border-radius: 50%; background: #fff; color: #111; display: grid; place-items: center; font-size: 18px; font-weight: 700; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); }
+    .compare .tag { position: absolute; top: 10px; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: rgba(0, 0, 0, .6); color: #fff; }
+    .compare .tag.l { left: 10px; } .compare .tag.r { right: 10px; background: color-mix(in srgb, var(--accent) 85%, #000); color: var(--accent-ink); }
+    .svgbox { height: min(70vw, 380px); border-radius: 18px; overflow: hidden; display: grid; place-items: center; margin-bottom: 14px; border: 1px solid var(--line); padding: 10px; }
+    .svgbox svg { max-width: 100%; max-height: 100%; width: auto; height: auto; }
+    .svgbox .wait { color: var(--muted); font-size: 13px; }
+    .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .icon-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); cursor: pointer; transition: transform .15s; }
+    .icon-card:active { transform: scale(.96); }
+    .icon-card .pv { width: 64px; height: 64px; border-radius: 12px; display: grid; place-items: center; overflow: hidden; }
+    .icon-card img { max-width: 56px; max-height: 56px; image-rendering: auto; }
+    .icon-card b { font-size: 12.5px; }
+    .icon-card span { font-size: 10.5px; color: var(--muted); text-align: center; line-height: 1.2; }
+    textarea.code { width: 100%; min-height: 160px; resize: vertical; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card-2); font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; color: var(--text); word-break: break-all; }
+    select.field { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 36px; }
+    .color { width: 48px; height: 46px; padding: 0; border-radius: 12px; border: 1px solid var(--line); background: none; }
+
+    .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); opacity: 0; z-index: 20; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 700; transition: all .25s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .fade { animation: fade .3s ease both; }
+    @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col" style="padding-bottom: env(safe-area-inset-bottom, 0px);">
-
-    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <img src="image-studio-icon.svg" alt="" class="w-10 h-10 rounded-xl shadow-lg shadow-indigo-500/20">
-                <div>
-                    <h1 class="text-lg font-bold bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">Image Studio</h1>
-                    <p class="text-xs text-slate-400 hidden sm:block">Toolkit Multi-Immagine Client-Side</p>
-                </div>
-            </div>
-
-            <div id="headerActions" class="flex items-center space-x-3 hidden">
-                <button id="btnAddMoreHeader" class="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition shadow-sm">
-                    <i data-lucide="plus" class="w-4 h-4"></i>
-                    <span>Aggiungi Immagini</span>
-                </button>
-                <button id="btnNewSession" class="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition border border-slate-700 shadow-sm">
-                    <i data-lucide="rotate-ccw" class="w-4 h-4 text-indigo-400"></i>
-                    <span class="hidden md:inline">Nuova Sessione</span>
-                </button>
-                <div class="h-5 w-px bg-slate-800 hidden sm:block"></div>
-                <div class="hidden sm:flex items-center space-x-2 text-xs text-slate-400">
-                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span>Elaborazione Locale Sicura</span>
-                </div>
-            </div>
+<body>
+<div class="wrap">
+    <header class="hero">
+        <img src="image-studio-icon.svg" alt="" aria-hidden="true">
+        <div>
+            <h1 data-t="title">Immagini</h1>
+            <p data-t="subtitle">Ridimensiona, vettorializza e crea icone. Le immagini restano sul tuo dispositivo.</p>
         </div>
     </header>
 
-    <main class="flex-1 flex flex-col max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <input type="file" id="file" class="file-input" accept="image/*" multiple>
 
-        <!-- INITIAL DROPZONE VIEW -->
-        <div id="dropzoneView" class="flex-1 flex flex-col items-center justify-center min-h-[500px] border-2 border-dashed border-slate-700 hover:border-indigo-500/80 rounded-2xl bg-slate-900/40 hover:bg-slate-900/80 transition-all p-8 text-center cursor-pointer relative group">
-            <input type="file" id="fileInput" accept="image/*" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
-            
-            <div class="w-20 h-20 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:border-indigo-500 transition-all shadow-xl shadow-black/40">
-                <i data-lucide="images" class="w-10 h-10 text-indigo-400 group-hover:text-indigo-300"></i>
+    <!-- Schermata iniziale -->
+    <section id="start">
+        <div class="drop" id="drop">
+            <svg class="big" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
+            <strong data-t="dropTitle">Scegli o trascina le immagini</strong>
+            <small data-t="dropText">PNG, JPG, WebP, GIF o SVG. Puoi caricarne più di una insieme.</small>
+            <label for="file" class="btn primary" role="button" tabindex="0">
+                <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                <span data-t="pick">Scegli immagini</span>
+            </label>
+            <button type="button" class="btn ghost" id="demo"><span data-t="demo">Prova con immagini di esempio</span></button>
+        </div>
+        <div class="features">
+            <div class="feature"><span class="ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></span><div><b data-t="fResize">Ridimensiona</b><span data-t="fResizeText">Formato, qualità e confronto prima/dopo</span></div></div>
+            <div class="feature"><span class="ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18z"/><circle cx="11" cy="11" r="2"/></svg></span><div><b data-t="fSvg">SVG</b><span data-t="fSvgText">Da foto o logo a grafica vettoriale</span></div></div>
+            <div class="feature"><span class="ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><div><b data-t="fIcons">Icone</b><span data-t="fIconsText">Favicon e icone app in 7 misure</span></div></div>
+            <div class="feature"><span class="ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg></span><div><b>Base64</b><span data-t="fB64Text">Codice da incollare in HTML o CSS</span></div></div>
+        </div>
+    </section>
+
+    <!-- Area di lavoro -->
+    <section id="work" hidden>
+        <div class="gallery" id="gallery"></div>
+        <div class="info"><b id="infoName"></b><span id="infoSize"></span></div>
+
+        <nav class="tools" role="tablist">
+            <button type="button" class="tool" role="tab" data-tool="resize" aria-selected="true"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span data-t="tResize">Ridimensiona</span></button>
+            <button type="button" class="tool" role="tab" data-tool="svg" aria-selected="false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18z"/></svg><span>SVG</span></button>
+            <button type="button" class="tool" role="tab" data-tool="icons" aria-selected="false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span data-t="tIcons">Icone</span></button>
+            <button type="button" class="tool" role="tab" data-tool="b64" aria-selected="false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg><span>Base64</span></button>
+        </nav>
+
+        <!-- Ridimensiona -->
+        <div class="panel fade" data-panel="resize">
+            <div class="compare checker" id="compare">
+                <img id="before" alt="">
+                <img id="after" class="after" alt="">
+                <div class="handle" id="handle"></div>
+                <span class="tag l" data-t="before">Prima</span><span class="tag r" data-t="after">Dopo</span>
             </div>
-            
-            <h2 class="text-xl font-bold text-white mb-2">Trascina qui le tue immagini (Import Multiplo)</h2>
-            <p class="text-sm text-slate-400 max-w-md mb-6">
-                Seleziona o trascina una o più immagini contemporaneamente (PNG, JPEG, WebP, SVG, GIF). Elaborazione 100% lato client in locale.
-            </p>
-
-            <div class="flex flex-wrap items-center justify-center gap-3 relative z-20">
-                <button onclick="document.getElementById('fileInput').click()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm transition shadow-lg shadow-indigo-600/30 flex items-center space-x-2">
-                    <i data-lucide="folder-open" class="w-4 h-4"></i>
-                    <span>Sfoglia Immagine/i</span>
-                </button>
-                <button id="btnLoadDemo" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-sm transition border border-slate-700 flex items-center space-x-2">
-                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
-                    <span>Carica Demo Multi-Immagine</span>
-                </button>
-            </div>
-
-            <div class="mt-8 flex items-center gap-6 text-xs text-slate-500">
-                <span class="flex items-center gap-1.5"><i data-lucide="files" class="w-4 h-4 text-emerald-500"></i> Supporto File Multipli</span>
-                <span class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i> Privacy Totale</span>
-                <span class="flex items-center gap-1.5"><i data-lucide="archive" class="w-4 h-4 text-emerald-500"></i> Export ZIP Batch</span>
+            <div class="card">
+                <div class="label" data-t="size">Dimensioni (px)</div>
+                <div class="pair">
+                    <label><small data-t="width">Larghezza</small><input type="number" inputmode="numeric" min="1" class="field" id="w"></label>
+                    <button type="button" class="lock" id="lock" aria-pressed="true" title="Mantieni proporzioni"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></button>
+                    <label><small data-t="height">Altezza</small><input type="number" inputmode="numeric" min="1" class="field" id="h"></label>
+                </div>
+                <div class="label" data-t="scale">Scala rapida</div>
+                <div class="seg" id="scales"><button type="button" data-scale=".25">25%</button><button type="button" data-scale=".5">50%</button><button type="button" data-scale=".75">75%</button><button type="button" data-scale="1">100%</button><button type="button" data-scale="2">200%</button></div>
+                <div class="label" data-t="format">Formato</div>
+                <div class="seg" id="formats"><button type="button" data-format="image/jpeg" aria-pressed="true">JPG</button><button type="button" data-format="image/png" aria-pressed="false">PNG</button><button type="button" data-format="image/webp" aria-pressed="false">WebP</button></div>
+                <div id="qualityBox">
+                    <div class="label row"><span data-t="quality">Qualità</span><span class="val" id="qVal">85%</span></div>
+                    <input type="range" id="q" min="1" max="100" value="85">
+                </div>
+                <div class="label" data-t="smoothing">Resa</div>
+                <select class="field" id="smooth">
+                    <option value="high" data-t="smoothHigh">Morbida (alta qualità)</option>
+                    <option value="medium" data-t="smoothMed">Media</option>
+                    <option value="pixelated" data-t="smoothPixel">Nitida (pixel art)</option>
+                </select>
+                <div class="stats">
+                    <div class="stat"><span data-t="newSize">Nuovo peso</span><b id="estSize">—</b></div>
+                    <div class="stat"><span data-t="change">Variazione</span><b id="estDiff">—</b></div>
+                </div>
+                <div class="stack">
+                    <button type="button" class="btn primary block" id="saveResized"><span data-t="saveImage">Scarica immagine</span></button>
+                    <button type="button" class="btn block" id="saveAllZip"><span data-t="saveAllZip">Scarica tutte (ZIP)</span></button>
+                </div>
             </div>
         </div>
 
-        <!-- WORKSPACE VIEW -->
-        <div id="workspaceView" class="hidden flex-1 flex flex-col gap-6">
-            
-            <!-- Asset Gallery Manager Strip -->
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col gap-3 shadow-md">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center space-x-2">
-                        <i data-lucide="library" class="w-4 h-4 text-indigo-400"></i>
-                        <span class="text-xs font-bold text-slate-200 uppercase tracking-wider">Galleria Risorse Caricate</span>
-                        <span id="assetCountBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-950 text-indigo-300 border border-indigo-800">0 Immagini</span>
-                    </div>
-
-                    <div class="flex items-center space-x-2">
-                        <button id="btnBatchDownloadResized" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-medium transition flex items-center space-x-1.5 shadow">
-                            <i data-lucide="archive" class="w-3.5 h-3.5"></i>
-                            <span class="hidden sm:inline">Esporta Tutte Ridimensionate (ZIP)</span>
-                        </button>
-                        <button id="btnAddMoreGallery" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition flex items-center space-x-1.5">
-                            <i data-lucide="plus" class="w-3.5 h-3.5 text-indigo-400"></i>
-                            <span>Aggiungi</span>
-                        </button>
-                    </div>
+        <!-- SVG -->
+        <div class="panel fade" data-panel="svg" hidden>
+            <div class="svgbox checker" id="svgBox"><span class="wait" data-t="svgWait">Creazione SVG…</span></div>
+            <div class="card">
+                <div class="label" data-t="mode">Modalità</div>
+                <div class="seg" id="vecModes"><button type="button" data-mode="color" aria-pressed="true" data-t="mColor">Colori</button><button type="button" data-mode="bw" aria-pressed="false" data-t="mBw">Bianco e nero</button><button type="button" data-mode="grayscale" aria-pressed="false" data-t="mGray">Grigi</button></div>
+                <div id="colorsBox">
+                    <div class="label row"><span data-t="colors">Colori</span><span class="val" id="cVal">16</span></div>
+                    <input type="range" id="colors" min="2" max="64" value="16">
                 </div>
-
-                <!-- Scrollable Asset Cards Carousel -->
-                <div id="assetCarousel" class="flex items-center gap-3 overflow-x-auto pb-2 pt-1">
-                    <!-- Dynamic Asset Thumbnails Cards JS -->
+                <div id="thresholdBox" hidden>
+                    <div class="label row"><span data-t="threshold">Soglia</span><span class="val" id="tVal">128</span></div>
+                    <input type="range" id="threshold" min="1" max="254" value="128">
                 </div>
-            </div>
-
-            <!-- Active File Info & Tabs Header -->
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-sm">
-                <div class="flex items-center space-x-4">
-                    <div id="thumbnailMini" class="w-12 h-12 rounded-lg bg-checkerboard border border-slate-700 overflow-hidden flex items-center justify-center shrink-0">
-                        <!-- Canvas thumbnail -->
-                    </div>
-                    <div class="min-w-0">
-                        <div class="flex items-center space-x-2">
-                            <h3 id="infoFileName" class="font-semibold text-sm text-slate-200 truncate max-w-xs">immagine.png</h3>
-                            <span id="infoFileFormat" class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-950 text-indigo-300 border border-indigo-800">PNG</span>
-                        </div>
-                        <p id="infoDimensions" class="text-xs text-slate-400 mt-0.5 truncate">Originale: 1920 x 1080 px • 1.45 MB</p>
-                    </div>
+                <div class="label" data-t="detail">Dettaglio</div>
+                <select class="field" id="detail">
+                    <option value="default" data-t="dDefault">Bilanciato</option>
+                    <option value="sharp" data-t="dSharp">Bordi nitidi</option>
+                    <option value="curvy" data-t="dCurvy">Curve morbide</option>
+                    <option value="detailed" data-t="dDetailed">Massimo dettaglio</option>
+                </select>
+                <div class="stats">
+                    <div class="stat"><span data-t="svgSize">Peso SVG</span><b id="svgSize">—</b></div>
+                    <div class="stat"><span data-t="paths">Tracciati</span><b id="svgPaths">—</b></div>
                 </div>
-
-                <!-- Navigation Tabs -->
-                <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 overflow-x-auto">
-                    <button data-tab="resize" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold flex items-center space-x-2 transition bg-indigo-600 text-white shadow">
-                        <i data-lucide="sliders" class="w-4 h-4"></i>
-                        <span>Ridimensionamento</span>
-                    </button>
-                    <button data-tab="vector" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold flex items-center space-x-2 transition text-slate-400 hover:text-slate-200">
-                        <i data-lucide="pen-tool" class="w-4 h-4"></i>
-                        <span>Vettorializza SVG</span>
-                    </button>
-                    <button data-tab="icons" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold flex items-center space-x-2 transition text-slate-400 hover:text-slate-200">
-                        <i data-lucide="app-window" class="w-4 h-4"></i>
-                        <span>Icone & Favicon</span>
-                    </button>
-                    <button data-tab="base64" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold flex items-center space-x-2 transition text-slate-400 hover:text-slate-200">
-                        <i data-lucide="code" class="w-4 h-4"></i>
-                        <span>Base64 Data URL</span>
-                    </button>
-                    <button data-tab="base64-batch" class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold flex items-center space-x-2 transition text-slate-400 hover:text-slate-200">
-                        <i data-lucide="layers-3" class="w-4 h-4 text-emerald-400"></i>
-                        <span>Batch Data URL</span>
-                    </button>
+                <div class="stack">
+                    <button type="button" class="btn primary block" id="saveSvg"><span data-t="saveSvg">Scarica SVG</span></button>
+                    <button type="button" class="btn block" id="copySvg"><span data-t="copyCode">Copia codice</span></button>
                 </div>
             </div>
-
-            <!-- TAB 1: RESIZE & BEFORE/AFTER SLIDER VIEW -->
-            <div id="tabContent-resize" class="tab-content flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <!-- Left Controls Panel -->
-                <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-6">
-                    <div class="space-y-5">
-                        <h3 class="text-sm font-bold text-white flex items-center space-x-2 border-b border-slate-800 pb-3">
-                            <i data-lucide="scaling" class="w-4 h-4 text-indigo-400"></i>
-                            <span>Parametri di Ridimensionamento</span>
-                        </h3>
-
-                        <!-- Dimension Inputs -->
-                        <div class="space-y-3">
-                            <div class="flex items-center justify-between">
-                                <label class="text-xs font-medium text-slate-300">Dimensioni Target (px)</label>
-                                <button id="btnLockAspect" class="text-xs text-indigo-400 flex items-center space-x-1 hover:text-indigo-300">
-                                    <i data-lucide="link" class="w-3.5 h-3.5" id="aspectIcon"></i>
-                                    <span id="aspectText">Mantieni Proporzioni</span>
-                                </button>
-                            </div>
-                            <div class="grid grid-cols-2 gap-3">
-                                <div>
-                                    <span class="text-[10px] text-slate-400 block mb-1">Larghezza</span>
-                                    <input type="number" id="inputWidth" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 font-mono">
-                                </div>
-                                <div>
-                                    <span class="text-[10px] text-slate-400 block mb-1">Altezza</span>
-                                    <input type="number" id="inputHeight" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 font-mono">
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Presets -->
-                        <div class="space-y-2">
-                            <label class="text-xs font-medium text-slate-300 block">Preset Rapidi Scale</label>
-                            <div class="grid grid-cols-4 gap-2">
-                                <button onclick="applyScalePreset(0.25)" class="px-2 py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-xs text-slate-300 font-mono transition">25%</button>
-                                <button onclick="applyScalePreset(0.50)" class="px-2 py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-xs text-slate-300 font-mono transition">50%</button>
-                                <button onclick="applyScalePreset(0.75)" class="px-2 py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-xs text-slate-300 font-mono transition">75%</button>
-                                <button onclick="applyScalePreset(2.00)" class="px-2 py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-xs text-indigo-300 border border-indigo-900 font-mono transition">200%</button>
-                            </div>
-                        </div>
-
-                        <!-- Format & Quality -->
-                        <div class="space-y-4 pt-2">
-                            <div>
-                                <label class="text-xs font-medium text-slate-300 block mb-1.5">Formato di Esportazione</label>
-                                <select id="selectExportFormat" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
-                                    <option value="image/png">PNG (Senza perdita / Trasparenza)</option>
-                                    <option value="image/jpeg" selected>JPEG (Compresso web)</option>
-                                    <option value="image/webp">WebP (Formato moderno ottimizzato)</option>
-                                </select>
-                            </div>
-
-                            <div id="qualityContainer">
-                                <div class="flex justify-between items-center mb-1">
-                                    <label class="text-xs font-medium text-slate-300">Qualità di Compressione</label>
-                                    <span id="qualityVal" class="text-xs font-mono text-indigo-400">85%</span>
-                                </div>
-                                <input type="range" id="inputQuality" min="1" max="100" value="85" class="w-full">
-                            </div>
-
-                            <div>
-                                <label class="text-xs font-medium text-slate-300 block mb-1.5">Algoritmo di Smoothing Canvas</label>
-                                <select id="selectSmoothing" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
-                                    <option value="high">Bicubico / Smooth (Qualità Alta)</option>
-                                    <option value="medium">Bilineare (Medio)</option>
-                                    <option value="pixelated">Nearest Neighbor (Pixel Art / Nitido)</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Size Stats & Download -->
-                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
-                        <div class="flex justify-between items-center text-xs">
-                            <span class="text-slate-400">Dimensione Stimata:</span>
-                            <span id="estimatedSize" class="font-mono text-emerald-400 font-bold">--- KB</span>
-                        </div>
-                        <div class="flex justify-between items-center text-xs">
-                            <span class="text-slate-400">Variazione peso:</span>
-                            <span id="sizeDifference" class="font-mono text-slate-300">0%</span>
-                        </div>
-                        <button id="btnDownloadResized" class="w-full py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-sm rounded-xl transition shadow-lg shadow-indigo-600/25 flex items-center justify-center space-x-2">
-                            <i data-lucide="download" class="w-4 h-4"></i>
-                            <span>Scarica Immagine Corrente</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Right Visual Comparison Split Viewer -->
-                <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col items-center justify-center relative min-h-[450px] overflow-hidden select-none">
-                    <div class="absolute top-6 left-6 z-20 bg-slate-950/80 backdrop-blur border border-slate-800 text-slate-300 px-3 py-1 rounded-full text-xs font-medium">
-                        Prima (Originale)
-                    </div>
-                    <div class="absolute top-6 right-6 z-20 bg-indigo-950/80 backdrop-blur border border-indigo-800 text-indigo-300 px-3 py-1 rounded-full text-xs font-medium">
-                        Dopo (Elaborata)
-                    </div>
-
-                    <div id="compareContainer" class="relative w-full h-full min-h-[400px] flex items-center justify-center bg-checkerboard rounded-xl overflow-hidden cursor-ew-resize">
-                        <div class="absolute inset-0 flex items-center justify-center">
-                            <img id="imgOriginalCompare" class="max-w-full max-h-full object-contain pointer-events-none" alt="Originale">
-                        </div>
-                        <div id="modifiedCompareWrapper" class="absolute inset-0 flex items-center justify-center overflow-hidden" style="clip-path: polygon(50% 0, 100% 0, 100% 100%, 50% 100%);">
-                            <img id="imgModifiedCompare" class="max-w-full max-h-full object-contain pointer-events-none" alt="Modificata">
-                        </div>
-                        <div id="sliderHandle" class="absolute top-0 bottom-0 w-0.5 bg-white z-30 pointer-events-none" style="left: 50%;">
-                            <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-9 h-9 bg-white rounded-full flex items-center justify-center text-slate-900 shadow-2xl slider-handle">
-                                <i data-lucide="chevrons-left-right" class="w-5 h-5"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- TAB 2: VECTORIZATION (SVG) -->
-            <div id="tabContent-vector" class="tab-content hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-6">
-                    <div class="space-y-5">
-                        <h3 class="text-sm font-bold text-white flex items-center space-x-2 border-b border-slate-800 pb-3">
-                            <i data-lucide="pen-tool" class="w-4 h-4 text-indigo-400"></i>
-                            <span>Tracciamento Vettoriale SVG</span>
-                        </h3>
-
-                        <div>
-                            <label class="text-xs font-medium text-slate-300 block mb-2">Modalità di Vettorializzazione</label>
-                            <div class="grid grid-cols-3 gap-2">
-                                <button data-vec-mode="color" class="vec-mode-btn px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold text-center border border-indigo-500">
-                                    Colori
-                                </button>
-                                <button data-vec-mode="bw" class="vec-mode-btn px-3 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold text-center border border-slate-700 hover:bg-slate-700">
-                                    Bianco & Nero
-                                </button>
-                                <button data-vec-mode="grayscale" class="vec-mode-btn px-3 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold text-center border border-slate-700 hover:bg-slate-700">
-                                    Grigi
-                                </button>
-                            </div>
-                        </div>
-
-                        <div id="vecColorsContainer">
-                            <div class="flex justify-between items-center mb-1">
-                                <label class="text-xs font-medium text-slate-300">Numero Colori Tavolozza</label>
-                                <span id="vecColorsVal" class="text-xs font-mono text-indigo-400">16</span>
-                            </div>
-                            <input type="range" id="inputVecColors" min="2" max="64" value="16" class="w-full">
-                        </div>
-
-                        <div id="vecThresholdContainer" class="hidden">
-                            <div class="flex justify-between items-center mb-1">
-                                <label class="text-xs font-medium text-slate-300">Soglia Monocromatica</label>
-                                <span id="vecThresholdVal" class="text-xs font-mono text-indigo-400">128</span>
-                            </div>
-                            <input type="range" id="inputVecThreshold" min="1" max="254" value="128" class="w-full">
-                        </div>
-
-                        <div>
-                            <label class="text-xs font-medium text-slate-300 block mb-1.5">Livello di Dettaglio Linee</label>
-                            <select id="selectVecDetail" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
-                                <option value="default">Standard / Bilanciato</option>
-                                <option value="sharp">Bordi Nitidi (Geometrico)</option>
-                                <option value="curvy">Curve Morbide (Organico)</option>
-                                <option value="detailed">Massimo Dettaglio</option>
-                            </select>
-                        </div>
-
-                        <button id="btnGenerateVector" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm rounded-xl transition shadow-lg shadow-indigo-600/25 flex items-center justify-center space-x-2">
-                            <i data-lucide="refresh-cw" class="w-4 h-4" id="vecSpinIcon"></i>
-                            <span>Rigenera Vettoriale SVG</span>
-                        </button>
-                    </div>
-
-                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
-                        <div class="flex justify-between items-center text-xs">
-                            <span class="text-slate-400">Dimensione SVG File:</span>
-                            <span id="svgFileSize" class="font-mono text-emerald-400 font-bold">--- KB</span>
-                        </div>
-                        <div class="flex justify-between items-center text-xs">
-                            <span class="text-slate-400">Nodi / Tracciati:</span>
-                            <span id="svgPathCount" class="font-mono text-slate-300">0</span>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2">
-                            <button id="btnCopySvg" class="py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg transition border border-slate-700 flex items-center justify-center space-x-1.5">
-                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                                <span>Copia SVG</span>
-                            </button>
-                            <button id="btnDownloadSvg" class="py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg transition flex items-center justify-center space-x-1.5">
-                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                                <span>Scarica SVG</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col items-center justify-center relative min-h-[450px]">
-                    <div id="svgPreviewBox" class="w-full h-full min-h-[400px] bg-checkerboard rounded-xl p-4 flex items-center justify-center overflow-auto">
-                        <div id="svgContainer" class="max-w-full max-h-full flex items-center justify-center">
-                            <span class="text-sm text-slate-500 flex items-center gap-2">
-                                <i data-lucide="loader" class="w-5 h-5 animate-spin text-indigo-400"></i> Generazione vettoriale in corso...
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- TAB 3: ICON & FAVICON GENERATOR -->
-            <div id="tabContent-icons" class="tab-content hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-6">
-                    <div class="space-y-5">
-                        <h3 class="text-sm font-bold text-white flex items-center space-x-2 border-b border-slate-800 pb-3">
-                            <i data-lucide="app-window" class="w-4 h-4 text-indigo-400"></i>
-                            <span>Configuratore Icone Web & App</span>
-                        </h3>
-
-                        <div>
-                            <label class="text-xs font-medium text-slate-300 block mb-2">Forma dei Bordi Icona</label>
-                            <div class="grid grid-cols-3 gap-2">
-                                <button data-icon-shape="square" class="icon-shape-btn px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-medium text-center border border-indigo-500">
-                                    Squadrata
-                                </button>
-                                <button data-icon-shape="rounded" class="icon-shape-btn px-3 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium text-center border border-slate-700 hover:bg-slate-700">
-                                    Arrotondata
-                                </button>
-                                <button data-icon-shape="circle" class="icon-shape-btn px-3 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium text-center border border-slate-700 hover:bg-slate-700">
-                                    Circolare
-                                </button>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="text-xs font-medium text-slate-300 block mb-1.5">Colore di Sfondo</label>
-                            <div class="flex items-center space-x-3">
-                                <select id="selectIconBgType" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
-                                    <option value="transparent">Trasparente</option>
-                                    <option value="white">Bianco (#FFFFFF)</option>
-                                    <option value="black">Nero (#000000)</option>
-                                    <option value="custom">Personalizzato</option>
-                                </select>
-                                <input type="color" id="inputIconBgColor" value="#6366f1" class="w-10 h-9 rounded bg-slate-950 border border-slate-700 cursor-pointer hidden">
-                            </div>
-                        </div>
-
-                        <div>
-                            <div class="flex justify-between items-center mb-1">
-                                <label class="text-xs font-medium text-slate-300">Margine Interno (Padding)</label>
-                                <span id="iconPaddingVal" class="text-xs font-mono text-indigo-400">0%</span>
-                            </div>
-                            <input type="range" id="inputIconPadding" min="0" max="35" value="0" class="w-full">
-                        </div>
-                    </div>
-
-                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
-                        <p class="text-xs text-slate-400">Genera simultaneamente 7 dimensioni standard per Favicon, Android PWA e Apple Touch.</p>
-                        <button id="btnDownloadAllIcons" class="w-full py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-sm rounded-xl transition shadow-lg shadow-indigo-600/25 flex items-center justify-center space-x-2">
-                            <i data-lucide="archive" class="w-4 h-4"></i>
-                            <span>Scarica Pacchetto Icone (ZIP)</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-5 overflow-y-auto max-h-[600px]">
-                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4" id="iconGridContainer">
-                        <!-- Dynamic Icon Cards inserted via JS -->
-                    </div>
-                </div>
-            </div>
-
-            <!-- TAB 4: BASE64 DATA URL ENCODER -->
-            <div id="tabContent-base64" class="tab-content hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-6">
-                    <div class="space-y-5">
-                        <h3 class="text-sm font-bold text-white flex items-center space-x-2 border-b border-slate-800 pb-3">
-                            <i data-lucide="code" class="w-4 h-4 text-indigo-400"></i>
-                            <span>Opzioni Stringa Base64</span>
-                        </h3>
-
-                        <div>
-                            <label class="text-xs font-medium text-slate-300 block mb-1.5">Formato Immagine Codificata</label>
-                            <select id="selectB64Format" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
-                                <option value="image/png">PNG</option>
-                                <option value="image/jpeg">JPEG</option>
-                                <option value="image/webp">WebP</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label class="text-xs font-medium text-slate-300 block mb-1.5">Formattazione Codice</label>
-                            <select id="selectB64Snippet" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
-                                <option value="raw">Data URL Puro (data:image/...)</option>
-                                <option value="html">Tag HTML (&lt;img src="..." /&gt;)</option>
-                                <option value="css">CSS (background-image)</option>
-                            </select>
-                        </div>
-
-                        <button id="btnCopyBase64" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm rounded-xl transition shadow-lg shadow-indigo-600/25 flex items-center justify-center space-x-2">
-                            <i data-lucide="copy" class="w-4 h-4"></i>
-                            <span>Copia Stringa Base64</span>
-                        </button>
-                    </div>
-
-                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2 text-xs">
-                        <div class="flex justify-between items-center">
-                            <span class="text-slate-400">Lunghezza Caratteri:</span>
-                            <span id="b64CharCount" class="font-mono text-indigo-400 font-bold">0</span>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-slate-400">Dimensione Dati:</span>
-                            <span id="b64ByteSize" class="font-mono text-emerald-400 font-bold">0 KB</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between relative min-h-[350px]">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-semibold text-slate-300">Anteprima Stringa Generata</span>
-                        <span class="text-[10px] text-slate-500">Pronta per Copia o Embed Diretto</span>
-                    </div>
-                    <textarea id="b64OutputTextarea" readonly class="flex-1 w-full bg-slate-950 border border-slate-800 rounded-xl p-4 font-mono text-xs text-indigo-300 leading-relaxed focus:outline-none resize-none select-all min-h-[250px]"></textarea>
-                </div>
-            </div>
-
-            <!-- TAB 5: BATCH BASE64 DATA URL ENCODER & UNIFIED FILE EXPORT -->
-            <div id="tabContent-base64-batch" class="tab-content hidden flex-1 flex flex-col space-y-6">
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col gap-4 shadow-sm">
-                    <div class="flex flex-wrap items-center justify-between gap-4">
-                        <div class="flex items-center space-x-3">
-                            <div class="w-10 h-10 rounded-xl bg-indigo-950 border border-indigo-800 flex items-center justify-center text-indigo-400 shadow-md">
-                                <i data-lucide="layers-3" class="w-5 h-5"></i>
-                            </div>
-                            <div>
-                                <h3 class="text-sm font-bold text-white">Elaborazione Data URL in Serie</h3>
-                                <p class="text-xs text-slate-400">Genera e scarica un file unico contenente tutti i Data URL dell'intera galleria</p>
-                            </div>
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-3">
-                            <div>
-                                <span class="text-[10px] text-slate-400 block mb-0.5">Formato</span>
-                                <select id="selectB64BatchFormat" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-medium">
-                                    <option value="image/png">PNG</option>
-                                    <option value="image/jpeg">JPEG</option>
-                                    <option value="image/webp">WebP</option>
-                                </select>
-                            </div>
-                            <div>
-                                <span class="text-[10px] text-slate-400 block mb-0.5">Formattazione Export</span>
-                                <select id="selectB64BatchSnippet" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-medium">
-                                    <option value="json">Struttura JSON (.json)</option>
-                                    <option value="raw">Lista Data URL Puri (.txt)</option>
-                                    <option value="html">Tag HTML (&lt;img src="..." /&gt;)</option>
-                                    <option value="css">Classi CSS (background-image)</option>
-                                </select>
-                            </div>
-
-                            <div class="flex items-center space-x-2 pt-3 sm:pt-0">
-                                <button id="btnProcessBatchBase64" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-xl transition shadow-lg shadow-indigo-600/20 flex items-center space-x-1.5">
-                                    <i data-lucide="play" class="w-4 h-4" id="iconProcessBatch"></i>
-                                    <span id="textProcessBatch">Avvia Elaborazione in Serie</span>
-                                </button>
-
-                                <button id="btnDownloadBatchBase64SingleFile" disabled class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-xl transition shadow-lg shadow-emerald-600/20 flex items-center space-x-1.5">
-                                    <i data-lucide="file-output" class="w-4 h-4"></i>
-                                    <span>Scarica File Unico</span>
-                                </button>
-
-                                <button id="btnCopyBatchBase64All" disabled class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 text-xs font-semibold rounded-xl transition border border-slate-700 flex items-center space-x-1.5">
-                                    <i data-lucide="copy" class="w-4 h-4 text-indigo-400"></i>
-                                    <span>Copia Tutti</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Progress Bar Container -->
-                    <div id="batchProgressBarContainer" class="hidden space-y-2 pt-2 border-t border-slate-800">
-                        <div class="flex justify-between items-center text-xs">
-                            <span id="batchProgressStatus" class="text-indigo-400 font-medium">In attesa...</span>
-                            <span id="batchProgressPercent" class="font-mono text-slate-300">0%</span>
-                        </div>
-                        <div class="w-full bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-800">
-                            <div id="batchProgressBar" class="bg-gradient-to-r from-indigo-500 to-emerald-400 h-full w-0 transition-all duration-200"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Videata Unica con Lista Immagini Originali e Data URL Generati -->
-                <div id="batchB64ListContainer" class="flex-1 space-y-4 overflow-y-auto max-h-[650px] pr-1">
-                    <!-- Dynamic batch card items populated via JS -->
-                </div>
-            </div>
-
         </div>
-    </main>
 
-    <!-- Toast Notification Container -->
-    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+        <!-- Icone -->
+        <div class="panel fade" data-panel="icons" hidden>
+            <div class="icons" id="iconGrid"></div>
+            <div class="card">
+                <div class="label" data-t="shape">Forma</div>
+                <div class="seg" id="shapes"><button type="button" data-shape="square" aria-pressed="false" data-t="sSquare">Quadrata</button><button type="button" data-shape="rounded" aria-pressed="true" data-t="sRounded">Arrotondata</button><button type="button" data-shape="circle" aria-pressed="false" data-t="sCircle">Rotonda</button></div>
+                <div class="label" data-t="background">Sfondo</div>
+                <div class="row" style="gap:8px">
+                    <select class="field" id="bg">
+                        <option value="transparent" data-t="bgNone">Trasparente</option>
+                        <option value="white" data-t="bgWhite">Bianco</option>
+                        <option value="black" data-t="bgBlack">Nero</option>
+                        <option value="custom" data-t="bgCustom">Colore a scelta</option>
+                    </select>
+                    <input type="color" class="color" id="bgColor" value="#1DB954" hidden>
+                </div>
+                <div class="label row"><span data-t="padding">Margine interno</span><span class="val" id="pVal">10%</span></div>
+                <input type="range" id="pad" min="0" max="35" value="10">
+                <p style="color:var(--muted);font-size:12.5px;margin:12px 0" data-t="iconsHint">Tocca un'icona per scaricarla, oppure scarica tutte le misure insieme.</p>
+                <button type="button" class="btn primary block" id="saveIcons"><span data-t="saveIcons">Scarica pacchetto icone (ZIP)</span></button>
+            </div>
+        </div>
 
-    <!-- Hidden Offscreen Working Canvas -->
-    <canvas id="workCanvas" class="hidden"></canvas>
+        <!-- Base64 -->
+        <div class="panel fade" data-panel="b64" hidden>
+            <div class="card">
+                <div class="label" data-t="which">Immagini</div>
+                <div class="seg" id="b64Scope"><button type="button" data-scope="one" aria-pressed="true" data-t="scopeOne">Questa</button><button type="button" data-scope="all" aria-pressed="false" data-t="scopeAll">Tutte</button></div>
+                <div class="label" data-t="format">Formato</div>
+                <div class="seg" id="b64Formats"><button type="button" data-format="image/png" aria-pressed="true">PNG</button><button type="button" data-format="image/jpeg" aria-pressed="false">JPG</button><button type="button" data-format="image/webp" aria-pressed="false">WebP</button></div>
+                <div class="label" data-t="output">Uscita</div>
+                <select class="field" id="b64Snippet">
+                    <option value="raw" data-t="oRaw">Data URL</option>
+                    <option value="html" data-t="oHtml">Tag HTML &lt;img&gt;</option>
+                    <option value="css" data-t="oCss">CSS background-image</option>
+                    <option value="json" data-t="oJson">JSON (tutte le immagini)</option>
+                </select>
+                <div class="stats">
+                    <div class="stat"><span data-t="chars">Caratteri</span><b id="b64Chars">—</b></div>
+                    <div class="stat"><span data-t="data">Dati</span><b id="b64Bytes">—</b></div>
+                </div>
+                <textarea class="code" id="b64Out" readonly></textarea>
+                <div class="stack" style="margin-top:12px">
+                    <button type="button" class="btn primary block" id="copyB64"><span data-t="copyCode">Copia codice</span></button>
+                    <button type="button" class="btn block" id="saveB64"><span data-t="saveFile">Scarica file</span></button>
+                </div>
+            </div>
+        </div>
 
-    <script>
-        // Global Application State (Supports Multi-Image Batch)
-        const state = {
-            images: [], // Array of loaded image objects
-            activeIndex: 0,
+        <div class="stack">
+            <button type="button" class="btn ghost block" id="reset"><span data-t="reset">Ricomincia</span></button>
+        </div>
+    </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-            // Resize tab global parameters
-            aspectLocked: true,
-            exportFormat: 'image/jpeg',
-            exportQuality: 0.85,
-            smoothing: 'high',
+<script>
+"use strict";
+// ---------------------------------------------------------------------------
+// Lingua e tema: gli stessi delle Impostazioni di Koda.
+// ---------------------------------------------------------------------------
+const store = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+const LANG = store('koda-lang') === 'en' ? 'en' : 'it';
+const applyTheme = () => document.documentElement.classList.toggle('light', store('koda-theme') === 'light');
+applyTheme();
+window.addEventListener('storage', e => { if (e.key === 'koda-theme') applyTheme(); });
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.type === 'koda-theme') applyTheme(); });
+document.documentElement.lang = LANG;
 
-            // Vector tab global parameters
-            vecMode: 'color',
-            vecColors: 16,
-            vecThreshold: 128,
-            vecDetail: 'default',
-            currentSvgString: '',
+const EN = {
+    title: 'Images', subtitle: 'Resize, vectorize and create icons. Images stay on your device.',
+    dropTitle: 'Choose or drop images', dropText: 'PNG, JPG, WebP, GIF or SVG. You can load several at once.',
+    pick: 'Choose images', demo: 'Try with sample images', fResize: 'Resize', fResizeText: 'Format, quality and before/after view',
+    fSvg: 'SVG', fSvgText: 'Turn a photo or logo into vector art', fIcons: 'Icons', fIconsText: 'Favicons and app icons in 7 sizes',
+    fB64Text: 'Code to paste into HTML or CSS', tResize: 'Resize', tIcons: 'Icons', before: 'Before', after: 'After',
+    size: 'Size (px)', width: 'Width', height: 'Height', scale: 'Quick scale', format: 'Format', quality: 'Quality', smoothing: 'Rendering',
+    smoothHigh: 'Smooth (high quality)', smoothMed: 'Medium', smoothPixel: 'Sharp (pixel art)', newSize: 'New size', change: 'Change',
+    saveImage: 'Download image', saveAllZip: 'Download all (ZIP)', svgWait: 'Creating SVG…', mode: 'Mode', mColor: 'Colors',
+    mBw: 'Black & white', mGray: 'Grays', colors: 'Colors', threshold: 'Threshold', detail: 'Detail', dDefault: 'Balanced',
+    dSharp: 'Sharp edges', dCurvy: 'Smooth curves', dDetailed: 'Maximum detail', svgSize: 'SVG size', paths: 'Paths',
+    saveSvg: 'Download SVG', copyCode: 'Copy code', shape: 'Shape', sSquare: 'Square', sRounded: 'Rounded', sCircle: 'Round',
+    background: 'Background', bgNone: 'Transparent', bgWhite: 'White', bgBlack: 'Black', bgCustom: 'Custom color', padding: 'Padding',
+    iconsHint: 'Tap an icon to download it, or download all sizes at once.', saveIcons: 'Download icon pack (ZIP)', which: 'Images',
+    scopeOne: 'This one', scopeAll: 'All', output: 'Output', oRaw: 'Data URL', oHtml: 'HTML <img> tag', oCss: 'CSS background-image',
+    oJson: 'JSON (all images)', chars: 'Characters', data: 'Data', saveFile: 'Download file', reset: 'Start over'
+};
+if (LANG === 'en') document.querySelectorAll('[data-t]').forEach(el => { if (EN[el.dataset.t]) el.textContent = EN[el.dataset.t]; });
+const T = (it, en) => (LANG === 'en' ? en : it);
 
-            // Icon tab global parameters
-            iconShape: 'square',
-            iconBgType: 'transparent',
-            iconBgCustomColor: '#6366f1',
-            iconPaddingPercent: 0,
-            iconSizes: [16, 32, 48, 64, 128, 192, 512],
+// ---------------------------------------------------------------------------
+// Utilità
+// ---------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const formatBytes = bytes => bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1048576).toFixed(2)} MB`;
+const baseName = name => name.replace(/\.[^.]+$/, '') || name;
+const toast = msg => { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1900); };
+const loadScript = src => new Promise((resolve, reject) => {
+    if (document.querySelector(`script[src="${src}"]`)) { resolve(); return; }
+    const s = document.createElement('script'); s.src = src; s.async = true; s.crossOrigin = 'anonymous';
+    s.onload = resolve; s.onerror = () => reject(new Error('SCRIPT_LOAD_FAILED')); document.head.appendChild(s);
+});
+const ensureTracer = () => window.ImageTracer ? Promise.resolve() : loadScript('https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.js');
+const ensureZip = () => window.JSZip ? Promise.resolve() : loadScript('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');
+function saveBlob(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast(T(`Scaricato: ${name}`, `Downloaded: ${name}`));
+}
+const canvasBlob = (canvas, type, quality) => new Promise(resolve => canvas.toBlob(resolve, type, quality));
+async function copyText(text, msg) {
+    try { await navigator.clipboard.writeText(text); toast(msg); return; } catch (e) { /* metodo classico */ }
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast(msg); } catch (e) { /* noop */ } ta.remove();
+}
 
-            // Base64 tab global parameters
-            b64Format: 'image/png',
-            b64Snippet: 'raw',
+// ---------------------------------------------------------------------------
+// Stato
+// ---------------------------------------------------------------------------
+const state = {
+    images: [], active: 0, tool: 'resize',
+    locked: true, format: 'image/jpeg', quality: .85, smoothing: 'high',
+    vecMode: 'color', vecColors: 16, vecThreshold: 128, vecDetail: 'default', svg: '',
+    iconShape: 'rounded', iconBg: 'transparent', iconColor: '#1DB954', iconPad: 10, iconSizes: [16, 32, 48, 64, 128, 192, 512],
+    b64Scope: 'one', b64Format: 'image/png', b64Snippet: 'raw'
+};
+const active = () => state.images[state.active] || null;
+const ICON_LABELS = { 16: T('Scheda browser', 'Browser tab'), 32: 'Favicon', 48: 'Desktop', 64: T('Favicon HD', 'HD favicon'), 128: 'Web app', 192: 'Android', 512: T('PWA / splash', 'PWA / splash') };
 
-            // Batch Base64 parameters
-            b64BatchFormat: 'image/png',
-            b64BatchSnippet: 'json',
-            b64BatchItems: [], // Cached batch items list { fileName, format, width, height, dataUrl, snippet }
-            isBatchProcessing: false, // Prevents concurrent batch executions
+// ---------------------------------------------------------------------------
+// Caricamento immagini
+// ---------------------------------------------------------------------------
+const readImage = file => new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => resolve({ img, url });
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('IMAGE')); };
+    img.src = url;
+});
+async function addFiles(files) {
+    const list = Array.from(files || []).filter(f => /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif|svg|bmp)$/i.test(f.name));
+    if (!list.length) { toast(T('Scegli almeno un\'immagine', 'Choose at least one image')); return; }
+    for (const file of list) {
+        try {
+            const { img, url } = await readImage(file);
+            const w = img.naturalWidth || img.width || 512; const h = img.naturalHeight || img.height || 512;
+            state.images.push({ id: Math.random().toString(36).slice(2), name: file.name, size: file.size, url, img, w, h, ratio: w / h, tw: w, th: h });
+        } catch (e) { toast(T(`Impossibile leggere ${file.name}`, `Cannot read ${file.name}`)); }
+    }
+    state.active = Math.max(0, state.images.length - 1);
+    showWork();
+}
+function loadDemo() {
+    const make = (w, h, c1, c2, label) => {
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, c1); g.addColorStop(1, c2); x.fillStyle = g; x.fillRect(0, 0, w, h);
+        x.fillStyle = 'rgba(255,255,255,.92)'; x.beginPath(); x.arc(w / 2, h / 2 - 40, Math.min(w, h) / 6, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#fff'; x.font = `bold ${Math.round(Math.min(w, h) / 9)}px sans-serif`; x.textAlign = 'center'; x.fillText(label, w / 2, h / 2 + Math.min(w, h) / 4);
+        return new Promise(r => c.toBlob(b => r(new File([b], `${label.toLowerCase().replace(/\s+/g, '-')}.png`, { type: 'image/png' })), 'image/png'));
+    };
+    Promise.all([make(800, 800, '#1DB954', '#0f7a39', 'Koda'), make(1200, 630, '#6366f1', '#ec4899', 'Banner')]).then(addFiles);
+}
+function removeImage(index) {
+    const [removed] = state.images.splice(index, 1);
+    if (removed) URL.revokeObjectURL(removed.url);
+    if (!state.images.length) { reset(); return; }
+    state.active = Math.min(state.active, state.images.length - 1);
+    showWork();
+}
+function reset() {
+    state.images.forEach(i => URL.revokeObjectURL(i.url));
+    state.images = []; state.active = 0;
+    $('work').hidden = true; $('start').hidden = false;
+}
 
-            // Comparison Slider state
-            sliderPos: 50,
-            isDraggingSlider: false
-        };
+// ---------------------------------------------------------------------------
+// Area di lavoro
+// ---------------------------------------------------------------------------
+function showWork() {
+    $('start').hidden = true; $('work').hidden = false;
+    renderGallery();
+    const a = active();
+    $('infoName').textContent = a.name;
+    $('infoSize').textContent = `${a.w} × ${a.h} px · ${formatBytes(a.size)}`;
+    $('w').value = a.tw; $('h').value = a.th;
+    $('before').src = a.url;
+    refreshTool();
+}
+function renderGallery() {
+    const g = $('gallery'); g.innerHTML = '';
+    state.images.forEach((item, i) => {
+        const b = document.createElement('div');
+        b.className = 'thumb checker' + (i === state.active ? ' active' : '');
+        b.setAttribute('role', 'button'); b.tabIndex = 0; b.title = item.name;
+        b.innerHTML = `<img src="${item.url}" alt="${esc(item.name)}"><button type="button" class="x" aria-label="${T('Rimuovi', 'Remove')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+        b.addEventListener('click', e => { if (e.target.closest('.x')) { removeImage(i); return; } state.active = i; showWork(); });
+        g.appendChild(b);
+    });
+    const add = document.createElement('label');
+    add.className = 'thumb add'; add.htmlFor = 'file'; add.title = T('Aggiungi', 'Add');
+    add.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+    g.appendChild(add);
+}
+function setTool(tool) {
+    state.tool = tool;
+    document.querySelectorAll('.tool').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tool === tool)));
+    document.querySelectorAll('.panel').forEach(p => { p.hidden = p.dataset.panel !== tool; });
+    refreshTool();
+}
+function refreshTool() {
+    if (!active()) return;
+    if (state.tool === 'resize') updateResize();
+    else if (state.tool === 'svg') updateSvg();
+    else if (state.tool === 'icons') renderIcons();
+    else updateB64();
+}
+const pressed = (groupId, attr, value) => document.querySelectorAll(`#${groupId} button`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(value))));
 
-        // DOM Elements
-        const dropzoneView = document.getElementById('dropzoneView');
-        const workspaceView = document.getElementById('workspaceView');
-        const headerActions = document.getElementById('headerActions');
-        const fileInput = document.getElementById('fileInput');
-        const btnAddMoreHeader = document.getElementById('btnAddMoreHeader');
-        const btnAddMoreGallery = document.getElementById('btnAddMoreGallery');
-        const btnNewSession = document.getElementById('btnNewSession');
-        const btnLoadDemo = document.getElementById('btnLoadDemo');
-        const workCanvas = document.getElementById('workCanvas');
-        const workCtx = workCanvas ? workCanvas.getContext('2d') : null;
+// ---------------------------------------------------------------------------
+// Ridimensiona
+// ---------------------------------------------------------------------------
+function drawResized(item) {
+    const c = document.createElement('canvas'); c.width = Math.max(1, item.tw); c.height = Math.max(1, item.th);
+    const x = c.getContext('2d');
+    if (state.smoothing === 'pixelated') x.imageSmoothingEnabled = false;
+    else { x.imageSmoothingEnabled = true; x.imageSmoothingQuality = state.smoothing; }
+    if (state.format === 'image/jpeg') { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); }
+    x.drawImage(item.img, 0, 0, c.width, c.height);
+    return c;
+}
+let resizeTimer = null;
+function updateResize() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(async () => {
+        const a = active(); if (!a) return;
+        const canvas = drawResized(a);
+        const blob = await canvasBlob(canvas, state.format, state.format === 'image/png' ? undefined : state.quality);
+        if (!blob) return;
+        if (a.afterUrl) URL.revokeObjectURL(a.afterUrl);
+        a.afterUrl = URL.createObjectURL(blob); a.afterBlob = blob;
+        $('after').src = a.afterUrl;
+        $('estSize').textContent = formatBytes(blob.size);
+        const diff = Math.round(((blob.size - a.size) / a.size) * 100);
+        $('estDiff').textContent = `${diff > 0 ? '+' : ''}${diff}%`;
+        $('estDiff').className = diff > 0 ? 'bad' : 'good';
+    }, 120);
+}
+function setSize(w, h) {
+    const a = active(); if (!a) return;
+    a.tw = Math.max(1, Math.round(w)); a.th = Math.max(1, Math.round(h));
+    $('w').value = a.tw; $('h').value = a.th; updateResize();
+}
+$('w').addEventListener('input', e => { const a = active(); const w = parseInt(e.target.value, 10) || 1; a.tw = w; if (state.locked) { a.th = Math.round(w / a.ratio); $('h').value = a.th; } updateResize(); });
+$('h').addEventListener('input', e => { const a = active(); const h = parseInt(e.target.value, 10) || 1; a.th = h; if (state.locked) { a.tw = Math.round(h * a.ratio); $('w').value = a.tw; } updateResize(); });
+$('lock').addEventListener('click', () => { state.locked = !state.locked; $('lock').setAttribute('aria-pressed', String(state.locked)); if (state.locked) { const a = active(); setSize(a.tw, a.tw / a.ratio); } });
+$('scales').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = active(); const s = Number(b.dataset.scale); setSize(a.w * s, a.h * s); });
+$('formats').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.format = b.dataset.format; pressed('formats', 'format', state.format); $('qualityBox').hidden = state.format === 'image/png'; updateResize(); });
+$('q').addEventListener('input', e => { state.quality = e.target.value / 100; $('qVal').textContent = `${e.target.value}%`; updateResize(); });
+$('smooth').addEventListener('change', e => { state.smoothing = e.target.value; updateResize(); });
+$('saveResized').addEventListener('click', async () => {
+    const a = active(); if (!a) return;
+    const blob = await canvasBlob(drawResized(a), state.format, state.format === 'image/png' ? undefined : state.quality);
+    saveBlob(blob, `${baseName(a.name)}_${a.tw}x${a.th}.${state.format.split('/')[1].replace('jpeg', 'jpg')}`);
+});
+$('saveAllZip').addEventListener('click', async () => {
+    try { await ensureZip(); } catch (e) { toast(T('Connessione assente: impossibile creare lo ZIP', 'No connection: cannot create the ZIP')); return; }
+    const zip = new JSZip();
+    for (const item of state.images) {
+        const blob = await canvasBlob(drawResized(item), state.format, state.format === 'image/png' ? undefined : state.quality);
+        zip.file(`${baseName(item.name)}_${item.tw}x${item.th}.${state.format.split('/')[1].replace('jpeg', 'jpg')}`, blob);
+    }
+    saveBlob(await zip.generateAsync({ type: 'blob' }), T('immagini_ridimensionate.zip', 'resized_images.zip'));
+});
+// Confronto prima/dopo trascinando
+(() => {
+    const box = $('compare'); let dragging = false;
+    const move = clientX => {
+        const r = box.getBoundingClientRect();
+        const p = Math.max(0, Math.min(100, ((clientX - r.left) / r.width) * 100));
+        $('handle').style.left = `${p}%`; $('after').style.clipPath = `inset(0 0 0 ${p}%)`;
+    };
+    box.addEventListener('pointerdown', e => { dragging = true; box.setPointerCapture(e.pointerId); move(e.clientX); });
+    box.addEventListener('pointermove', e => { if (dragging) move(e.clientX); });
+    box.addEventListener('pointerup', () => { dragging = false; });
+    box.addEventListener('pointercancel', () => { dragging = false; });
+})();
 
-        document.addEventListener('DOMContentLoaded', () => {
-            lucide.createIcons();
-            setupEventListeners();
-        });
-
-        // Safe event listener binder helper
-        function addEv(id, event, fn) {
-            const el = document.getElementById(id);
-            if (el) el.addEventListener(event, fn);
+// ---------------------------------------------------------------------------
+// SVG
+// ---------------------------------------------------------------------------
+let svgTimer = null;
+function updateSvg() {
+    clearTimeout(svgTimer);
+    $('svgBox').innerHTML = `<span class="wait">${T('Creazione SVG…', 'Creating SVG…')}</span>`;
+    svgTimer = setTimeout(async () => {
+        const a = active(); if (!a) return;
+        try { await ensureTracer(); } catch (e) { $('svgBox').innerHTML = `<span class="wait">${T('Connessione assente: riprova più tardi', 'No connection: try again later')}</span>`; return; }
+        const max = 900; let w = a.w; let h = a.h;
+        if (Math.max(w, h) > max) { const s = max / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s); }
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(a.img, 0, 0, w, h);
+        const data = x.getImageData(0, 0, w, h);
+        const o = { ltres: 1, qtres: 1, pathomit: 8, colorquantcycles: 3, scale: 1, viewbox: true };
+        if (state.vecDetail === 'sharp') Object.assign(o, { ltres: .5, qtres: .5, pathomit: 2 });
+        else if (state.vecDetail === 'curvy') Object.assign(o, { ltres: 3, qtres: 3, pathomit: 12 });
+        else if (state.vecDetail === 'detailed') Object.assign(o, { ltres: .1, qtres: .1, pathomit: 0 });
+        if (state.vecMode === 'color') Object.assign(o, { numberofcolors: state.vecColors, colorsampling: 2 });
+        else if (state.vecMode === 'bw') {
+            const d = data.data;
+            for (let i = 0; i < d.length; i += 4) { const v = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) < state.vecThreshold ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; }
+            Object.assign(o, { numberofcolors: 2, colorsampling: 0 });
+        } else Object.assign(o, { numberofcolors: 8, colorsampling: 1 });
+        try {
+            state.svg = ImageTracer.imagedataToSVG(data, o);
+            $('svgBox').innerHTML = state.svg;
+            $('svgSize').textContent = formatBytes(new Blob([state.svg]).size);
+            $('svgPaths').textContent = (state.svg.match(/<path/g) || []).length.toLocaleString();
+        } catch (e) {
+            console.error(e);
+            $('svgBox').innerHTML = `<span class="wait">${T('Errore nella creazione dell\'SVG', 'SVG creation failed')}</span>`;
         }
-
-        function setupEventListeners() {
-            // File selection & Drag/drop for multi-image import
-            if (fileInput) fileInput.addEventListener('change', handleFileSelect);
-            if (btnAddMoreHeader) btnAddMoreHeader.addEventListener('click', () => fileInput && fileInput.click());
-            if (btnAddMoreGallery) btnAddMoreGallery.addEventListener('click', () => fileInput && fileInput.click());
-            if (btnNewSession) btnNewSession.addEventListener('click', resetSession);
-            if (btnLoadDemo) btnLoadDemo.addEventListener('click', loadDemoImages);
-
-            if (dropzoneView) {
-                dropzoneView.addEventListener('dragover', (e) => {
-                    e.preventDefault();
-                    dropzoneView.classList.add('border-indigo-500', 'bg-slate-900/90');
-                });
-
-                dropzoneView.addEventListener('dragleave', () => {
-                    dropzoneView.classList.remove('border-indigo-500', 'bg-slate-900/90');
-                });
-
-                dropzoneView.addEventListener('drop', (e) => {
-                    e.preventDefault();
-                    dropzoneView.classList.remove('border-indigo-500', 'bg-slate-900/90');
-                    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-                        loadMultipleFiles(e.dataTransfer.files);
-                    }
-                });
-            }
-
-            // Tab switching listeners
-            document.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const tabKey = btn.dataset.tab;
-                    switchTab(tabKey);
-                });
-            });
-
-            // Resize Tab Inputs
-            addEv('inputWidth', 'input', (e) => {
-                const active = getActiveImage();
-                if (!active) return;
-                const w = parseInt(e.target.value) || 1;
-                active.targetWidth = w;
-                if (state.aspectLocked && active.aspectRatio) {
-                    active.targetHeight = Math.round(w / active.aspectRatio);
-                    const hInput = document.getElementById('inputHeight');
-                    if (hInput) hInput.value = active.targetHeight;
-                }
-                updateResizedPreview();
-            });
-
-            addEv('inputHeight', 'input', (e) => {
-                const active = getActiveImage();
-                if (!active) return;
-                const h = parseInt(e.target.value) || 1;
-                active.targetHeight = h;
-                if (state.aspectLocked && active.aspectRatio) {
-                    active.targetWidth = Math.round(h * active.aspectRatio);
-                    const wInput = document.getElementById('inputWidth');
-                    if (wInput) wInput.value = active.targetWidth;
-                }
-                updateResizedPreview();
-            });
-
-            addEv('btnLockAspect', 'click', toggleAspectLock);
-            addEv('selectExportFormat', 'change', (e) => {
-                state.exportFormat = e.target.value;
-                const qCont = document.getElementById('qualityContainer');
-                if (qCont) qCont.style.display = e.target.value === 'image/png' ? 'none' : 'block';
-                updateResizedPreview();
-            });
-
-            addEv('inputQuality', 'input', (e) => {
-                state.exportQuality = parseInt(e.target.value) / 100;
-                const qVal = document.getElementById('qualityVal');
-                if (qVal) qVal.textContent = `${e.target.value}%`;
-                updateResizedPreview();
-            });
-
-            addEv('selectSmoothing', 'change', (e) => {
-                state.smoothing = e.target.value;
-                updateResizedPreview();
-            });
-
-            addEv('btnDownloadResized', 'click', downloadResizedImage);
-            addEv('btnBatchDownloadResized', 'click', batchDownloadResizedZip);
-
-            // Compare Split Slider Drag Events
-            const compareContainer = document.getElementById('compareContainer');
-            if (compareContainer) {
-                compareContainer.addEventListener('mousedown', startSliderDrag);
-                compareContainer.addEventListener('touchstart', startSliderDrag, { passive: true });
-            }
-            window.addEventListener('mousemove', handleSliderMove);
-            window.addEventListener('touchmove', handleSliderMove, { passive: true });
-            window.addEventListener('mouseup', stopSliderDrag);
-            window.addEventListener('touchend', stopSliderDrag);
-
-            // Vector Tab Inputs
-            document.querySelectorAll('.vec-mode-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    document.querySelectorAll('.vec-mode-btn').forEach(b => {
-                        b.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-500');
-                        b.classList.add('bg-slate-800', 'text-slate-300', 'border-slate-700');
-                    });
-                    btn.classList.remove('bg-slate-800', 'text-slate-300', 'border-slate-700');
-                    btn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-500');
-
-                    state.vecMode = btn.dataset.vecMode;
-                    const cCont = document.getElementById('vecColorsContainer');
-                    const tCont = document.getElementById('vecThresholdContainer');
-                    if (cCont) cCont.style.display = state.vecMode === 'color' ? 'block' : 'none';
-                    if (tCont) tCont.style.display = state.vecMode === 'bw' ? 'block' : 'none';
-                    generateVectorSvg();
-                });
-            });
-
-            addEv('inputVecColors', 'input', (e) => {
-                state.vecColors = parseInt(e.target.value);
-                const val = document.getElementById('vecColorsVal');
-                if (val) val.textContent = state.vecColors;
-            });
-            addEv('inputVecColors', 'change', generateVectorSvg);
-
-            addEv('inputVecThreshold', 'input', (e) => {
-                state.vecThreshold = parseInt(e.target.value);
-                const val = document.getElementById('vecThresholdVal');
-                if (val) val.textContent = state.vecThreshold;
-            });
-            addEv('inputVecThreshold', 'change', generateVectorSvg);
-
-            addEv('selectVecDetail', 'change', (e) => {
-                state.vecDetail = e.target.value;
-                generateVectorSvg();
-            });
-
-            addEv('btnGenerateVector', 'click', generateVectorSvg);
-            addEv('btnDownloadSvg', 'click', downloadSvgFile);
-            addEv('btnCopySvg', 'click', copySvgToClipboard);
-
-            // Icon Tab Inputs
-            document.querySelectorAll('.icon-shape-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    document.querySelectorAll('.icon-shape-btn').forEach(b => {
-                        b.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-500');
-                        b.classList.add('bg-slate-800', 'text-slate-300', 'border-slate-700');
-                    });
-                    btn.classList.remove('bg-slate-800', 'text-slate-300', 'border-slate-700');
-                    btn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-500');
-                    
-                    state.iconShape = btn.dataset.iconShape;
-                    renderIconsGrid();
-                });
-            });
-
-            addEv('selectIconBgType', 'change', (e) => {
-                state.iconBgType = e.target.value;
-                const customCol = document.getElementById('inputIconBgColor');
-                if (customCol) customCol.classList.toggle('hidden', state.iconBgType !== 'custom');
-                renderIconsGrid();
-            });
-
-            addEv('inputIconBgColor', 'input', (e) => {
-                state.iconBgCustomColor = e.target.value;
-                renderIconsGrid();
-            });
-
-            addEv('inputIconPadding', 'input', (e) => {
-                state.iconPaddingPercent = parseInt(e.target.value);
-                const padVal = document.getElementById('iconPaddingVal');
-                if (padVal) padVal.textContent = `${state.iconPaddingPercent}%`;
-                renderIconsGrid();
-            });
-
-            addEv('btnDownloadAllIcons', 'click', downloadAllIconsZip);
-
-            // Base64 Tab Inputs
-            addEv('selectB64Format', 'change', (e) => {
-                state.b64Format = e.target.value;
-                updateBase64Code();
-            });
-            addEv('selectB64Snippet', 'change', (e) => {
-                state.b64Snippet = e.target.value;
-                updateBase64Code();
-            });
-            addEv('btnCopyBase64', 'click', copyBase64ToClipboard);
-
-            // Batch Base64 Tab Inputs
-            addEv('selectB64BatchFormat', 'change', (e) => {
-                state.b64BatchFormat = e.target.value;
-                if (state.b64BatchItems.length > 0) {
-                    processBatchBase64Sequential();
-                }
-            });
-            addEv('selectB64BatchSnippet', 'change', (e) => {
-                state.b64BatchSnippet = e.target.value;
-                if (state.b64BatchItems.length > 0) {
-                    reformatBatchSnippets();
-                }
-            });
-            addEv('btnProcessBatchBase64', 'click', () => {
-                processBatchBase64Sequential();
-            });
-            addEv('btnDownloadBatchBase64SingleFile', 'click', downloadBatchBase64SingleFile);
-            addEv('btnCopyBatchBase64All', 'click', copyBatchBase64All);
-        }
-
-        function handleFileSelect(e) {
-            if (e.target.files && e.target.files.length > 0) {
-                loadMultipleFiles(e.target.files);
-            }
-        }
-
-        function loadMultipleFiles(fileList) {
-            const validFiles = Array.from(fileList).filter(f => f.type.startsWith('image/'));
-            if (validFiles.length === 0) {
-                showToast('Seleziona almeno un file immagine valido.', 'error');
-                return;
-            }
-
-            let loadedCount = 0;
-            const initialLength = state.images.length;
-
-            validFiles.forEach((file) => {
-                const reader = new FileReader();
-                reader.onload = (event) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        const item = {
-                            id: Date.now() + '_' + Math.random().toString(36).substr(2, 6),
-                            file: file,
-                            fileName: file.name,
-                            fileFormat: file.type ? file.type.split('/')[1].toUpperCase() : 'PNG',
-                            originalSize: file.size,
-                            originalWidth: img.width,
-                            originalHeight: img.height,
-                            aspectRatio: img.width / img.height,
-                            originalImage: img,
-                            targetWidth: img.width,
-                            targetHeight: img.height
-                        };
-                        state.images.push(item);
-                        loadedCount++;
-
-                        if (loadedCount === validFiles.length) {
-                            if (initialLength === 0) {
-                                state.activeIndex = 0;
-                            } else {
-                                state.activeIndex = state.images.length - 1; // Focus newly added
-                            }
-                            initWorkspace();
-                            showToast(`${validFiles.length} immagind/e caricate con successo!`, 'success');
-                        }
-                    };
-                    img.src = event.target.result;
-                };
-                reader.readAsDataURL(file);
-            });
-        }
-
-        function loadDemoImages() {
-            // Generate 2 demo canvas images to showcase multi-image feature
-            const demoCanvas1 = document.createElement('canvas');
-            demoCanvas1.width = 800;
-            demoCanvas1.height = 800;
-            const ctx1 = demoCanvas1.getContext('2d');
-            const g1 = ctx1.createLinearGradient(0, 0, 800, 800);
-            g1.addColorStop(0, '#6366f1');
-            g1.addColorStop(1, '#ec4899');
-            ctx1.fillStyle = g1;
-            ctx1.fillRect(0, 0, 800, 800);
-            ctx1.fillStyle = '#ffffff';
-            ctx1.font = 'bold 80px sans-serif';
-            ctx1.textAlign = 'center';
-            ctx1.fillText('Asset 1', 400, 420);
-
-            const demoCanvas2 = document.createElement('canvas');
-            demoCanvas2.width = 1200;
-            demoCanvas2.height = 600;
-            const ctx2 = demoCanvas2.getContext('2d');
-            const g2 = ctx2.createLinearGradient(0, 0, 1200, 600);
-            g2.addColorStop(0, '#0ea5e9');
-            g2.addColorStop(1, '#10b981');
-            ctx2.fillStyle = g2;
-            ctx2.fillRect(0, 0, 1200, 600);
-            ctx2.fillStyle = '#ffffff';
-            ctx2.font = 'bold 80px sans-serif';
-            ctx2.textAlign = 'center';
-            ctx2.fillText('Asset 2 Banner', 600, 320);
-
-            const img1 = new Image();
-            const img2 = new Image();
-
-            let loaded = 0;
-            const checkDone = () => {
-                loaded++;
-                if (loaded === 2) {
-                    state.images = [
-                        {
-                            id: 'demo_1',
-                            file: null,
-                            fileName: 'demo-asset-1.png',
-                            fileFormat: 'PNG',
-                            originalSize: 45000,
-                            originalWidth: 800,
-                            originalHeight: 800,
-                            aspectRatio: 1,
-                            originalImage: img1,
-                            targetWidth: 800,
-                            targetHeight: 800
-                        },
-                        {
-                            id: 'demo_2',
-                            file: null,
-                            fileName: 'demo-banner-2.png',
-                            fileFormat: 'PNG',
-                            originalSize: 65000,
-                            originalWidth: 1200,
-                            originalHeight: 600,
-                            aspectRatio: 2,
-                            originalImage: img2,
-                            targetWidth: 1200,
-                            targetHeight: 600
-                        }
-                    ];
-                    state.activeIndex = 0;
-                    initWorkspace();
-                    showToast('Demo multi-immagine caricata!', 'info');
-                }
-            };
-
-            img1.onload = checkDone;
-            img1.src = demoCanvas1.toDataURL('image/png');
-            img2.onload = checkDone;
-            img2.src = demoCanvas2.toDataURL('image/png');
-        }
-
-        function resetSession() {
-            state.images = [];
-            state.activeIndex = 0;
-            state.b64BatchItems = [];
-            dropzoneView.classList.remove('hidden');
-            workspaceView.classList.add('hidden');
-            headerActions.classList.add('hidden');
-            fileInput.value = '';
-            showToast('Nuova sessione avviata.', 'info');
-        }
-
-        function getActiveImage() {
-            if (state.images.length === 0) return null;
-            if (state.activeIndex >= state.images.length) state.activeIndex = 0;
-            return state.images[state.activeIndex];
-        }
-
-        function initWorkspace() {
-            if (state.images.length === 0) {
-                resetSession();
-                return;
-            }
-
-            renderAssetGallery();
-            updateWorkspaceForActiveImage();
-
-            dropzoneView.classList.add('hidden');
-            workspaceView.classList.remove('hidden');
-            headerActions.classList.remove('hidden');
-        }
-
-        function renderAssetGallery() {
-            const carousel = document.getElementById('assetCarousel');
-            carousel.innerHTML = '';
-
-            document.getElementById('assetCountBadge').textContent = 
-                `${state.images.length} ${state.images.length === 1 ? 'Immagine' : 'Immagini'}`;
-
-            state.images.forEach((item, index) => {
-                const isActive = index === state.activeIndex;
-                
-                const card = document.createElement('div');
-                card.className = `relative shrink-0 flex items-center space-x-3 px-3 py-2 rounded-xl border transition-all cursor-pointer select-none ${
-                    isActive 
-                    ? 'bg-indigo-950/80 border-indigo-500 shadow-md shadow-indigo-500/20 text-white' 
-                    : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-                }`;
-
-                card.onclick = () => {
-                    state.activeIndex = index;
-                    renderAssetGallery();
-                    updateWorkspaceForActiveImage();
-                };
-
-                // Mini preview box
-                const thumbBox = document.createElement('div');
-                thumbBox.className = 'w-9 h-9 rounded-lg bg-checkerboard border border-slate-700 overflow-hidden flex items-center justify-center shrink-0';
-                const thumbImg = document.createElement('img');
-                thumbImg.src = item.originalImage.src;
-                thumbImg.className = 'max-w-full max-h-full object-contain';
-                thumbBox.appendChild(thumbImg);
-
-                // Meta text
-                const metaText = document.createElement('div');
-                metaText.className = 'flex flex-col text-left';
-                metaText.innerHTML = `
-                    <span class="text-xs font-semibold truncate max-w-[120px]">${item.fileName}</span>
-                    <span class="text-[10px] opacity-70 font-mono">${item.originalWidth}x${item.originalHeight} px</span>
-                `;
-
-                // Delete X button
-                const delBtn = document.createElement('button');
-                delBtn.className = 'ml-2 p-1 rounded-md hover:bg-rose-950 hover:text-rose-300 transition text-slate-500';
-                delBtn.innerHTML = `<i data-lucide="x" class="w-3.5 h-3.5"></i>`;
-                delBtn.onclick = (e) => {
-                    e.stopPropagation();
-                    removeImageAtIndex(index);
-                };
-
-                card.appendChild(thumbBox);
-                card.appendChild(metaText);
-                card.appendChild(delBtn);
-                carousel.appendChild(card);
-            });
-
-            lucide.createIcons();
-        }
-
-        function removeImageAtIndex(index) {
-            state.images.splice(index, 1);
-            if (state.activeIndex >= state.images.length) {
-                state.activeIndex = Math.max(0, state.images.length - 1);
-            }
-            if (state.images.length === 0) {
-                resetSession();
-            } else {
-                initWorkspace();
-                showToast('Immagine rimossa dalla sessione.', 'info');
-            }
-        }
-
-        function updateWorkspaceForActiveImage() {
-            const active = getActiveImage();
-            if (!active) return;
-
-            // Update File Info
-            document.getElementById('infoFileName').textContent = active.fileName;
-            document.getElementById('infoFileFormat').textContent = active.fileFormat;
-            document.getElementById('infoDimensions').textContent = 
-                `Originale: ${active.originalWidth} x ${active.originalHeight} px • ${formatBytes(active.originalSize)}`;
-
-            // Create mini thumbnail in header toolbar
-            const thumbCanvas = document.createElement('canvas');
-            thumbCanvas.width = 48;
-            thumbCanvas.height = 48;
-            const tCtx = thumbCanvas.getContext('2d');
-            tCtx.drawImage(active.originalImage, 0, 0, 48, 48);
-            const thumbContainer = document.getElementById('thumbnailMini');
-            thumbContainer.innerHTML = '';
-            thumbContainer.appendChild(thumbCanvas);
-
-            // Set inputs
-            document.getElementById('inputWidth').value = active.targetWidth;
-            document.getElementById('inputHeight').value = active.targetHeight;
-            document.getElementById('imgOriginalCompare').src = active.originalImage.src;
-
-            // Update previews for active tab
-            updateResizedPreview();
-            generateVectorSvg();
-            renderIconsGrid();
-            updateBase64Code();
-        }
-
-        function switchTab(tabKey) {
-            document.querySelectorAll('.tab-btn').forEach(b => {
-                if (b.dataset.tab === tabKey) {
-                    b.classList.remove('text-slate-400', 'hover:text-slate-200');
-                    b.classList.add('bg-indigo-600', 'text-white', 'shadow');
-                } else {
-                    b.classList.remove('bg-indigo-600', 'text-white', 'shadow');
-                    b.classList.add('text-slate-400', 'hover:text-slate-200');
-                }
-            });
-
-            document.querySelectorAll('.tab-content').forEach(content => {
-                content.classList.add('hidden');
-            });
-
-            const targetTab = document.getElementById(`tabContent-${tabKey}`);
-            if (targetTab) targetTab.classList.remove('hidden');
-
-            if (tabKey === 'base64-batch') {
-                renderBatchBase64View();
-            }
-        }
-
-        // Sequential Async Batch Process (One-by-One to prevent page freeze)
-        async function processBatchBase64Sequential() {
-            if (state.images.length === 0) {
-                showToast('Carica almeno un\'immagine prima di avviare il batch.', 'warning');
-                return;
-            }
-
-            if (state.isBatchProcessing) return;
-            state.isBatchProcessing = true;
-
-            const btnProcess = document.getElementById('btnProcessBatchBase64');
-            const iconProcess = document.getElementById('iconProcessBatch');
-            const textProcess = document.getElementById('textProcessBatch');
-            const btnDownload = document.getElementById('btnDownloadBatchBase64SingleFile');
-            const btnCopy = document.getElementById('btnCopyBatchBase64All');
-
-            const progressContainer = document.getElementById('batchProgressBarContainer');
-            const progressStatus = document.getElementById('batchProgressStatus');
-            const progressPercent = document.getElementById('batchProgressPercent');
-            const progressBar = document.getElementById('batchProgressBar');
-
-            if (btnProcess) btnProcess.disabled = true;
-            if (btnDownload) btnDownload.disabled = true;
-            if (btnCopy) btnCopy.disabled = true;
-            if (iconProcess) iconProcess.classList.add('animate-spin');
-            if (textProcess) textProcess.textContent = 'Elaborazione in corso...';
-
-            if (progressContainer) progressContainer.classList.remove('hidden');
-            if (progressBar) progressBar.style.width = '0%';
-            if (progressPercent) progressPercent.textContent = '0%';
-
-            state.b64BatchItems = [];
-            renderBatchBase64View(); // Clear previous view and show status
-
-            const total = state.images.length;
-
-            for (let i = 0; i < total; i++) {
-                const item = state.images[i];
-
-                if (progressStatus) {
-                    progressStatus.textContent = `Convertendo immagine ${i + 1} di ${total}: "${item.fileName}"...`;
-                }
-
-                // Yield execution to the browser main thread to keep UI fluid and responsive
-                await new Promise(resolve => setTimeout(resolve, 30));
-
-                const tempCanvas = document.createElement('canvas');
-                tempCanvas.width = item.originalWidth;
-                tempCanvas.height = item.originalHeight;
-                const ctx = tempCanvas.getContext('2d');
-                ctx.drawImage(item.originalImage, 0, 0);
-
-                const dataUrl = tempCanvas.toDataURL(state.b64BatchFormat);
-                const formattedSnippet = formatBatchSnippet(dataUrl, item, state.b64BatchFormat, state.b64BatchSnippet);
-
-                const batchItem = {
-                    id: item.id,
-                    index: i,
-                    fileName: item.fileName,
-                    format: state.b64BatchFormat,
-                    originalSize: item.originalSize,
-                    width: item.originalWidth,
-                    height: item.originalHeight,
-                    dataUrl: dataUrl,
-                    snippet: formattedSnippet,
-                    originalSrc: item.originalImage.src
-                };
-
-                state.b64BatchItems.push(batchItem);
-
-                // Update Progress UI
-                const currentPercent = Math.round(((i + 1) / total) * 100);
-                if (progressBar) progressBar.style.width = `${currentPercent}%`;
-                if (progressPercent) progressPercent.textContent = `${currentPercent}%`;
-
-                // Update List view incrementally
-                renderBatchBase64View();
-            }
-
-            // Finished sequence
-            state.isBatchProcessing = false;
-            if (btnProcess) btnProcess.disabled = false;
-            if (btnDownload) btnDownload.disabled = false;
-            if (btnCopy) btnCopy.disabled = false;
-            if (iconProcess) iconProcess.classList.remove('animate-spin');
-            if (textProcess) textProcess.textContent = 'Avvia Elaborazione in Serie';
-
-            if (progressStatus) {
-                progressStatus.textContent = `Completata elaborazione di ${total} immagini in serie!`;
-            }
-
-            showToast(`Elaborate ${total} immagini in serie con successo!`, 'success');
-        }
-
-        function formatBatchSnippet(dataUrl, item, format, snippetType) {
-            if (snippetType === 'html') {
-                return `<img src="${dataUrl}" alt="${item.fileName}" width="${item.originalWidth}" height="${item.originalHeight}" />`;
-            } else if (snippetType === 'css') {
-                const sanitizedClass = item.fileName.toLowerCase().replace(/[^a-z0-9]/g, '-');
-                return `.${sanitizedClass} {\n  background-image: url('${dataUrl}');\n  width: ${item.originalWidth}px;\n  height: ${item.originalHeight}px;\n}`;
-            }
-            return dataUrl;
-        }
-
-        function reformatBatchSnippets() {
-            if (state.b64BatchItems.length === 0) return;
-            state.b64BatchItems.forEach(item => {
-                item.snippet = formatBatchSnippet(item.dataUrl, item, item.format, state.b64BatchSnippet);
-            });
-            renderBatchBase64View();
-        }
-
-        function renderBatchBase64View() {
-            const container = document.getElementById('batchB64ListContainer');
-            const btnDownload = document.getElementById('btnDownloadBatchBase64SingleFile');
-            const btnCopy = document.getElementById('btnCopyBatchBase64All');
-
-            if (!container) return;
-
-            container.innerHTML = '';
-
-            const hasItems = state.b64BatchItems.length > 0;
-            if (btnDownload && !state.isBatchProcessing) btnDownload.disabled = !hasItems;
-            if (btnCopy && !state.isBatchProcessing) btnCopy.disabled = !hasItems;
-
-            if (!hasItems && !state.isBatchProcessing) {
-                container.innerHTML = `
-                    <div class="p-10 text-center bg-slate-900/50 rounded-2xl border border-slate-800 flex flex-col items-center justify-center space-y-3">
-                        <div class="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-indigo-400">
-                            <i data-lucide="play-circle" class="w-6 h-6"></i>
-                        </div>
-                        <h4 class="text-sm font-bold text-slate-200">Elaborazione in Serie Pronta</h4>
-                        <p class="text-xs text-slate-400 max-w-md">
-                            Premi il pulsante <span class="text-indigo-400 font-semibold">'Avvia Elaborazione in Serie'</span> in alto per convertire una ad una tutte le immagini caricate senza bloccare la pagina.
-                        </p>
-                    </div>
-                `;
-                lucide.createIcons();
-                return;
-            }
-
-            state.b64BatchItems.forEach((item, idx) => {
-                const card = document.createElement('div');
-                card.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row gap-4 items-start md:items-center justify-between shadow-sm animate-fadeIn';
-
-                const bytes = Math.round(item.dataUrl.length * 0.75);
-
-                card.innerHTML = `
-                    <!-- Left: Original Image & Info -->
-                    <div class="flex items-center space-x-3 shrink-0 w-full md:w-64">
-                        <div class="w-14 h-14 rounded-lg bg-checkerboard border border-slate-700 overflow-hidden flex items-center justify-center shrink-0">
-                            <img src="${item.originalSrc}" class="max-w-full max-h-full object-contain" alt="${item.fileName}">
-                        </div>
-                        <div class="min-w-0 flex-1">
-                            <h4 class="text-xs font-bold text-slate-200 truncate">${item.fileName}</h4>
-                            <p class="text-[10px] text-slate-400 font-mono mt-0.5">${item.width} x ${item.height} px</p>
-                            <span class="text-[10px] font-mono text-emerald-400 font-semibold">${formatBytes(bytes)}</span>
-                        </div>
-                    </div>
-
-                    <!-- Middle: Data URL snippet text box -->
-                    <div class="flex-1 w-full min-w-0">
-                        <div class="relative">
-                            <textarea readonly class="w-full h-20 bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-[11px] text-indigo-300 leading-relaxed focus:outline-none resize-none select-all">${item.snippet}</textarea>
-                            <span class="absolute bottom-2 right-3 text-[9px] font-mono text-slate-500 bg-slate-900/80 px-1.5 py-0.5 rounded border border-slate-800">
-                                ${item.snippet.length.toLocaleString()} caratteri
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Right: Individual Copy & Download buttons -->
-                    <div class="flex flex-row md:flex-col gap-2 shrink-0 w-full md:w-36">
-                        <button onclick="copySingleItemB64(${idx})" class="flex-1 py-1.5 px-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold transition flex items-center justify-center space-x-1 shadow">
-                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                            <span>Copia</span>
-                        </button>
-                        <button onclick="downloadSingleItemB64(${idx})" class="flex-1 py-1.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg text-xs font-medium transition flex items-center justify-center space-x-1">
-                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                            <span>Scarica .txt</span>
-                        </button>
-                    </div>
-                `;
-
-                container.appendChild(card);
-            });
-
-            lucide.createIcons();
-        }
-
-        function downloadBatchBase64SingleFile() {
-            if (state.b64BatchItems.length === 0) return;
-
-            let fileContent = '';
-            let fileExt = 'txt';
-            let mimeType = 'text/plain';
-
-            if (state.b64BatchSnippet === 'json') {
-                fileExt = 'json';
-                mimeType = 'application/json';
-                const jsonPayload = state.b64BatchItems.map(item => ({
-                    fileName: item.fileName,
-                    width: item.width,
-                    height: item.height,
-                    format: item.format,
-                    dataUrl: item.dataUrl
-                }));
-                fileContent = JSON.stringify(jsonPayload, null, 2);
-            } else if (state.b64BatchSnippet === 'raw') {
-                fileContent = state.b64BatchItems.map(item => `# ${item.fileName} (${item.width}x${item.height}px)\n${item.dataUrl}`).join('\n\n');
-            } else if (state.b64BatchSnippet === 'html') {
-                fileExt = 'html';
-                mimeType = 'text/html';
-                fileContent = state.b64BatchItems.map(item => item.snippet).join('\n');
-            } else if (state.b64BatchSnippet === 'css') {
-                fileExt = 'css';
-                mimeType = 'text/css';
-                fileContent = state.b64BatchItems.map(item => item.snippet).join('\n\n');
-            }
-
-            const blob = new Blob([fileContent], { type: mimeType });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.download = `batch_data_urls_image_studio.${fileExt}`;
-            link.href = url;
-            link.click();
-            URL.revokeObjectURL(url);
-            showToast(`File unico 'batch_data_urls_image_studio.${fileExt}' scaricato!`, 'success');
-        }
-
-        function copyBatchBase64All() {
-            if (state.b64BatchItems.length === 0) return;
-
-            let fullText = '';
-            if (state.b64BatchSnippet === 'json') {
-                const jsonPayload = state.b64BatchItems.map(item => ({
-                    fileName: item.fileName,
-                    width: item.width,
-                    height: item.height,
-                    format: item.format,
-                    dataUrl: item.dataUrl
-                }));
-                fullText = JSON.stringify(jsonPayload, null, 2);
-            } else {
-                fullText = state.b64BatchItems.map(item => item.snippet).join('\n\n');
-            }
-
-            copyToClipboard(fullText, `Copiati tutti i ${state.b64BatchItems.length} Data URL negli appunti!`);
-        }
-
-        function copySingleItemB64(idx) {
-            const item = state.b64BatchItems[idx];
-            if (!item) return;
-            copyToClipboard(item.snippet, `Data URL di '${item.fileName}' copiato!`);
-        }
-
-        function downloadSingleItemB64(idx) {
-            const item = state.b64BatchItems[idx];
-            if (!item) return;
-            const blob = new Blob([item.snippet], { type: 'text/plain' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            const nameWithoutExt = item.fileName.substring(0, item.fileName.lastIndexOf('.')) || item.fileName;
-            link.download = `${nameWithoutExt}_dataurl.txt`;
-            link.href = url;
-            link.click();
-            URL.revokeObjectURL(url);
-            showToast(`Scaricato file Data URL per ${item.fileName}`, 'success');
-        }
-
-        function toggleAspectLock() {
-            state.aspectLocked = !state.aspectLocked;
-            const active = getActiveImage();
-            const icon = document.getElementById('aspectIcon');
-            const text = document.getElementById('aspectText');
-            if (state.aspectLocked) {
-                if (icon) icon.setAttribute('data-lucide', 'link');
-                if (text) text.textContent = 'Mantieni Proporzioni';
-                if (active) {
-                    active.targetHeight = Math.round(active.targetWidth / active.aspectRatio);
-                    const hInput = document.getElementById('inputHeight');
-                    if (hInput) hInput.value = active.targetHeight;
-                    updateResizedPreview();
-                }
-            } else {
-                if (icon) icon.setAttribute('data-lucide', 'link-2-off');
-                if (text) text.textContent = 'Libero';
-            }
-            lucide.createIcons();
-        }
-
-        function applyScalePreset(scale) {
-            const active = getActiveImage();
-            if (!active) return;
-            active.targetWidth = Math.round(active.originalWidth * scale);
-            active.targetHeight = Math.round(active.originalHeight * scale);
-            document.getElementById('inputWidth').value = active.targetWidth;
-            document.getElementById('inputHeight').value = active.targetHeight;
-            updateResizedPreview();
-        }
-
-        function updateResizedPreview() {
-            const active = getActiveImage();
-            if (!active) return;
-
-            workCanvas.width = active.targetWidth;
-            workCanvas.height = active.targetHeight;
-
-            if (state.smoothing === 'pixelated') {
-                workCtx.imageSmoothingEnabled = false;
-            } else {
-                workCtx.imageSmoothingEnabled = true;
-                workCtx.imageSmoothingQuality = state.smoothing;
-            }
-
-            workCtx.clearRect(0, 0, workCanvas.width, workCanvas.height);
-            workCtx.drawImage(active.originalImage, 0, 0, active.targetWidth, active.targetHeight);
-
-            const format = state.exportFormat;
-            const quality = format === 'image/png' ? undefined : state.exportQuality;
-            const dataUrl = workCanvas.toDataURL(format, quality);
-
-            const imgModified = document.getElementById('imgModifiedCompare');
-            imgModified.src = dataUrl;
-
-            const estimatedBytes = Math.round(dataUrl.length * 0.75);
-            document.getElementById('estimatedSize').textContent = formatBytes(estimatedBytes);
-
-            const diff = Math.round(((estimatedBytes - active.originalSize) / active.originalSize) * 100);
-            const diffSpan = document.getElementById('sizeDifference');
-            if (diff > 0) {
-                diffSpan.textContent = `+${diff}% (Più pesante)`;
-                diffSpan.className = 'font-mono text-amber-400 font-bold';
-            } else {
-                diffSpan.textContent = `${diff}% (Riduzione)`;
-                diffSpan.className = 'font-mono text-emerald-400 font-bold';
-            }
-        }
-
-        // Comparison Split Slider Drag Functions
-        function startSliderDrag(e) {
-            state.isDraggingSlider = true;
-            updateSliderPos(e);
-        }
-
-        function stopSliderDrag() {
-            state.isDraggingSlider = false;
-        }
-
-        function handleSliderMove(e) {
-            if (!state.isDraggingSlider) return;
-            updateSliderPos(e);
-        }
-
-        function updateSliderPos(e) {
-            const container = document.getElementById('compareContainer');
-            const rect = container.getBoundingClientRect();
-            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-            let offset = clientX - rect.left;
-            
-            if (offset < 0) offset = 0;
-            if (offset > rect.width) offset = rect.width;
-
-            const percentage = (offset / rect.width) * 100;
-            state.sliderPos = percentage;
-
-            document.getElementById('sliderHandle').style.left = `${percentage}%`;
-            document.getElementById('modifiedCompareWrapper').style.clipPath = 
-                `polygon(${percentage}% 0, 100% 0, 100% 100%, ${percentage}% 100%)`;
-        }
-
-        function downloadResizedImage() {
-            const active = getActiveImage();
-            if (!active) return;
-
-            const ext = state.exportFormat.split('/')[1];
-            const nameWithoutExt = active.fileName.substring(0, active.fileName.lastIndexOf('.')) || active.fileName;
-            const downloadName = `${nameWithoutExt}_${active.targetWidth}x${active.targetHeight}.${ext}`;
-            
-            const link = document.createElement('a');
-            link.download = downloadName;
-            link.href = workCanvas.toDataURL(state.exportFormat, state.exportQuality);
-            link.click();
-            showToast(`Scaricato: ${downloadName}`, 'success');
-        }
-
-        function batchDownloadResizedZip() {
-            if (state.images.length === 0) return;
-            if (typeof JSZip === 'undefined') {
-                showToast('Libreria JSZip non ancora disponibile.', 'error');
-                return;
-            }
-
-            const zip = new JSZip();
-            const folder = zip.folder("immagini_ridimensionate");
-
-            state.images.forEach((item) => {
-                const tempCanvas = document.createElement('canvas');
-                tempCanvas.width = item.targetWidth || item.originalWidth;
-                tempCanvas.height = item.targetHeight || item.originalHeight;
-                const ctx = tempCanvas.getContext('2d');
-                
-                if (state.smoothing === 'pixelated') {
-                    ctx.imageSmoothingEnabled = false;
-                } else {
-                    ctx.imageSmoothingEnabled = true;
-                    ctx.imageSmoothingQuality = state.smoothing;
-                }
-
-                ctx.drawImage(item.originalImage, 0, 0, tempCanvas.width, tempCanvas.height);
-
-                const format = state.exportFormat;
-                const quality = format === 'image/png' ? undefined : state.exportQuality;
-                const dataUrl = tempCanvas.toDataURL(format, quality);
-
-                const ext = format.split('/')[1];
-                const baseName = item.fileName.substring(0, item.fileName.lastIndexOf('.')) || item.fileName;
-                const fileName = `${baseName}_${tempCanvas.width}x${tempCanvas.height}.${ext}`;
-                const b64Data = dataUrl.replace(/^data:image\/\w+;base64,/, "");
-                
-                folder.file(fileName, b64Data, { base64: true });
-            });
-
-            zip.generateAsync({ type: "blob" }).then((content) => {
-                const link = document.createElement('a');
-                link.download = "batch_ridimensionate.zip";
-                link.href = URL.createObjectURL(content);
-                link.click();
-                showToast(`Archivio ZIP con ${state.images.length} immagini scaricato!`, 'success');
-            });
-        }
-
-        function generateVectorSvg() {
-            const active = getActiveImage();
-            if (!active) return;
-
-            const spinIcon = document.getElementById('vecSpinIcon');
-            if (spinIcon) spinIcon.classList.add('animate-spin');
-
-            const container = document.getElementById('svgContainer');
-            if (container) {
-                container.innerHTML = `<span class="text-sm text-slate-500 flex items-center gap-2"><i data-lucide="loader" class="w-5 h-5 animate-spin text-indigo-400"></i> Tracciamento vettoriale in corso...</span>`;
-            }
-            lucide.createIcons();
-
-            setTimeout(() => {
-                try {
-                    const maxDim = 1000;
-                    let vecW = active.originalWidth;
-                    let vecH = active.originalHeight;
-                    if (vecW > maxDim || vecH > maxDim) {
-                        if (vecW > vecH) {
-                            vecH = Math.round((maxDim / vecW) * vecH);
-                            vecW = maxDim;
-                        } else {
-                            vecW = Math.round((maxDim / vecH) * vecW);
-                            vecH = maxDim;
-                        }
-                    }
-
-                    const tempCanvas = document.createElement('canvas');
-                    tempCanvas.width = vecW;
-                    tempCanvas.height = vecH;
-                    const tCtx = tempCanvas.getContext('2d');
-                    tCtx.drawImage(active.originalImage, 0, 0, vecW, vecH);
-                    let imgData = tCtx.getImageData(0, 0, vecW, vecH);
-
-                    let options = {
-                        ltres: 1,
-                        qtres: 1,
-                        pathomit: 8,
-                        colorquantcycles: 3,
-                        scale: 1
-                    };
-
-                    if (state.vecDetail === 'sharp') {
-                        options.ltres = 0.5;
-                        options.qtres = 0.5;
-                        options.pathomit = 2;
-                    } else if (state.vecDetail === 'curvy') {
-                        options.ltres = 3;
-                        options.qtres = 3;
-                        options.pathomit = 12;
-                    } else if (state.vecDetail === 'detailed') {
-                        options.ltres = 0.1;
-                        options.qtres = 0.1;
-                        options.pathomit = 0;
-                    }
-
-                    if (state.vecMode === 'color') {
-                        options.numberofcolors = state.vecColors;
-                        options.colorsampling = 2;
-                    } else if (state.vecMode === 'bw') {
-                        const data = imgData.data;
-                        const thresh = state.vecThreshold;
-                        for (let i = 0; i < data.length; i += 4) {
-                            const avg = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-                            const v = avg < thresh ? 0 : 255;
-                            data[i] = v;
-                            data[i + 1] = v;
-                            data[i + 2] = v;
-                        }
-                        options.numberofcolors = 2;
-                        options.colorsampling = 0;
-                    } else if (state.vecMode === 'grayscale') {
-                        options.numberofcolors = 8;
-                        options.colorsampling = 1;
-                    }
-
-                    const svgString = ImageTracer.imagedataToSVG(imgData, options);
-                    state.currentSvgString = svgString;
-
-                    if (container) container.innerHTML = svgString;
-
-                    const bytes = new Blob([svgString], { type: 'image/svg+xml' }).size;
-                    const elSize = document.getElementById('svgFileSize');
-                    if (elSize) elSize.textContent = formatBytes(bytes);
-                    const pathCount = (svgString.match(/<path/g) || []).length;
-                    const elPaths = document.getElementById('svgPathCount');
-                    if (elPaths) elPaths.textContent = pathCount;
-
-                } catch (err) {
-                    console.error('Vectorization error:', err);
-                    showToast('Errore durante il tracciamento vettoriale.', 'error');
-                } finally {
-                    if (spinIcon) spinIcon.classList.remove('animate-spin');
-                }
-            }, 50);
-        }
-
-        function downloadSvgFile() {
-            const active = getActiveImage();
-            if (!state.currentSvgString || !active) return;
-            const blob = new Blob([state.currentSvgString], { type: 'image/svg+xml' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            const nameWithoutExt = active.fileName.substring(0, active.fileName.lastIndexOf('.')) || active.fileName;
-            link.download = `${nameWithoutExt}_vector.svg`;
-            link.href = url;
-            link.click();
-            URL.revokeObjectURL(url);
-            showToast('SVG Scaricato con successo!', 'success');
-        }
-
-        function copySvgToClipboard() {
-            if (!state.currentSvgString) return;
-            copyToClipboard(state.currentSvgString, 'Codice SVG copiato negli appunti!');
-        }
-
-        function renderIconsGrid() {
-            const active = getActiveImage();
-            if (!active) return;
-
-            const grid = document.getElementById('iconGridContainer');
-            if (!grid) return;
-            grid.innerHTML = '';
-
-            state.iconSizes.forEach(size => {
-                const canvas = document.createElement('canvas');
-                canvas.width = size;
-                canvas.height = size;
-                const ctx = canvas.getContext('2d');
-
-                if (state.iconBgType !== 'transparent') {
-                    ctx.fillStyle = state.iconBgType === 'white' ? '#ffffff' : 
-                                    state.iconBgType === 'black' ? '#000000' : state.iconBgCustomColor;
-                    
-                    if (state.iconShape === 'square') {
-                        ctx.fillRect(0, 0, size, size);
-                    } else if (state.iconShape === 'rounded') {
-                        drawRoundedRect(ctx, 0, 0, size, size, size * 0.2);
-                        ctx.fill();
-                    } else if (state.iconShape === 'circle') {
-                        ctx.beginPath();
-                        ctx.arc(size/2, size/2, size/2, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-                }
-
-                ctx.save();
-                if (state.iconShape === 'rounded') {
-                    drawRoundedRect(ctx, 0, 0, size, size, size * 0.2);
-                    ctx.clip();
-                } else if (state.iconShape === 'circle') {
-                    ctx.beginPath();
-                    ctx.arc(size/2, size/2, size/2, 0, Math.PI * 2);
-                    ctx.clip();
-                }
-
-                const pad = (state.iconPaddingPercent / 100) * size;
-                const drawW = size - (pad * 2);
-                const drawH = size - (pad * 2);
-                ctx.drawImage(active.originalImage, pad, pad, drawW, drawH);
-                ctx.restore();
-
-                const card = document.createElement('div');
-                card.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col items-center justify-between gap-3 text-center';
-                
-                const previewBox = document.createElement('div');
-                previewBox.className = 'w-20 h-20 rounded-lg bg-checkerboard border border-slate-800 flex items-center justify-center overflow-hidden p-1';
-                
-                const previewImg = document.createElement('img');
-                previewImg.src = canvas.toDataURL('image/png');
-                previewImg.className = 'max-w-full max-h-full object-contain';
-                previewBox.appendChild(previewImg);
-
-                const label = document.createElement('div');
-                label.innerHTML = `
-                    <span class="text-xs font-bold text-slate-200 block">${size} x ${size}</span>
-                    <span class="text-[10px] text-slate-500 block">${getIconLabel(size)}</span>
-                `;
-
-                const downloadBtn = document.createElement('button');
-                downloadBtn.className = 'w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded text-xs font-medium transition flex items-center justify-center space-x-1';
-                downloadBtn.innerHTML = `<i data-lucide="download" class="w-3.5 h-3.5"></i> <span>PNG</span>`;
-                downloadBtn.onclick = () => {
-                    const link = document.createElement('a');
-                    link.download = `favicon-${size}x${size}.png`;
-                    link.href = canvas.toDataURL('image/png');
-                    link.click();
-                    showToast(`Favicon ${size}x${size} scaricata!`, 'success');
-                };
-
-                card.appendChild(previewBox);
-                card.appendChild(label);
-                card.appendChild(downloadBtn);
-                grid.appendChild(card);
-            });
-
-            lucide.createIcons();
-        }
-
-        function getIconLabel(size) {
-            switch(size) {
-                case 16: return 'Favicon Tab';
-                case 32: return 'Favicon Standard';
-                case 48: return 'Desktop App';
-                case 64: return 'High-DPI Favicon';
-                case 128: return 'Web App Store';
-                case 192: return 'Android Launcher';
-                case 512: return 'PWA Splash Screen';
-                default: return 'Icona Standard';
-            }
-        }
-
-        function drawRoundedRect(ctx, x, y, width, height, radius) {
-            ctx.beginPath();
-            ctx.moveTo(x + radius, y);
-            ctx.lineTo(x + width - radius, y);
-            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
-            ctx.lineTo(x + width, y + height - radius);
-            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-            ctx.lineTo(x + radius, y + height);
-            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
-            ctx.lineTo(x, y + radius);
-            ctx.quadraticCurveTo(x, y, x + radius, y);
-            ctx.closePath();
-        }
-
-        function downloadAllIconsZip() {
-            const active = getActiveImage();
-            if (!active || typeof JSZip === 'undefined') {
-                showToast('Libreria JSZip in caricamento...', 'warning');
-                return;
-            }
-
-            const zip = new JSZip();
-            const folder = zip.folder("icons");
-
-            state.iconSizes.forEach(size => {
-                const canvas = document.createElement('canvas');
-                canvas.width = size;
-                canvas.height = size;
-                const ctx = canvas.getContext('2d');
-
-                if (state.iconBgType !== 'transparent') {
-                    ctx.fillStyle = state.iconBgType === 'white' ? '#ffffff' : 
-                                    state.iconBgType === 'black' ? '#000000' : state.iconBgCustomColor;
-                    if (state.iconShape === 'square') {
-                        ctx.fillRect(0, 0, size, size);
-                    } else if (state.iconShape === 'rounded') {
-                        drawRoundedRect(ctx, 0, 0, size, size, size * 0.2);
-                        ctx.fill();
-                    } else if (state.iconShape === 'circle') {
-                        ctx.beginPath();
-                        ctx.arc(size/2, size/2, size/2, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-                }
-
-                ctx.save();
-                if (state.iconShape === 'rounded') {
-                    drawRoundedRect(ctx, 0, 0, size, size, size * 0.2);
-                    ctx.clip();
-                } else if (state.iconShape === 'circle') {
-                    ctx.beginPath();
-                    ctx.arc(size/2, size/2, size/2, 0, Math.PI * 2);
-                    ctx.clip();
-                }
-
-                const pad = (state.iconPaddingPercent / 100) * size;
-                ctx.drawImage(active.originalImage, pad, pad, size - pad*2, size - pad*2);
-                ctx.restore();
-
-                const b64Data = canvas.toDataURL('image/png').replace(/^data:image\/png;base64,/, "");
-                folder.file(`icon-${size}x${size}.png`, b64Data, { base64: true });
-            });
-
-            zip.generateAsync({ type: "blob" }).then(function(content) {
-                const link = document.createElement('a');
-                link.download = "icons_bundle.zip";
-                link.href = URL.createObjectURL(content);
-                link.click();
-                showToast('Archivio ZIP con tutte le icone generato!', 'success');
-            });
-        }
-
-        function updateBase64Code() {
-            const active = getActiveImage();
-            if (!active) return;
-
-            workCanvas.width = active.originalWidth;
-            workCanvas.height = active.originalHeight;
-            workCtx.clearRect(0, 0, workCanvas.width, workCanvas.height);
-            workCtx.drawImage(active.originalImage, 0, 0);
-
-            const dataUrl = workCanvas.toDataURL(state.b64Format);
-            let outputSnippet = dataUrl;
-
-            if (state.b64Snippet === 'html') {
-                outputSnippet = `<img src="${dataUrl}" alt="${active.fileName}" width="${active.originalWidth}" height="${active.originalHeight}" />`;
-            } else if (state.b64Snippet === 'css') {
-                outputSnippet = `background-image: url('${dataUrl}');`;
-            }
-
-            const textarea = document.getElementById('b64OutputTextarea');
-            if (textarea) textarea.value = outputSnippet;
-
-            const charEl = document.getElementById('b64CharCount');
-            if (charEl) charEl.textContent = outputSnippet.length.toLocaleString();
-            const bytes = Math.round(dataUrl.length * 0.75);
-            const sizeEl = document.getElementById('b64ByteSize');
-            if (sizeEl) sizeEl.textContent = formatBytes(bytes);
-        }
-
-        function copyBase64ToClipboard() {
-            const textarea = document.getElementById('b64OutputTextarea');
-            if (!textarea || !textarea.value) return;
-            copyToClipboard(textarea.value, 'Stringa Base64 copiata negli appunti!');
-        }
-
-        function formatBytes(bytes, decimals = 2) {
-            if (bytes === 0) return '0 Bytes';
-            const k = 1024;
-            const dm = decimals < 0 ? 0 : decimals;
-            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-            const i = Math.floor(Math.log(bytes) / Math.log(k));
-            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
-        }
-
-        function copyToClipboard(text, successMsg) {
-            if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(text).then(() => {
-                    showToast(successMsg, 'success');
-                }).catch(() => {
-                    fallbackCopyTextToClipboard(text, successMsg);
-                });
-            } else {
-                fallbackCopyTextToClipboard(text, successMsg);
-            }
-        }
-
-        function fallbackCopyTextToClipboard(text, successMsg) {
-            const textArea = document.createElement("textarea");
-            textArea.value = text;
-            textArea.style.top = "0";
-            textArea.style.left = "0";
-            textArea.style.position = "fixed";
-            document.body.appendChild(textArea);
-            textArea.focus();
-            textArea.select();
-            try {
-                document.execCommand('copy');
-                showToast(successMsg, 'success');
-            } catch (err) {
-                showToast('Errore durante la copia.', 'error');
-            }
-            document.body.removeChild(textArea);
-        }
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toastContainer');
-            if (!container) return;
-            const toast = document.createElement('div');
-            
-            let bgClass = 'bg-slate-800 text-slate-100 border-slate-700';
-            let iconName = 'info';
-            
-            if (type === 'success') {
-                bgClass = 'bg-emerald-950 text-emerald-200 border-emerald-800';
-                iconName = 'check-circle-2';
-            } else if (type === 'error') {
-                bgClass = 'bg-rose-950 text-rose-200 border-rose-800';
-                iconName = 'alert-triangle';
-            } else if (type === 'warning') {
-                bgClass = 'bg-amber-950 text-amber-200 border-amber-800';
-                iconName = 'alert-circle';
-            }
-
-            toast.className = `pointer-events-auto flex items-center space-x-2 px-4 py-3 rounded-xl border shadow-xl text-xs font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${bgClass}`;
-            toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4"></i><span>${message}</span>`;
-            
-            container.appendChild(toast);
-            lucide.createIcons();
-
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            });
-
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 3500);
-        }
-    </script>
+    }, 200);
+}
+$('vecModes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.vecMode = b.dataset.mode; pressed('vecModes', 'mode', state.vecMode); $('colorsBox').hidden = state.vecMode !== 'color'; $('thresholdBox').hidden = state.vecMode !== 'bw'; updateSvg(); });
+$('colors').addEventListener('input', e => { state.vecColors = Number(e.target.value); $('cVal').textContent = e.target.value; });
+$('colors').addEventListener('change', updateSvg);
+$('threshold').addEventListener('input', e => { state.vecThreshold = Number(e.target.value); $('tVal').textContent = e.target.value; });
+$('threshold').addEventListener('change', updateSvg);
+$('detail').addEventListener('change', e => { state.vecDetail = e.target.value; updateSvg(); });
+$('saveSvg').addEventListener('click', () => { const a = active(); if (state.svg && a) saveBlob(new Blob([state.svg], { type: 'image/svg+xml' }), `${baseName(a.name)}.svg`); });
+$('copySvg').addEventListener('click', () => { if (state.svg) copyText(state.svg, T('Codice SVG copiato', 'SVG code copied')); });
+
+// ---------------------------------------------------------------------------
+// Icone
+// ---------------------------------------------------------------------------
+function roundRect(x, s, r) { x.beginPath(); x.moveTo(r, 0); x.arcTo(s, 0, s, s, r); x.arcTo(s, s, 0, s, r); x.arcTo(0, s, 0, 0, r); x.arcTo(0, 0, s, 0, r); x.closePath(); }
+function drawIcon(size) {
+    const a = active();
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const x = c.getContext('2d');
+    const shape = () => { if (state.iconShape === 'rounded') roundRect(x, size, size * .22); else if (state.iconShape === 'circle') { x.beginPath(); x.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2); } else { x.beginPath(); x.rect(0, 0, size, size); } };
+    if (state.iconBg !== 'transparent') {
+        x.fillStyle = state.iconBg === 'white' ? '#ffffff' : state.iconBg === 'black' ? '#000000' : state.iconColor;
+        shape(); x.fill();
+    }
+    x.save(); shape(); x.clip();
+    const pad = (state.iconPad / 100) * size; const box = size - pad * 2;
+    const s = Math.min(box / a.w, box / a.h); const dw = a.w * s; const dh = a.h * s;
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(a.img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+    x.restore();
+    return c;
+}
+function renderIcons() {
+    const grid = $('iconGrid'); grid.innerHTML = '';
+    state.iconSizes.forEach(size => {
+        const c = drawIcon(size);
+        const card = document.createElement('button');
+        card.type = 'button'; card.className = 'icon-card';
+        card.innerHTML = `<span class="pv checker"><img alt="" src="${c.toDataURL('image/png')}"></span><b>${size}×${size}</b><span>${ICON_LABELS[size] || ''}</span>`;
+        card.addEventListener('click', async () => saveBlob(await canvasBlob(c, 'image/png'), `icon-${size}x${size}.png`));
+        grid.appendChild(card);
+    });
+}
+$('shapes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.iconShape = b.dataset.shape; pressed('shapes', 'shape', state.iconShape); renderIcons(); });
+$('bg').addEventListener('change', e => { state.iconBg = e.target.value; $('bgColor').hidden = state.iconBg !== 'custom'; renderIcons(); });
+$('bgColor').addEventListener('input', e => { state.iconColor = e.target.value; renderIcons(); });
+$('pad').addEventListener('input', e => { state.iconPad = Number(e.target.value); $('pVal').textContent = `${e.target.value}%`; renderIcons(); });
+$('saveIcons').addEventListener('click', async () => {
+    try { await ensureZip(); } catch (e) { toast(T('Connessione assente: impossibile creare lo ZIP', 'No connection: cannot create the ZIP')); return; }
+    const zip = new JSZip();
+    for (const size of state.iconSizes) zip.file(`icon-${size}x${size}.png`, await canvasBlob(drawIcon(size), 'image/png'));
+    saveBlob(await zip.generateAsync({ type: 'blob' }), `${baseName(active().name)}_icone.zip`);
+});
+
+// ---------------------------------------------------------------------------
+// Base64
+// ---------------------------------------------------------------------------
+function dataUrlOf(item) {
+    const c = document.createElement('canvas'); c.width = item.w; c.height = item.h;
+    const x = c.getContext('2d');
+    if (state.b64Format === 'image/jpeg') { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); }
+    x.drawImage(item.img, 0, 0);
+    return c.toDataURL(state.b64Format, state.b64Format === 'image/png' ? undefined : .9);
+}
+const cssClass = name => baseName(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'immagine';
+function snippetFor(item, url) {
+    if (state.b64Snippet === 'html') return `<img src="${url}" alt="${esc(item.name)}" width="${item.w}" height="${item.h}">`;
+    if (state.b64Snippet === 'css') return `.${cssClass(item.name)} {\n  background-image: url('${url}');\n  width: ${item.w}px;\n  height: ${item.h}px;\n}`;
+    return url;
+}
+function buildB64() {
+    const items = state.b64Scope === 'all' || state.b64Snippet === 'json' ? state.images : [active()];
+    const urls = items.map(dataUrlOf);
+    if (state.b64Snippet === 'json') {
+        return { text: JSON.stringify(items.map((it, i) => ({ fileName: it.name, width: it.w, height: it.h, format: state.b64Format, dataUrl: urls[i] })), null, 2), bytes: urls.reduce((s, u) => s + Math.round(u.length * .75), 0), ext: 'json', type: 'application/json' };
+    }
+    const parts = items.map((it, i) => (items.length > 1 && state.b64Snippet === 'raw' ? `# ${it.name}\n` : '') + snippetFor(it, urls[i]));
+    const ext = state.b64Snippet === 'html' ? 'html' : state.b64Snippet === 'css' ? 'css' : 'txt';
+    return { text: parts.join(state.b64Snippet === 'html' ? '\n' : '\n\n'), bytes: urls.reduce((s, u) => s + Math.round(u.length * .75), 0), ext, type: ext === 'html' ? 'text/html' : ext === 'css' ? 'text/css' : 'text/plain' };
+}
+function updateB64() {
+    const out = buildB64();
+    $('b64Out').value = out.text;
+    $('b64Chars').textContent = out.text.length.toLocaleString();
+    $('b64Bytes').textContent = formatBytes(out.bytes);
+}
+$('b64Scope').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.b64Scope = b.dataset.scope; pressed('b64Scope', 'scope', state.b64Scope); updateB64(); });
+$('b64Formats').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.b64Format = b.dataset.format; pressed('b64Formats', 'format', state.b64Format); updateB64(); });
+$('b64Snippet').addEventListener('change', e => { state.b64Snippet = e.target.value; if (state.b64Snippet === 'json') { state.b64Scope = 'all'; pressed('b64Scope', 'scope', 'all'); } updateB64(); });
+$('copyB64').addEventListener('click', () => copyText($('b64Out').value, T('Codice copiato', 'Code copied')));
+$('saveB64').addEventListener('click', () => {
+    const out = buildB64();
+    const name = state.b64Scope === 'all' || state.b64Snippet === 'json' ? `immagini_base64.${out.ext}` : `${baseName(active().name)}_base64.${out.ext}`;
+    saveBlob(new Blob([out.text], { type: out.type }), name);
+});
+
+// ---------------------------------------------------------------------------
+// Avvio
+// ---------------------------------------------------------------------------
+$('file').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+$('demo').addEventListener('click', loadDemo);
+$('reset').addEventListener('click', reset);
+document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+document.querySelector('label[for="file"].btn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => addFiles(e.dataTransfer?.files));
+window.__kodaImages = { state, addFiles, setTool };
+</script>
 </body>
 </html>

@@ -35,10 +35,12 @@
     .hero p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
 
     .drop {
-        position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
-        padding: 26px 18px; border-radius: 20px; border: 2px dashed var(--line); background: var(--card);
+        position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+        padding: 28px 18px; border-radius: 22px; border: 2px dashed color-mix(in srgb, var(--accent) 35%, var(--line));
+        background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 14%, var(--card)), var(--card) 70%);
         transition: border-color .2s, background .2s, transform .2s;
     }
+    .drop svg { filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--accent) 40%, transparent)); }
     .drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--card)); transform: scale(1.01); }
     .drop svg { width: 40px; height: 40px; color: var(--accent); }
     .drop strong { font-size: 16px; }
@@ -58,7 +60,10 @@
     .pick { min-height: 48px; padding: 0 26px; font-size: 15px; box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 35%, transparent); }
     .pick:focus-visible, .file-input:focus-visible + .pick { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-    .options { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 2px 6px; flex-wrap: wrap; }
+    .options { display: flex; flex-direction: column; margin: 14px 0 6px; border-radius: 18px; overflow: hidden; background: var(--card); border: 1px solid var(--line); }
+    .options .switch { justify-content: space-between; flex-direction: row-reverse; padding: 14px 16px; width: 100%; }
+    .options .switch + .switch { border-top: 1px solid var(--line); }
+    .options .switch span { flex: 1; }
     .switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; user-select: none; }
     .switch input { position: absolute; opacity: 0; pointer-events: none; }
     .switch i { width: 42px; height: 26px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line); position: relative; transition: background .2s; flex: 0 0 auto; }
@@ -67,26 +72,38 @@
     .switch input:checked + i::after { transform: translateX(16px); }
     .switch input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-    .list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+    .list { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
     .item {
-        display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 12px; border-radius: 16px;
-        background: var(--card); border: 1px solid var(--line); animation: in .3s ease both;
+        position: relative; display: grid; grid-template-columns: 44px 1fr; gap: 12px; padding: 14px 44px 14px 14px; border-radius: 18px;
+        background: linear-gradient(180deg, color-mix(in srgb, var(--card) 100%, transparent), color-mix(in srgb, var(--card) 88%, var(--accent) 4%));
+        border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0, 0, 0, .18); animation: in .3s ease both;
     }
     @keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-    .ext { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; font-size: 10.5px; font-weight: 900; letter-spacing: .3px; color: #fff; background: #5c5c60; text-transform: uppercase; }
+    .ext { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 10.5px; font-weight: 900; letter-spacing: .3px; color: #fff; background: #5c5c60; text-transform: uppercase; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
     .ext.pdf { background: #e5484d; } .ext.docx { background: #2f6fde; } .ext.pptx { background: #e5733a; } .ext.xlsx, .ext.csv { background: #1f9d55; }
     .ext.img { background: #8e5bd8; } .ext.md { background: #3a3a3c; } .ext.html, .ext.epub { background: #0f9fb5; }
-    .meta { min-width: 0; }
-    .name { font-weight: 700; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .status { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
-    .status.ok { color: var(--accent); } .status.err { color: var(--danger); } .status.busy { color: var(--warn); }
-    .bar { height: 3px; border-radius: 3px; background: var(--card-2); overflow: hidden; margin-top: 8px; }
-    .bar i { display: block; height: 100%; width: 35%; background: var(--accent); animation: slide 1.2s ease-in-out infinite; }
+    .meta { min-width: 0; align-self: center; }
+    .name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .status { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+    .status.ok { color: var(--accent); font-weight: 600; } .status.err { color: var(--danger); } .status.busy { color: var(--warn); }
+    .bar { height: 4px; border-radius: 4px; background: var(--card-2); overflow: hidden; margin-top: 9px; }
+    .bar i { display: block; height: 100%; width: 35%; border-radius: 4px; background: var(--accent); animation: slide 1.2s ease-in-out infinite; }
     @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
-    .actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+    .remove {
+        position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; border: 0; display: grid; place-items: center;
+        background: var(--card-2); color: var(--muted); cursor: pointer; transition: background .2s, color .2s, transform .15s;
+    }
+    .remove svg { width: 15px; height: 15px; }
+    .remove:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 15%, var(--card-2)); }
+    .remove:active { transform: scale(.9); }
+    .actions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-right: -30px; }
+    .actions .btn { width: 100%; }
 
-    .footer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-    .note { margin-top: 18px; color: var(--muted); font-size: 12px; line-height: 1.5; text-align: center; }
+    .footer-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+    .footer-actions .btn { width: 100%; min-height: 48px; font-size: 15px; }
+    #downloadAll { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+    #clear { background: transparent; }
+    .note { margin-top: 20px; color: var(--muted); font-size: 12px; line-height: 1.5; text-align: center; }
 
     /* Anteprima a tutto schermo */
     .sheet { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: flex; flex-direction: column; transform: translateY(100%); transition: transform .32s cubic-bezier(.2,.8,.2,1); }
@@ -191,7 +208,7 @@ const TEXT = {
         preview: 'Anteprima', copy: 'Copia', save: 'Scarica .md', share: 'Condividi', remove: 'Rimuovi',
         downloadAll: n => `Scarica tutto (${n})`, downloadMerged: n => `Scarica file unico (${n})`, clear: 'Svuota elenco',
         copied: 'Copiato negli appunti', saved: 'File salvato', page: (p, t) => `pagina ${p}/${t}`, slide: (p, t) => `slide ${p}/${t}`,
-        ocrLoading: 'preparazione OCR…', ocrRunning: p => `OCR ${p}%`, empty: '_Nessun testo trovato._', mergedTitle: 'Documenti uniti',
+        ocrLoading: 'preparazione OCR…', ocrRunning: p => `OCR ${p}%`, ocrFailed: 'OCR non riuscito: controlla la connessione e riprova', empty: '_Nessun testo trovato._', mergedTitle: 'Documenti uniti',
         unsupported: 'Formato non supportato', close: 'Chiudi', pageLabel: 'Pagina', slideLabel: 'Slide', sheetLabel: 'Foglio',
         ocrImages: 'Testo OCR da immagini incorporate', ocrSlide: 'Testo OCR da immagini nella slide', imageMeta: 'Metadati immagine'
     },
@@ -204,7 +221,7 @@ const TEXT = {
         preview: 'Preview', copy: 'Copy', save: 'Download .md', share: 'Share', remove: 'Remove',
         downloadAll: n => `Download all (${n})`, downloadMerged: n => `Download merged file (${n})`, clear: 'Clear list',
         copied: 'Copied to clipboard', saved: 'File saved', page: (p, t) => `page ${p}/${t}`, slide: (p, t) => `slide ${p}/${t}`,
-        ocrLoading: 'preparing OCR…', ocrRunning: p => `OCR ${p}%`, empty: '_No text found._', mergedTitle: 'Merged documents',
+        ocrLoading: 'preparing OCR…', ocrRunning: p => `OCR ${p}%`, ocrFailed: 'OCR failed: check your connection and try again', empty: '_No text found._', mergedTitle: 'Merged documents',
         unsupported: 'Unsupported format', close: 'Close', pageLabel: 'Page', slideLabel: 'Slide', sheetLabel: 'Sheet',
         ocrImages: 'OCR text from embedded images', ocrSlide: 'OCR text from images in the slide', imageMeta: 'Image metadata'
     }
@@ -234,21 +251,62 @@ const loadScript = src => new Promise((resolve, reject) => {
 });
 const getOcrWorker = () => ocrWorkerPromise ||= (async () => {
     if (!window.Tesseract) await loadScript(TESSERACT_URL);
-    // Modelli "fast" (più leggeri) per italiano e inglese.
+    // Modelli standard per italiano e inglese (più precisi dei "fast" sulle foto).
     return window.Tesseract.createWorker(['ita', 'eng'], 1, {
-        langPath: 'https://tessdata.projectnaptha.com/4.0.0_fast',
-        logger: message => { if (message.status === 'recognizing text' && ocrProgress) ocrProgress(Math.round(message.progress * 100)); }
+        logger: message => {
+            if (!ocrProgress) return;
+            if (message.status === 'recognizing text') ocrProgress(TEXT.ocrRunning(Math.round(message.progress * 100)));
+            else if (/loading|initializ/i.test(message.status || '')) ocrProgress(TEXT.ocrLoading);
+        }
     });
 })().catch(error => { ocrWorkerPromise = null; throw error; });
 
+// Le foto del telefono sono enormi e spesso "ruotate" solo nei dati EXIF: prima dell'OCR
+// l'immagine viene raddrizzata, ridotta (lato lungo max 2200 px) e portata in scala di grigi.
+const OCR_MAX_SIDE = 2200;
+async function prepareForOcr(source) {
+    let bitmap;
+    if (source instanceof HTMLCanvasElement) {
+        bitmap = source;
+    } else {
+        try { bitmap = await createImageBitmap(source, { imageOrientation: 'from-image' }); }
+        catch (error) { bitmap = await createImageBitmap(source); }
+    }
+    const w = bitmap.width; const h = bitmap.height;
+    const scale = Math.min(1, OCR_MAX_SIDE / Math.max(w, h));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    if (bitmap.close) bitmap.close();
+    // Scala di grigi con un leggero aumento del contrasto.
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+        let g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        g = Math.max(0, Math.min(255, (g - 128) * 1.25 + 128));
+        d[i] = d[i + 1] = d[i + 2] = g;
+    }
+    ctx.putImageData(img, 0, 0);
+    return canvas;
+}
+
 const ocrEnabled = () => document.getElementById('ocr').checked;
 async function runOcr(imageSource, onProgress) {
+    ocrProgress = message => onProgress && onProgress(message);
     if (onProgress) onProgress(TEXT.ocrLoading);
-    const worker = await getOcrWorker();
-    ocrProgress = p => onProgress && onProgress(TEXT.ocrRunning(p));
     try {
-        const { data } = await worker.recognize(imageSource);
+        const worker = await getOcrWorker();
+        const canvas = await prepareForOcr(imageSource);
+        const { data } = await worker.recognize(canvas, { rotateAuto: true });
+        canvas.width = canvas.height = 0;
         return cleanOcrTextToMarkdown(data?.text || '');
+    } catch (error) {
+        console.error('[MarkitDown] OCR non riuscito:', error);
+        throw new Error(TEXT.ocrFailed);
     } finally {
         ocrProgress = null;
     }
@@ -606,12 +664,18 @@ async function convertPdfToMarkdown(file, onProgress) {
         let pageMd = reconstructPdfPageMarkdown(tc.items, page.getViewport({ scale: 1 }).width);
         // Pagina senza testo selezionabile (scansione o immagine): OCR.
         if (pageMd.replace(/[^a-zA-ZÀ-ÿ0-9]/g, '').length < 25 && ocrEnabled()) {
-            const viewport = page.getViewport({ scale: 2 });
+            const base = page.getViewport({ scale: 1 });
+            const viewport = page.getViewport({ scale: Math.min(2.5, OCR_MAX_SIDE / Math.max(base.width, base.height)) });
             const canvas = document.createElement('canvas');
             canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
             await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-            const ocrMd = await runOcr(canvas, msg => onProgress && onProgress(`${TEXT.page(p, total)} · ${msg}`));
-            if (isMeaningfulOcrText(ocrMd)) { pageMd = ocrMd; ocrUsed = true; }
+            try {
+                const ocrMd = await runOcr(canvas, msg => onProgress && onProgress(`${TEXT.page(p, total)} · ${msg}`));
+                if (isMeaningfulOcrText(ocrMd)) { pageMd = ocrMd; ocrUsed = true; }
+            } catch (error) {
+                if (p === 1 && total === 1) throw error;
+                pageMd = pageMd || `_${error.message}_`;
+            }
             canvas.width = canvas.height = 0;
         }
         sections.push(total > 1 ? `## ${TEXT.pageLabel} ${p}\n\n${pageMd || TEXT.empty}` : (pageMd || TEXT.empty));
@@ -657,7 +721,7 @@ async function convertImageToMarkdown(file, onProgress) {
         bitmap.close?.();
     } catch (error) { /* metadati non disponibili */ }
     if (!ocrEnabled()) return { markdown: [`# ${title}`, meta].filter(Boolean).join('\n\n'), ocrUsed: false };
-    const md = await runOcr(file, onProgress);
+    const md = await runOcr(file, onProgress); // in caso di errore la scheda mostra il motivo
     return { markdown: [`# ${title}`, meta, `## ${LANG === 'it' ? 'Testo OCR' : 'OCR text'}\n\n${isMeaningfulOcrText(md) ? md : TEXT.empty}`].filter(Boolean).join('\n\n'), ocrUsed: true };
 }
 
@@ -800,7 +864,9 @@ function render() {
                 <div class="status ${statusClass}">${esc(statusText)}</div>
                 ${item.state === 'busy' ? '<div class="bar"><i></i></div>' : ''}
             </div>
+            ${item.state !== 'busy' ? `<button type="button" class="remove" aria-label="${esc(TEXT.remove)}" title="${esc(TEXT.remove)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ''}
             <div class="actions"></div>`;
+        el.querySelector('.remove')?.addEventListener('click', () => { items.splice(items.indexOf(item), 1); render(); });
         const actions = el.querySelector('.actions');
         const add = (label, handler, primary = false) => {
             const b = document.createElement('button');
@@ -809,11 +875,9 @@ function render() {
         };
         if (item.state === 'done') {
             add(TEXT.preview, () => openSheet(item.file.name, mdName(item.file.name), item.markdown), true);
-            add(TEXT.copy, () => copyText(item.markdown));
             add(TEXT.save, () => saveMarkdown(mdName(item.file.name), item.markdown));
             if (navigator.share) add(TEXT.share, () => shareMarkdown(mdName(item.file.name), item.markdown));
         }
-        if (item.state !== 'busy') add(TEXT.remove, () => { items.splice(items.indexOf(item), 1); render(); });
         if (!actions.children.length) actions.remove();
         list.appendChild(el);
     }
