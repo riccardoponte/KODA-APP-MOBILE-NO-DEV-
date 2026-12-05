@@ -200,10 +200,28 @@ async function openScanner(refresh) {
   video.srcObject = stream;
   const detector = new BarcodeDetector({ formats: ['ean_13','ean_8','upc_a','upc_e','code_128','code_39'] });
   let stopped = false;
-  function close() {
+  history.pushState({ ...(history.state || {}), allenOverlay: 'scanner' }, '');
+  function onScannerPop() {
+    if (history.state?.allenOverlay !== 'scanner') close(true);
+  }
+  window.addEventListener('popstate', onScannerPop);
+  function close(fromHistory = false, afterPop = null) {
+    if (stopped) return;
     stopped = true;
+    window.removeEventListener('popstate', onScannerPop);
     stream.getTracks().forEach(t => t.stop());
     ov.remove();
+    if (!fromHistory && history.state?.allenOverlay === 'scanner') {
+      if (afterPop) {
+        let done = false;
+        const finish = () => { if (done) return; done = true; window.removeEventListener('popstate', finish); afterPop(); };
+        window.addEventListener('popstate', finish, { once: true });
+        setTimeout(finish, 120);
+      }
+      history.back();
+    } else if (afterPop) {
+      afterPop();
+    }
   }
   async function loop() {
     if (stopped) return;
@@ -211,8 +229,7 @@ async function openScanner(refresh) {
       const codes = await detector.detect(video);
       if (codes.length) {
         const code = codes[0].rawValue;
-        close();
-        lookupBarcode(code, refresh);
+        close(false, () => lookupBarcode(code, refresh));
         return;
       }
     } catch {}

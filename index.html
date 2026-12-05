@@ -11190,12 +11190,18 @@
                     icon: '<img src="apps/allenamento-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
                 }
             ];
-            const closeKodaApp = (fromHistory = false) => {
+            const closeKodaApp = (fromHistory = false, iframeDepth = 0) => {
                 const windowEl = document.getElementById('koda-app-window');
                 if (!windowEl) return;
                 windowEl.classList.remove('is-open');
                 setTimeout(() => windowEl.remove(), 260);
-                if (!fromHistory && history.state?.kodaApp) history.back();
+                if (!fromHistory && history.state?.kodaApp) {
+                    const steps = Math.max(1, Number(iframeDepth || 0) + 1);
+                    ignoreNextPopstate = true;
+                    setTimeout(() => { ignoreNextPopstate = false; }, 200);
+                    if (steps === 1) history.back();
+                    else history.go(-steps);
+                }
             };
             const openKodaApp = (appId, sourceEl) => {
                 const app = KODA_MINI_APPS.find(item => item.id === appId);
@@ -11209,16 +11215,20 @@
                 // L'app "esce" dall'icona toccata.
                 const rect = sourceEl?.getBoundingClientRect?.();
                 if (rect) windowEl.style.transformOrigin = `${rect.left + rect.width / 2}px ${rect.top + rect.height / 2}px`;
+                // Salva lo stato nella cronologia prima di montare l'iframe così il tasto Indietro
+                // gestisce prima la navigazione interna all'app e poi la chiusura.
+                history.pushState({ ...(history.state || {}), kodaApp: app.id }, '', location.hash || '#apps');
                 // Ogni app ha la sua barra in alto: il suo pulsante "indietro" chiede a Koda di chiuderla.
                 windowEl.innerHTML = `<iframe class="koda-app-frame" src="${app.url}" title="${escapeHTML(app.name[it ? 'it' : 'en'])}" allow="clipboard-write; camera"></iframe>`;
                 document.body.appendChild(windowEl);
-                history.pushState({ ...(history.state || {}), kodaApp: app.id }, '', location.hash || '#apps');
                 requestAnimationFrame(() => requestAnimationFrame(() => windowEl.classList.add('is-open')));
                 if (window.triggerHaptic) window.triggerHaptic('light');
             };
             window.openKodaApp = openKodaApp;
             window.addEventListener('message', event => {
-                if (event.origin === location.origin && event.data?.type === 'koda-close-app') closeKodaApp();
+                if (event.origin === location.origin && event.data?.type === 'koda-close-app') {
+                    closeKodaApp(false, event.data.depth || 0);
+                }
             });
             window.addEventListener('popstate', event => {
                 if (!event.state?.kodaApp) closeKodaApp(true);

@@ -19,7 +19,11 @@ window.addEventListener('message', e => { if (e.origin === location.origin && e.
 // Nella Home di Koda (app predefinita) non c'è nulla da chiudere.
 const IN_KODA = window.parent !== window;
 const IN_HOME = new URLSearchParams(location.search).has('home');
-const closeApp = () => { try { window.parent.postMessage({ type: 'koda-close-app' }, location.origin); } catch {} };
+let currentDepth = 0;
+let lastHash = '';
+const closeApp = () => { try { window.parent.postMessage({ type: 'koda-close-app', depth: currentDepth }, location.origin); } catch {} };
+
+const TOP_TABS = new Set(['#/home', '#/schede', '#/storico', '#/food', '#/settings']);
 
 const routes = [
   { match: /^#\/home$/, render: renderHome, tab: 'home', title: 'Allen.AI', back: false },
@@ -35,6 +39,33 @@ const routes = [
   { match: /^#\/settings$/, render: renderSettings, tab: 'settings', title: 'Impostazioni', back: false },
   { match: /^#\/legenda$/, render: renderLegend, tab: 'settings', title: 'Legenda tecniche', back: '#/settings' }
 ];
+
+function goTab(targetHash) {
+  const cur = location.hash || '#/home';
+  if (targetHash === cur) return;
+  if (targetHash === '#/home') {
+    if (currentDepth > 0) {
+      if (currentDepth === 1) history.back();
+      else history.go(-currentDepth);
+      return;
+    }
+    history.replaceState({ allenDepth: 0, allenHash: '#/home' }, '', '#/home');
+    currentDepth = 0;
+    lastHash = '#/home';
+    route();
+    return;
+  }
+  if (currentDepth === 1 && TOP_TABS.has(cur) && cur !== '#/home') {
+    history.replaceState({ allenDepth: 1, allenHash: targetHash }, '', targetHash);
+    lastHash = targetHash;
+    route();
+    return;
+  }
+  currentDepth = currentDepth + 1;
+  history.pushState({ allenDepth: currentDepth, allenHash: targetHash }, '', targetHash);
+  lastHash = targetHash;
+  route();
+}
 
 function route() {
   const hash = location.hash || '#/home';
@@ -52,11 +83,26 @@ function route() {
       const back = $('#back-btn');
       const b = typeof r.back === 'function' ? r.back(m) : r.back;
       if (b === false) {
-        // Pagina principale: dentro Koda l'indietro torna alle app.
-        back.hidden = !IN_KODA || IN_HOME;
-        back.onclick = closeApp;
+        // Dalla Home chiude l'app (dentro Koda); dalle altre tab principali torna a Home.
+        if (hash === '#/home') {
+          back.hidden = !IN_KODA || IN_HOME;
+          back.onclick = closeApp;
+        } else {
+          back.hidden = false;
+          back.onclick = () => goTab('#/home');
+        }
+      } else {
+        back.hidden = false;
+        back.onclick = () => {
+          if (currentDepth > 0) {
+            history.back();
+          } else {
+            history.replaceState({ allenDepth: 0, allenHash: b }, '', b);
+            lastHash = b;
+            route();
+          }
+        };
       }
-      else { back.hidden = false; back.onclick = () => { location.hash = b; }; }
       // active tab
       document.querySelectorAll('#tabbar a').forEach(a => {
         a.classList.toggle('active', a.dataset.tab === r.tab);
@@ -66,16 +112,47 @@ function route() {
       return;
     }
   }
-  location.hash = '#/home';
+  history.replaceState({ allenDepth: currentDepth, allenHash: '#/home' }, '', '#/home');
+  lastHash = '#/home';
+  route();
 }
 
-window.addEventListener('hashchange', route);
+function syncRouteFromBrowser(isPop = false) {
+  const hash = location.hash || '#/home';
+  const st = history.state;
+  if (st && typeof st.allenDepth === 'number') {
+    currentDepth = st.allenDepth;
+  } else if (!isPop || hash !== lastHash) {
+    currentDepth = currentDepth + 1;
+    history.replaceState({ allenDepth: currentDepth, allenHash: hash }, '', hash);
+  }
+  if (hash !== lastHash) {
+    lastHash = hash;
+    route();
+  }
+}
+
+window.addEventListener('popstate', () => syncRouteFromBrowser(true));
+window.addEventListener('hashchange', () => syncRouteFromBrowser(false));
 window.addEventListener('DOMContentLoaded', () => {
   initSkin();
-  if (!location.hash) location.hash = '#/home';
-  else route();
+  const initialHash = location.hash || '#/home';
+  currentDepth = 0;
+  lastHash = initialHash;
+  history.replaceState({ allenDepth: 0, allenHash: initialHash }, '', initialHash);
+  route();
+  // intercetta i tap sulla tabbar per mantenere una cronologia pulita per il tasto Indietro
+  document.querySelectorAll('#tabbar a').forEach(a => {
+    a.addEventListener('click', e => {
+      const target = a.getAttribute('href');
+      if (target && target.startsWith('#/')) {
+        e.preventDefault();
+        goTab(target);
+      }
+    });
+  });
   // menu btn → settings
-  $('#menu-btn').onclick = () => { location.hash = '#/settings'; };
+  $('#menu-btn').onclick = () => goTab('#/settings');
 });
 
 // Il service worker è quello di Koda (offline per tutto il sito).

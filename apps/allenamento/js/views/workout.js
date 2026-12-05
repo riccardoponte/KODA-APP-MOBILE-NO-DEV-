@@ -513,10 +513,13 @@ function startRest(seconds, onDone) {
     }
   }, 1000);
 }
-function stopRest(natural = false) {
+let restPopHandler = null;
+function stopRest(natural = false, fromHistory = false) {
   if (restTimer) clearInterval(restTimer); restTimer = null;
+  if (restPopHandler) { window.removeEventListener('popstate', restPopHandler); restPopHandler = null; }
   const ov = document.getElementById('rest-overlay');
   if (ov) ov.remove();
+  if (!fromHistory && history.state?.allenOverlay === 'rest') history.back();
   if (natural) {
     if (settings.get().sound) beepSequence([[880,0.15],[1100,0.15,0.05],[1320,0.25,0.05]]);
     if (settings.get().vibration) vibrate([100,40,100,40,200]);
@@ -536,6 +539,9 @@ function showRestOverlay() {
         <button class="btn primary" data-act="skip">Salta</button>
       </div>`;
     document.body.appendChild(ov);
+    history.pushState({ ...(history.state || {}), allenOverlay: 'rest' }, '');
+    restPopHandler = () => { if (history.state?.allenOverlay !== 'rest') stopRest(false, true); };
+    window.addEventListener('popstate', restPopHandler);
     ov.addEventListener('click', e => {
       const act = e.target.dataset?.act;
       if (act === '-15') { restRemaining = Math.max(1, restRemaining - 15); updateRestOverlay(); }
@@ -822,14 +828,27 @@ function startWorkTimer(seconds, name, onDone) {
   const clk = ov.querySelector('.clock');
   clk.textContent = fmtMMSS(r);
   if (settings.get().sound) beep(660, 0.15);
-  function cleanup() { clearInterval(t); ov.remove(); }
+  let workClosed = false;
+  history.pushState({ ...(history.state || {}), allenOverlay: 'work' }, '');
+  function onWorkPop() {
+    if (history.state?.allenOverlay !== 'work') cleanup(true);
+  }
+  window.addEventListener('popstate', onWorkPop);
+  function cleanup(fromHistory = false) {
+    if (workClosed) return;
+    workClosed = true;
+    clearInterval(t);
+    window.removeEventListener('popstate', onWorkPop);
+    ov.remove();
+    if (!fromHistory && history.state?.allenOverlay === 'work') history.back();
+  }
   const t = setInterval(() => {
     r--;
     clk.textContent = fmtMMSS(r);
     clk.classList.toggle('warning', r <= 3 && r > 0);
     if (r <= 3 && r > 0 && settings.get().sound) beep(660, 0.08);
     if (r <= 0) {
-      cleanup();
+      cleanup(false);
       if (settings.get().sound) beepSequence([[880,0.15],[1320,0.25,0.05]]);
       if (settings.get().vibration) vibrate([100,40,200]);
       if (onDone) onDone();
@@ -839,7 +858,7 @@ function startWorkTimer(seconds, name, onDone) {
     const act = e.target.dataset?.act;
     if (act === '-5') { r = Math.max(1, r - 5); clk.textContent = fmtMMSS(r); }
     else if (act === '+5') { r += 5; clk.textContent = fmtMMSS(r); }
-    else if (act === 'stop') { cleanup(); if (onDone) onDone(); }
+    else if (act === 'stop') { cleanup(false); if (onDone) onDone(); }
   });
 }
 

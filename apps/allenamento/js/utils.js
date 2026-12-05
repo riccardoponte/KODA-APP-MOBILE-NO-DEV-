@@ -119,14 +119,44 @@ export function toast(msg, type = '') {
 }
 
 // ===== Modal =====
-export function modal({ title, body, actions, onClose }) {
+let modalSeq = 0;
+export function modal({ title, body, actions, onClose, onAfterClose }) {
   const root = $('#modal-root');
+  const modalId = ++modalSeq;
+  let closed = false;
+  history.pushState({ ...(history.state || {}), allenModal: modalId }, '');
+
   const backdrop = el('div', { class: 'modal-backdrop', onclick: e => {
-    if (e.target === backdrop) close();
+    if (e.target === backdrop) close(false);
   }});
-  function close() {
+  function onPop() {
+    if (history.state?.allenModal !== modalId) close(true);
+  }
+  window.addEventListener('popstate', onPop);
+
+  function close(fromHistory = false) {
+    if (closed) return;
+    closed = true;
+    window.removeEventListener('popstate', onPop);
     backdrop.remove();
+    const shouldPop = !fromHistory && history.state?.allenModal === modalId;
     if (onClose) onClose();
+    if (shouldPop) {
+      if (onAfterClose) {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          window.removeEventListener('popstate', finish);
+          onAfterClose();
+        };
+        window.addEventListener('popstate', finish, { once: true });
+        setTimeout(finish, 120);
+      }
+      history.back();
+    } else if (onAfterClose) {
+      onAfterClose();
+    }
   }
   const m = el('div', { class: 'modal' });
   m.appendChild(el('div', { class: 'modal-handle' }));
@@ -138,7 +168,7 @@ export function modal({ title, body, actions, onClose }) {
     actions.forEach(a => {
       const b = el('button', { class: 'btn ' + (a.class || 'ghost') + ' full', onclick: () => {
         const r = a.onClick && a.onClick();
-        if (r !== false) close();
+        if (r !== false) close(false);
       }}, a.label);
       row.appendChild(b);
     });
@@ -146,20 +176,27 @@ export function modal({ title, body, actions, onClose }) {
   }
   backdrop.appendChild(m);
   root.appendChild(backdrop);
-  return { close, element: m };
+  return { close: () => close(false), element: m };
 }
 
 // ===== Confirm =====
 export function confirm({ title, message, confirmLabel = 'Conferma', danger = false }) {
   return new Promise(resolve => {
+    let settled = false;
+    let result = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
     modal({
       title,
       body: el('p', {}, message),
       actions: [
-        { label: 'Annulla', class: 'ghost', onClick: () => resolve(false) },
-        { label: confirmLabel, class: danger ? 'danger' : 'primary', onClick: () => resolve(true) }
+        { label: 'Annulla', class: 'ghost', onClick: () => { result = false; } },
+        { label: confirmLabel, class: danger ? 'danger' : 'primary', onClick: () => { result = true; } }
       ],
-      onClose: () => resolve(false)
+      onAfterClose: finish
     });
   });
 }

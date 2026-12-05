@@ -1044,14 +1044,13 @@ function openSheet(title, fileName, text) {
     document.getElementById('sheetSave').textContent = TEXT.save;
     rawView = false; paintSheet();
     sheet.classList.add('open');
-    history.pushState({ markdownSheet: true }, '');
+    history.pushState({ markdownView: currentView, markdownSheet: true }, '');
 }
 function closeSheet(fromHistory = false) {
     if (!sheet.classList.contains('open')) return;
     sheet.classList.remove('open');
     if (!fromHistory && history.state?.markdownSheet) history.back();
 }
-window.addEventListener('popstate', () => closeSheet(true));
 document.getElementById('sheetClose').addEventListener('click', () => closeSheet());
 document.getElementById('viewRaw').addEventListener('click', () => { rawView = true; paintSheet(); });
 document.getElementById('viewRendered').addEventListener('click', () => { rawView = false; paintSheet(); });
@@ -1095,7 +1094,20 @@ const IN_KODA = window.parent !== window;
 const IN_HOME = new URLSearchParams(location.search).has('home');
 const VIEW_TITLES = { convert: 'MarkitDown', docs: LANG === 'it' ? 'Documenti' : 'Documents', options: LANG === 'it' ? 'Opzioni' : 'Options' };
 let currentView = 'convert';
-function showView(view) {
+function showView(view, updateHistory = true) {
+    if (updateHistory && view === 'convert' && currentView !== 'convert') {
+        if (history.state?.markdownView && history.state.markdownView !== 'convert') {
+            history.back();
+            return;
+        }
+    }
+    if (updateHistory && view !== 'convert') {
+        if (currentView === 'convert') {
+            history.pushState({ markdownView: view }, '');
+        } else if (view !== currentView) {
+            history.replaceState({ markdownView: view }, '');
+        }
+    }
     currentView = view;
     document.querySelectorAll('.view').forEach(v => { v.hidden = v.dataset.view !== view; });
     document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === view));
@@ -1104,14 +1116,25 @@ function showView(view) {
     document.getElementById('appBack').hidden = view === 'convert' && (!IN_KODA || IN_HOME);
     window.scrollTo(0, 0);
 }
+window.addEventListener('popstate', event => {
+    if (sheet.classList.contains('open') && !event.state?.markdownSheet) {
+        closeSheet(true);
+        return;
+    }
+    const targetView = event.state?.markdownView || 'convert';
+    if (targetView !== currentView) {
+        showView(targetView, false);
+    }
+});
 document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('click', () => showView(b.dataset.tab)));
 document.getElementById('appSettings').addEventListener('click', () => showView('options'));
 document.getElementById('goConvert').addEventListener('click', () => showView('convert'));
 document.getElementById('appBack').addEventListener('click', () => {
     if (currentView !== 'convert') { showView('convert'); return; }
-    try { window.parent.postMessage({ type: 'koda-close-app' }, location.origin); } catch (error) { /* noop */ }
+    try { window.parent.postMessage({ type: 'koda-close-app', depth: 0 }, location.origin); } catch (error) { /* noop */ }
 });
-showView('convert');
+history.replaceState({ markdownView: 'convert' }, '');
+showView('convert', false);
 setTimeout(() => {
     const splash = document.getElementById('splash');
     splash.classList.add('out');
