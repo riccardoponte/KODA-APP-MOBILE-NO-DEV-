@@ -56,46 +56,6 @@
   margin: 0 auto;
 }
 
-/* ===== Responsive ===== */
-/* Tablet: cards a 2 colonne */
-@media (min-width: 720px) {
-  #view {
-    padding-left: 24px;
-    padding-right: 24px;
-  }
-  .stack.grid-md-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-}
-
-/* Desktop: layout pi\u00f9 ariosa, container ampio, tabbar centrato */
-@media (min-width: 1024px) {
-  :root { --tabbar-h: 72px; --topbar-h: 64px; }
-  #view { max-width: 980px; }
-  #tabbar {
-    max-width: 720px;
-    left: 50%;
-    transform: translateX(-50%);
-    right: auto;
-    border-radius: 16px 16px 0 0;
-    border: 1px solid var(--border);
-    border-bottom: none;
-    box-shadow: var(--shadow);
-  }
-  #tabbar a { font-size: .75rem; }
-  #tabbar a .ico-svg { width: 26px; height: 26px; }
-}
-
-/* Small phones */
-@media (max-width: 380px) {
-  #view { padding: 12px 10px calc(var(--tabbar-h) + 20px + var(--safe-bottom)); }
-  .card { padding: 12px; }
-  #tabbar a { font-size: .62rem; }
-  #tabbar a .ico-svg { width: 22px; height: 22px; }
-  .set-row { grid-template-columns: 28px 1fr 1fr 50px 36px; gap: 4px; }
-  .set-row.timed { grid-template-columns: 28px 1fr 1fr 34px 44px 36px; }
-  .set-row input { font-size: .85rem; padding: 6px 4px; }
-  #rest-overlay .clock { font-size: 5rem; }
-}
-
 #tabbar {
   position: fixed;
   bottom: 0; left: 0; right: 0;
@@ -108,6 +68,16 @@
   justify-content: space-around;
   align-items: stretch;
 }
+.sidebar-brand {
+  display: none;
+  font-size: 1.45rem;
+  font-weight: 900;
+  letter-spacing: -.5px;
+  color: var(--text);
+  padding: 4px 14px 18px;
+}
+.sidebar-brand .brand-dot { color: var(--accent); }
+
 /* Barra di navigazione come quella di Koda */
 #tabbar a {
   flex: 1;
@@ -120,13 +90,12 @@
   font-size: .7rem;
   font-weight: 700;
   padding: 6px 0;
-  transition: color .2s;
+  transition: color .2s, background-color .2s;
 }
 #tabbar a .ico { font-size: 1.3rem; }
-#tabbar a .ico-svg { width: 24px; height: 24px; margin-bottom: 2px; }
+#tabbar a .ico-svg { width: 24px; height: 24px; margin-bottom: 2px; transition: transform .2s; }
 #tabbar a.active { color: var(--accent); }
 #tabbar a.active .ico-svg { transform: translateY(-1px) scale(1.08); }
-#tabbar a .ico-svg { transition: transform .2s; }
 
 /* ===== Animazione di apertura ===== */
 #koda-splash {
@@ -166,6 +135,11 @@
 /* ===== Grids ===== */
 .grid { display: grid; gap: 12px; }
 .grid-2 { grid-template-columns: 1fr 1fr; }
+.grid-cards { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.stats-grid { grid-template-columns: 1fr 1fr; }
+.food-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.food-actions .food-barcode-btn { grid-column: 1 / -1; }
+.action-row { display: flex; flex-direction: column; gap: 8px; }
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .row { display: flex; gap: 8px; align-items: center; }
 .row.between { justify-content: space-between; }
@@ -180,4 +154,137 @@
   color: var(--text-dim);
   margin: 20px 0 10px;
   font-weight: 700;
+}
+
+/* ===== Responsive ===== */
+/* Small phones */
+@media (max-width: 380px) {
+  #view { padding: 12px 10px calc(var(--tabbar-h) + 20px + var(--safe-bottom)); }
+  .card { padding: 12px; }
+  #tabbar a { font-size: .62rem; }
+  #tabbar a .ico-svg { width: 22px; height: 22px; }
+  .set-row { grid-template-columns: 28px 1fr 1fr 50px 36px; gap: 4px; }
+  .set-row.timed { grid-template-columns: 28px 1fr 1fr 34px 44px 36px; }
+  .set-row input { font-size: .85rem; padding: 6px 4px; }
+  #rest-overlay .clock { font-size: 5rem; }
+}
+
+/* Tablet: griglie a 2 colonne e barra in basso centrata */
+@media (min-width: 720px) {
+  #topbar {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  #view {
+    padding: 22px 28px calc(var(--tabbar-h) + 36px + var(--safe-bottom));
+    max-width: 960px;
+  }
+  .stack.grid-md-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .food-actions { grid-template-columns: 1fr 1fr 1fr; }
+  .food-actions .food-barcode-btn { grid-column: auto; }
+  .action-row { flex-direction: row; flex-wrap: wrap; }
+  .action-row > * { flex: 1 1 220px; }
+  #tabbar {
+    max-width: 640px;
+    width: calc(100% - 32px);
+    left: 50%;
+    transform: translateX(-50%);
+    right: auto;
+    bottom: 12px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+}
+
+/* Desktop / PC: sidebar laterale sinistra + area contenuti ampia */
+@media (min-width: 960px) {
+  :root {
+    --sidebar-w: 228px;
+    --topbar-h: 64px;
+    --tabbar-h: 0px;
+  }
+  #tabbar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    width: var(--sidebar-w);
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    transform: none;
+    border-radius: 0;
+    border: 0;
+    border-right: 1px solid var(--border);
+    box-shadow: none;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    padding: 20px 14px;
+    gap: 6px;
+    background: var(--bg-2);
+  }
+  .sidebar-brand {
+    display: block;
+  }
+  #tabbar a {
+    flex: 0 0 auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: .92rem;
+    font-weight: 700;
+  }
+  #tabbar a .ico-svg {
+    width: 22px;
+    height: 22px;
+    margin-bottom: 0;
+  }
+  #tabbar a.active {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    color: var(--accent);
+  }
+  #tabbar a.active .ico-svg {
+    transform: none;
+  }
+  #topbar {
+    margin-left: var(--sidebar-w);
+    width: calc(100% - var(--sidebar-w));
+    padding-left: 28px;
+    padding-right: 28px;
+    border-bottom: 1px solid var(--border);
+  }
+  #topbar h1 {
+    font-size: 1.5rem;
+    padding-left: 4px;
+  }
+  #view {
+    margin-left: var(--sidebar-w);
+    margin-right: 0;
+    width: calc(100% - var(--sidebar-w));
+    max-width: none;
+    padding: 28px 36px 56px;
+  }
+  #view > .view-section {
+    max-width: 1120px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  #toast-root {
+    left: var(--sidebar-w);
+    bottom: 24px;
+  }
+}
+
+/* Schermi PC ampi */
+@media (min-width: 1320px) {
+  .grid-cards.grid-lg-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }

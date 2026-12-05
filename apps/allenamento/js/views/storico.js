@@ -30,6 +30,7 @@ export function renderStorico() {
   });
   Object.entries(byMonth).forEach(([month, ws]) => {
     root.appendChild(el('div', { class: 'small muted upper', style: { marginTop: '12px', marginBottom: '6px' } }, month));
+    const monthGrid = el('div', { class: 'grid-cards' });
     ws.forEach(w => {
       const item = el('a', { class: 'list-item', href: `#/storico/${w.id}` });
       const lead = el('div', { class: 'lead' });
@@ -39,8 +40,9 @@ export function renderStorico() {
         `${fmtDate(w.endedAt || w.startedAt)} · ${setCount} serie · ${fmtDuration(w.durationSec||0)}`));
       item.appendChild(lead);
       item.appendChild(el('div', { class: 'trail' }, '›'));
-      root.appendChild(item);
+      monthGrid.appendChild(item);
     });
+    root.appendChild(monthGrid);
   });
 
   return root;
@@ -56,7 +58,7 @@ function renderStats(list) {
   const totalTime = list.reduce((a, w) => a + (w.durationSec || 0), 0);
   const streak = calcStreak(list);
 
-  const grid = el('div', { class: 'grid grid-2', style: { marginTop: '8px' } });
+  const grid = el('div', { class: 'grid stats-grid', style: { marginTop: '8px' } });
   const stat = (val, lbl) => {
     const d = el('div', { class: 'card compact center', style: { background: 'var(--bg-3)' } });
     d.appendChild(el('div', { class: 'big accent' }, String(val)));
@@ -122,6 +124,13 @@ function renderProgressionChart(list) {
   }
   sel.onchange = () => draw(sel.value);
   setTimeout(() => draw(opts[0]), 0);
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => {
+      if (!canvas.isConnected) { ro.disconnect(); return; }
+      draw(sel.value || opts[0]);
+    });
+    ro.observe(canvas);
+  }
   return card;
 }
 

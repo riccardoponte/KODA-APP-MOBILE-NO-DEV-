@@ -35,6 +35,7 @@ export function renderSettings() {
 
   // Progresso schede
   root.appendChild(el('div', { class: 'section-title' }, 'Progresso schede'));
+  const progList = el('div', { class: 'grid-cards' });
   programs.forEach(p => {
     const pr = progress.get(p.id);
     const row = el('div', { class: 'card compact row between' });
@@ -44,12 +45,13 @@ export function renderSettings() {
         progress.set(p.id, 1, 1); toast('Reset eseguito'); location.reload();
       }
     }}, 'Reset'));
-    root.appendChild(row);
+    progList.appendChild(row);
   });
+  root.appendChild(progList);
 
   // Backup
   root.appendChild(el('div', { class: 'section-title' }, 'Backup'));
-  const backupCard = el('div', { class: 'card stack' });
+  const backupCard = el('div', { class: 'card action-row' });
   backupCard.appendChild(el('button', { class: 'btn primary full', onclick: exportData }, '⬇ Esporta dati (JSON)'));
   const importInput = el('input', { type: 'file', accept: 'application/json', style: { display: 'none' } });
   importInput.onchange = importData;
@@ -128,6 +130,7 @@ export function renderLegend() {
     el('div', { class: 'card-title' }, '📖 Legenda tecniche'),
     el('div', { class: 'card-sub' }, 'Glossario notazione esercizi e tecniche di intensità')
   ));
+  const legendGrid = el('div', { class: 'grid-cards' });
   techniqueLegend.forEach(item => {
     const card = el('div', { class: 'card' });
     const row = el('div', { class: 'row', style: { gap: '8px', marginBottom: '4px' } });
@@ -135,7 +138,8 @@ export function renderLegend() {
     row.appendChild(el('strong', {}, item.name));
     card.appendChild(row);
     card.appendChild(el('div', { class: 'small muted' }, item.desc));
-    root.appendChild(card);
+    legendGrid.appendChild(card);
   });
+  root.appendChild(legendGrid);
   return root;
 }

@@ -51,18 +51,19 @@ export function renderFood() {
   root.appendChild(summary);
 
   // Add buttons
-  const addRow = el('div', { class: 'row', style: { marginTop: '12px' } });
+  const addRow = el('div', { class: 'food-actions' });
   addRow.appendChild(el('button', { class: 'btn primary full', onclick: () => openScanner(rerender) }, '📷 Scansiona'));
   addRow.appendChild(el('button', { class: 'btn ghost full', onclick: () => openManualAdd(rerender) }, '✏️ Manuale'));
+  addRow.appendChild(el('button', { class: 'btn ghost full food-barcode-btn', onclick: () => openBarcodeInput(rerender) }, '⌨️ Inserisci barcode'));
   root.appendChild(addRow);
-  root.appendChild(el('button', { class: 'btn ghost full small', style: { marginTop: '8px' }, onclick: () => openBarcodeInput(rerender) }, '⌨️ Inserisci barcode'));
 
   // Entries by meal
   root.appendChild(el('div', { class: 'section-title' }, 'Pasti'));
+  const mealsGrid = el('div', { class: 'grid-cards' });
   const meals = ['colazione','pranzo','cena','spuntino'];
   meals.forEach(meal => {
     const list = entries.filter(e => (e.meal || 'spuntino') === meal);
-    const card = el('div', { class: 'card', style: { marginBottom: '8px' } });
+    const card = el('div', { class: 'card' });
     const sub = sumMacros(list);
     card.appendChild(el('div', { class: 'row between' },
       el('div', { class: 'card-title', style: { textTransform: 'capitalize' } }, meal),
@@ -73,8 +74,9 @@ export function renderFood() {
     } else {
       list.forEach(e => card.appendChild(renderEntry(e, rerender)));
     }
-    root.appendChild(card);
+    mealsGrid.appendChild(card);
   });
+  root.appendChild(mealsGrid);
 
   // Weekly
   root.appendChild(renderWeeklySummary());

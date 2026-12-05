@@ -5,28 +5,32 @@ import { progress, customPrograms, uid } from '../storage.js';
 export function renderSchede() {
   const root = el('div', { class: 'view-section stack' });
   root.appendChild(el('div', { class: 'section-title' }, 'Le tue schede'));
+  const progGrid = el('div', { class: 'grid-cards' });
   programs.forEach(p => {
-    const card = el('a', { class: 'card', href: `#/schede/${p.id}`, style: { borderLeft: `4px solid ${p.color}`, display: 'block', color: 'inherit' } });
+    const card = el('a', { class: 'card', href: `#/schede/${p.id}`, style: { borderLeft: `4px solid ${p.color}`, display: 'flex', flexDirection: 'column', color: 'inherit' } });
     const title = el('div', { class: 'row between' },
       el('div', { class: 'card-title' }, p.name),
       isCustom(p.id) ? el('span', { class: 'chip info' }, 'Custom') : null
     );
     card.appendChild(title);
-    card.appendChild(el('div', { class: 'card-sub' }, p.description));
+    card.appendChild(el('div', { class: 'card-sub', style: { flex: 1 } }, p.description));
     const prog = progress.get(p.id);
     card.appendChild(el('div', { style: { marginTop: '8px' } },
       el('span', { class: 'chip' }, `Sei alla Sett. ${prog.week}/${p.weeks.length}`)
     ));
-    root.appendChild(card);
+    progGrid.appendChild(card);
   });
+  root.appendChild(progGrid);
 
-  root.appendChild(el('button', {
-    class: 'btn primary full', style: { marginTop: '12px' },
+  const actions = el('div', { class: 'action-row', style: { marginTop: '8px' } });
+  actions.appendChild(el('button', {
+    class: 'btn primary full',
     onclick: () => openProgramEditor(null)
   }, '+ Crea scheda custom'));
 
-  root.appendChild(el('a', { class: 'btn ghost full', href: '#/legenda', style: { marginTop: '4px' } },
+  actions.appendChild(el('a', { class: 'btn ghost full', href: '#/legenda' },
     '📖 Legenda tecniche (WU/F/W/B/SST/Drop/Rest pause)'));
+  root.appendChild(actions);
   return root;
 }
 
@@ -45,6 +49,7 @@ export function renderWeek(programId, weekNum) {
   if (!weekNum) {
     // Lista settimane
     root.appendChild(el('div', { class: 'section-title' }, 'Settimane'));
+    const weeksGrid = el('div', { class: 'grid-cards grid-lg-3' });
     p.weeks.forEach(w => {
       const item = el('a', { class: 'list-item', href: `#/schede/${p.id}/${w.number}` });
       const lead = el('div', { class: 'lead' });
@@ -53,15 +58,17 @@ export function renderWeek(programId, weekNum) {
       item.appendChild(lead);
       if (prog.week === w.number) item.appendChild(el('span', { class: 'chip accent' }, 'Attuale'));
       else item.appendChild(el('div', { class: 'trail' }, '›'));
-      root.appendChild(item);
+      weeksGrid.appendChild(item);
     });
+    root.appendChild(weeksGrid);
 
     if (isCustom(p.id)) {
-      root.appendChild(el('button', {
-        class: 'btn ghost full', style: { marginTop: '12px' },
+      const customActions = el('div', { class: 'action-row', style: { marginTop: '12px' } });
+      customActions.appendChild(el('button', {
+        class: 'btn ghost full',
         onclick: () => openProgramEditor(p.id)
       }, '✎ Modifica scheda'));
-      root.appendChild(el('button', {
+      customActions.appendChild(el('button', {
         class: 'btn danger full',
         onclick: async () => {
           if (await confirm({ title: 'Eliminare scheda?', message: `"${p.name}" verrà rimossa. Lo storico dei workout già fatti resta.`, danger: true, confirmLabel: 'Elimina' })) {
@@ -71,6 +78,7 @@ export function renderWeek(programId, weekNum) {
           }
         }
       }, '🗑 Elimina scheda'));
+      root.appendChild(customActions);
     }
 
     return root;
@@ -82,6 +90,7 @@ export function renderWeek(programId, weekNum) {
   root.appendChild(el('div', { class: 'section-title' }, week.title || `Settimana ${week.number}`));
   if (week.note) root.appendChild(el('div', { class: 'card compact', style: { fontSize: '.85rem', color: 'var(--text-dim)' } }, week.note));
 
+  const daysGrid = el('div', { class: 'grid-cards' });
   week.days.forEach(d => {
     const item = el('a', { class: 'list-item', href: `#/schede/${p.id}/${week.number}/${d.number}` });
     const lead = el('div', { class: 'lead' });
@@ -91,8 +100,9 @@ export function renderWeek(programId, weekNum) {
     item.appendChild(lead);
     if (d.rest) item.appendChild(el('span', { class: 'chip' }, '🛌'));
     else item.appendChild(el('div', { class: 'trail' }, '›'));
-    root.appendChild(item);
+    daysGrid.appendChild(item);
   });
+  root.appendChild(daysGrid);
 
   // CTA imposta come corrente
   root.appendChild(el('button', {
@@ -122,8 +132,9 @@ export function renderDay(programId, weekNum, dayNum) {
     return root;
   }
 
+  const exGrid = el('div', { class: 'grid-cards' });
   day.exercises.forEach((ex, i) => {
-    const card = el('div', { class: 'card', style: { marginBottom: '8px' } });
+    const card = el('div', { class: 'card' });
     card.appendChild(el('div', { class: 'card-title' }, `${i+1}. ${ex.name}`));
     const meta = el('div', { class: 'row wrap', style: { marginTop: '4px', gap: '6px' } });
     meta.appendChild(el('span', { class: 'chip' }, `${ex.sets} serie`));
@@ -142,8 +153,9 @@ export function renderDay(programId, weekNum, dayNum) {
         '🔁 ' + ex.superset.map(s => s.name).join(' → '));
       card.appendChild(ss);
     }
-    root.appendChild(card);
+    exGrid.appendChild(card);
   });
+  root.appendChild(exGrid);
 
   root.appendChild(el('a', {
     class: 'btn primary full big',
