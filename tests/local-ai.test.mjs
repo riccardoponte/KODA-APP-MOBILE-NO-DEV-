@@ -26,8 +26,16 @@ class FakeWorker {
         }
         if (message.type !== 'generate') return;
         workerRequests.push(message);
-        const text = modelOutputs.length ? modelOutputs.shift() : 'UNEXPECTED_MODEL_REQUEST';
+        const output = modelOutputs.length ? modelOutputs.shift() : 'UNEXPECTED_MODEL_REQUEST';
+        // Un'uscita può essere { partials: [...], text }: prima il testo parziale, poi quello finale.
+        const partials = typeof output === 'object' && output ? output.partials || [] : [];
+        const text = typeof output === 'object' && output ? output.text : output;
         queueMicrotask(() => {
+            for (const partial of partials) {
+                for (const listener of this.listeners.message) {
+                    listener({ data: { type: 'partial', requestId: message.requestId, text: partial } });
+                }
+            }
             for (const listener of this.listeners.message) {
                 listener({ data: { type: 'result', requestId: message.requestId, text } });
             }
@@ -41,10 +49,14 @@ class FakeWorker {
 const localStorageValues = new Map();
 // Gemma 3 1B richiede WebGPU. Di base i test girano SENZA WebGPU (risposte verificate);
 // i test del modello lo attivano con withWebGPU / withGemma.
+// Di base il dispositivo dei test non ha WebGPU e ha poca memoria (2 GB): il modello non è
+// utilizzabile e la chat usa le risposte verificate. withWebGPU simula un telefono adatto.
 const setWebGPU = enabled => {
     if (enabled) Object.defineProperty(globalThis.navigator, 'gpu', { value: {}, configurable: true });
     else delete globalThis.navigator.gpu;
+    Object.defineProperty(globalThis.navigator, 'deviceMemory', { value: enabled ? 8 : 2, configurable: true });
 };
+setWebGPU(false);
 globalThis.localStorage = {
     getItem: key => localStorageValues.get(key) ?? null,
     setItem: (key, value) => localStorageValues.set(key, String(value)),
@@ -804,11 +816,22 @@ test('Gemma introduces catalog results without changing the verified cards', asy
     });
 });
 
-test('does not offer a download on devices without WebGPU', async () => {
+test('does not offer a download on devices with too little memory', async () => {
     const result = await ask('scrivi una email per chiedere ferie', { mode: 'prompt-rewrite' });
     assert.match(result.text, /1\. RUOLO/);
     assert.equal(workerRequests.length, 0);
-    assert.equal(localModule.localAI.getStatus().reason, 'WEBGPU_REQUIRED');
+    assert.equal(localModule.localAI.getStatus().reason, 'DEVICE_MEMORY_TOO_LOW');
+});
+
+test('the model needs WebGPU even with enough memory', async () => {
+    Object.defineProperty(globalThis.navigator, 'deviceMemory', { value: 8, configurable: true });
+    try {
+        const model = localModule.localAI.getSelectedModel();
+        assert.equal(localModule.localAI.canRunModel(model.key), false);
+        assert.equal(localModule.localAI.unsupportedReason(model.key), 'WEBGPU_REQUIRED');
+    } finally {
+        setWebGPU(false);
+    }
 });
 
 
@@ -877,3 +900,169 @@ test('requires explicit consent before a model-backed request can download files
     assert.equal(localModule.localAI.getStatus().reason, 'MODEL_DOWNLOAD_CONSENT_REQUIRED');
     assert.equal(localModule.localAI.getStatus().downloadBytes, 763000000);
 }));
+
+// ---------------------------------------------------------------------------
+// Chat della Home (Koda Studio): chat libera, Prompt Optimizer a 7 punti, traduzione.
+// ---------------------------------------------------------------------------
+const studio = async (message, { mode = 'chat', lang = 'it', targetLanguage, messages = [] } = {}) => {
+    const chat = localModule.createStudioSession(lang, mode, messages, { targetLanguage });
+    const snapshots = [];
+    for await (const snapshot of localModule.sendStudioMessageStream(chat, message)) snapshots.push(snapshot);
+    return { chat, snapshots, text: snapshots.at(-1), metadata: localModule.localAI.takeResponseMetadata(chat) };
+};
+const withSelectedModel = run => withWebGPU(async () => {
+    const key = localModule.localAI.getSelectedModel().key;
+    await localModule.localAI.downloadModel(key);
+    try {
+        await run();
+    } finally {
+        await localModule.localAI.removeModel(key);
+    }
+});
+const SEVEN_POINTS = `Ecco il prompt:
+
+1. RUOLO
+Agisci come consulente HR esperto di comunicazione interna.
+
+2. PUBBLICO
+Il destinatario è [Nome del responsabile], il tuo diretto superiore.
+
+3. TIPO DI CONTENUTO
+Redigi una email formale con oggetto, saluto, richiesta e chiusura.
+
+4. OBIETTIVO
+Ottenere l'approvazione delle ferie dal [data inizio] al [data fine] di agosto.
+
+5. TONO
+Adotta un tono cortese, professionale e diretto.
+
+6. VINCOLI
+Mantieni l'email sotto le 150 parole e non giustificare troppo la richiesta.
+
+7. RIFERIMENTI
+Cita la disponibilità a organizzare il passaggio di consegne prima della partenza.
+
+Spero ti sia utile!`;
+
+test('studio: without the model the optimizer returns the 7-point draft and asks to download', async () => {
+    await withWebGPU(async () => {
+        const result = await studio('scrivi una email per chiedere ferie ad agosto', { mode: 'optimize' });
+        assert.equal(result.metadata.strategy, 'draft');
+        assert.equal(result.metadata.unavailable, 'download');
+        for (const heading of ['1. RUOLO', '2. PUBBLICO', '3. TIPO DI CONTENUTO', '4. OBIETTIVO', '5. TONO', '6. VINCOLI', '7. RIFERIMENTI']) {
+            assert.ok(result.text.includes(heading), heading);
+        }
+        assert.equal(localModule.localAI.getStatus().reason, 'MODEL_DOWNLOAD_CONSENT_REQUIRED');
+        assert.equal(workerRequests.length, 0);
+    });
+});
+
+test('studio: without the model chat and translation explain how to enable it', async () => {
+    await withWebGPU(async () => {
+        const chatResult = await studio('ciao, come stai?');
+        assert.equal(chatResult.metadata.strategy, 'unavailable');
+        assert.match(chatResult.text, /Scaricalo/);
+        const translation = await studio('buongiorno', { mode: 'translate' });
+        assert.match(translation.text, /tradurre/);
+        assert.equal(workerRequests.length, 0);
+    });
+});
+
+test('studio: optimizer uses the user rules, the example and keeps only the 7 points', async () => {
+    await withSelectedModel(async () => {
+        queueModelOutput(SEVEN_POINTS);
+        const result = await studio('scrivi una email per chiedere ferie ad agosto', { mode: 'optimize' });
+        assert.equal(result.metadata.strategy, 'model');
+        assert.match(result.text, /^1\. RUOLO\nAgisci come consulente HR/);
+        assert.match(result.text, /7\. RIFERIMENTI\nCita la disponibilità/);
+        assert.doesNotMatch(result.text, /Ecco il prompt|Spero ti sia utile/);
+        const request = workerRequests.at(-1);
+        assert.equal(request.messages[0].role, 'system');
+        assert.match(request.messages[0].content, /7 parametri interni/);
+        assert.match(request.messages[0].content, /Non fare domande di follow-up/);
+        // Esempio di Babbo Natale come modello di stile e richiesta dell'utente nello stesso messaggio.
+        assert.equal(request.messages.length, 2);
+        assert.match(request.messages[1].content, /Agisci come Babbo Natale/);
+        assert.match(request.messages[1].content, /Richiesta: "scrivi una email per chiedere ferie ad agosto"/);
+        assert.match(request.messages[1].content, /Non svolgere il compito/);
+    });
+});
+
+test('studio: optimizer falls back to the draft when the model breaks the structure', async () => {
+    await withSelectedModel(async () => {
+        queueModelOutput('Certo! Ecco una email per chiedere le ferie: Gentile capo, vorrei...');
+        const result = await studio('scrivi una email per chiedere ferie ad agosto', { mode: 'optimize' });
+        assert.equal(result.metadata.strategy, 'draft');
+        assert.ok(result.text.startsWith('1. RUOLO'));
+    });
+});
+
+test('studio: translation sends the target language and returns only the translation', async () => {
+    await withSelectedModel(async () => {
+        queueModelOutput('Ecco la traduzione: "Good morning, how are you?"\n\nNota: ho mantenuto un tono informale.');
+        const result = await studio('Buongiorno, come stai?', { mode: 'translate', targetLanguage: 'en' });
+        assert.equal(result.text, 'Good morning, how are you?');
+        const request = workerRequests.at(-1);
+        assert.match(request.messages[0].content, /Traduci in inglese/);
+        assert.equal(request.messages.length, 2);
+    });
+});
+
+test('studio: chat streams partial text and keeps the conversation history', async () => {
+    await withSelectedModel(async () => {
+        queueModelOutput({ partials: ['Ciao', 'Ciao! Sto bene'], text: 'Ciao! Sto bene, grazie. Come posso aiutarti?' });
+        const first = await studio('ciao, come stai?');
+        assert.deepEqual(first.snapshots, ['Ciao', 'Ciao! Sto bene', 'Ciao! Sto bene, grazie. Come posso aiutarti?']);
+        assert.equal(first.metadata.strategy, 'model');
+        queueModelOutput('Certo: la fotosintesi trasforma luce, acqua e anidride carbonica in zuccheri e ossigeno.');
+        const chat = first.chat;
+        let text = '';
+        for await (const snapshot of localModule.sendStudioMessageStream(chat, 'spiegami la fotosintesi')) text = snapshot;
+        localModule.localAI.takeResponseMetadata(chat);
+        assert.match(text, /fotosintesi/);
+        const request = workerRequests.at(-1);
+        assert.deepEqual(request.messages.slice(1).map(m => m.role), ['user', 'assistant', 'user']);
+        assert.match(request.messages[0].content, /Sei Koda/);
+    });
+});
+
+test('studio: a stopped answer with no text is not treated as a crash', async () => {
+    await withSelectedModel(async () => {
+        queueModelOutput('');
+        const result = await studio('scrivi una poesia', {});
+        assert.match(result.text, /non è riuscito|Risposta interrotta|errore/i);
+        assert.equal(localModule.localAI.isModelCrashed(), false);
+    });
+});
+
+test('studio: optimizer fixes misspelled headings and drops repeated instructions after point 7', async () => {
+    await withSelectedModel(async () => {
+        queueModelOutput(`1. RUOLO
+Agisci come un esperto di allenamento per corridori.
+
+2. PUBBLICO
+Il destinatario è [Nome del corridore], un amatore.
+
+3. TIPO DI CONTENTO
+Redigi un piano di allenamento progressivo di [numero] settimane.
+
+**4) Obiettivo:** Arrivare a correre 10 km senza infortuni.
+
+5. TONO
+Adotta un tono incoraggiante.
+
+6. VINCOLI
+Mantieni il piano semplice e sicuro.
+
+7. RIFERIMENTI
+Includi riscaldamento e defaticamento.
+
+ORA TOCCA A TE
+Richiesta: "fai un piano di allenamento"`);
+        const result = await studio('fammi un piano di allenamento per correre 10 km', { mode: 'optimize' });
+        assert.equal(result.metadata.strategy, 'model');
+        assert.match(result.text, /3\. TIPO DI CONTENUTO\nRedigi un piano/);
+        assert.match(result.text, /4\. OBIETTIVO\nArrivare a correre 10 km/);
+        assert.doesNotMatch(result.text, /ORA TOCCA A TE/);
+    });
+});

@@ -4,18 +4,23 @@ const DEFAULT_MODEL_KEY = 'gemma3-1b';
 // Il modello ha la sua cartella nell'archivio del browser (OPFS).
 // I nomi devono coincidere con local-ai.js.
 const MODEL_CATALOG = Object.freeze({
-    // Gemma 3 1B: richiede WebGPU (su WASM sarebbe troppo lento su telefono).
+    // Gemma 3 1B: il modello che scrive meglio in italiano tra quelli che girano nel browser.
+    // Richiede WebGPU: sul processore (WASM) la versione q4 non si avvia (manca GatherBlockQuantized)
+    // e quella a 8 bit esaurisce la memoria del browser.
     'gemma3-1b': Object.freeze({
         id: 'onnx-community/gemma-3-1b-it-ONNX',
         webgpuDownloadBytes: 763000000,
-        wasmDownloadBytes: 859000000,
+        wasmDownloadBytes: 1001000000,
         loader: 'pipeline',
         webgpuDtype: 'q4f16',
-        wasmDtype: 'q4',
+        webgpuFallbackDtype: 'q4',
+        webgpuFallbackBytes: 859000000,
+        wasmDtype: 'uint8',
+        singleFileDtypes: ['uint8'],
         requiresWebGPU: true,
         cacheDirectory: 'koda-transformers-cache-gemma3-1b-v1',
-        maxRequestTokens: 640,
-        maxWasmTokens: 320,
+        maxRequestTokens: 900,
+        maxWasmTokens: 900,
         repetitionPenalty: 1.05
     })
 });
@@ -148,6 +153,8 @@ env.useBrowserCache = false;
 env.backends.onnx.wasm.numThreads = 1;
 
 let activeModelKey = null;
+// Permette di fermare la scrittura in corso (pulsante "Ferma" nella chat).
+let currentStopper = null;
 let runtimePromise = null;
 
 const postStatus = (state, detail = {}) => {
@@ -191,7 +198,7 @@ const selectExecution = async (modelDefinition, preferWasm = false) => {
                 // senza, si usa la versione q4 (un po' più grande ma compatibile).
                 const supportsF16 = adapter.features?.has?.('shader-f16') === true;
                 const dtype = /f16/.test(modelDefinition.webgpuDtype) && !supportsF16
-                    ? modelDefinition.wasmDtype
+                    ? (modelDefinition.webgpuFallbackDtype || 'q4')
                     : modelDefinition.webgpuDtype;
                 return {
                     device: 'webgpu',
@@ -200,7 +207,7 @@ const selectExecution = async (modelDefinition, preferWasm = false) => {
                     storageBindingLimit,
                     downloadBytes: dtype === modelDefinition.webgpuDtype
                         ? modelDefinition.webgpuDownloadBytes
-                        : modelDefinition.wasmDownloadBytes
+                        : modelDefinition.webgpuFallbackBytes || modelDefinition.wasmDownloadBytes
                 };
             }
         } catch (error) {
@@ -267,6 +274,8 @@ const loadRuntime = async (requestedModelKey, preferWasm = false) => {
             const generator = await pipeline('text-generation', modelDefinition.id, {
                 device: execution.device,
                 dtype: execution.dtype,
+                // Alcune versioni (es. Gemma 1B a 8 bit) sono un file unico, senza file di dati separato.
+                ...(modelDefinition.singleFileDtypes?.includes(execution.dtype) ? { use_external_data_format: false } : {}),
                 progress_callback: progressCallback
             });
             return { generator, modelDefinition, execution };
@@ -306,6 +315,7 @@ const generate = async (requestId, input, requestedTokens, requestedModelKey, op
         // stopAtBlankLine ferma la scrittura alla prima riga vuota dopo del testo:
         // serve quando si chiede un solo paragrafo.
         const stopper = new InterruptableStoppingCriteria();
+        currentStopper = stopper;
         let streamedText = '';
         let lastPartialAt = 0;
         const streamer = runtime.generator.tokenizer ? new TextStreamer(runtime.generator.tokenizer, {
@@ -329,12 +339,17 @@ const generate = async (requestId, input, requestedTokens, requestedModelKey, op
             repetition_penalty: modelDefinition.repetitionPenalty,
             return_full_text: false,
             stopping_criteria: stopper,
+            // Opzioni del modello per il formato della chat (es. Qwen3: niente "ragionamento" nascosto).
+            ...(Array.isArray(input) && modelDefinition.chatTemplateKwargs
+                ? { tokenizer_encode_kwargs: modelDefinition.chatTemplateKwargs }
+                : {}),
             ...(streamer ? { streamer } : {})
         });
         const text = (typeof input === 'string'
             ? String(output?.[0]?.generated_text || '').trim()
             : getGeneratedText(output)) || streamedText.trim();
-        if (!text) throw new Error('EMPTY_MODEL_RESPONSE');
+        // Fermato dall'utente prima di scrivere qualcosa: risposta vuota, non un errore.
+        if (!text && !stopper.interrupted) throw new Error('EMPTY_MODEL_RESPONSE');
         postStatus('ready', { progress: null, ...modelDetail, ...execution });
         self.postMessage({ type: 'result', requestId, text });
     } catch (error) {
@@ -354,6 +369,8 @@ self.addEventListener('message', event => {
             const message = error instanceof Error ? error.message : String(error);
             self.postMessage({ type: 'preload-error', modelKey: data.modelKey, message });
         });
+    } else if (data.type === 'interrupt') {
+        currentStopper?.interrupt();
     } else if (data.type === 'generate' && typeof data.requestId === 'string' && (Array.isArray(data.messages) || typeof data.prompt === 'string')) {
         const input = typeof data.prompt === 'string' ? data.prompt : data.messages;
         void generate(data.requestId, input, data.maxNewTokens, data.modelKey, {

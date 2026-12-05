@@ -8,19 +8,31 @@
 
 Koda uses Transformers.js 4.2.0 and the text-generation pipeline in a dedicated Web Worker. Gemma 3 1B is the only local model: Settings show its download state, size, license and removal control. It is stored in the OPFS directory `koda-transformers-cache-gemma3-1b-v1`. On devices without WebGPU no download is offered and Koda uses only its deterministic, verified answers.
 
-Gemma 3 1B is distributed under the [Gemma Terms of Use](https://ai.google.dev/gemma/terms). SmolLM2 135M was removed (weak Italian); its OPFS directory is deleted on startup. Gemma 3 270M was evaluated and rejected: its Italian output was ungrammatical and factually wrong in manual tests.
+Gemma 3 1B is distributed under the [Gemma Terms of Use](https://ai.google.dev/gemma/terms). SmolLM2 135M was removed (weak Italian); its OPFS directory is deleted on startup.
 
-### Model-first chat (Gemma 3 1B)
+### Model choice (December 2026)
 
-When the selected model has the `freeChat` capability and is downloaded:
+Models compared on the same Italian tasks (Prompt Optimizer, IT↔EN translation, email, short explanation):
 
-- greetings, small talk, off-topic questions, thanks and writing requests (emails, posts, checklists) are answered by the model; the guided-menu buttons stay as shortcuts under the answer;
-- a message that does not match the current guided step closes the guide and goes to free chat instead of repeating the question;
-- catalog answers keep the verified deterministic cards; the model only writes a one- or two-sentence introduction, rejected if it names other tools, prices, URLs or numbers absent from the records;
-- the Prompt Optimizer uses the model; output is cleaned (preface, bold headings, text after section 7 removed) and rejected if it invents numbers or quoted titles;
-- every rejected answer falls back to the deterministic text and is logged in the browser console as `[Koda AI] … scartata dai controlli`.
+| Model | Result |
+| --- | --- |
+| Gemma 3 270M | Rejected: loses the topic, invents content, cannot translate a simple sentence. |
+| Qwen3 1.7B (1.4 GB) | Rejected: terse sections, grammar errors, occasional Chinese words. |
+| **Gemma 3 1B (763 MB)** | **Chosen**: correct, natural Italian; good translations; detailed 7-point prompts. |
 
-Without the model (not downloaded or no WebGPU) Koda keeps the deterministic behaviour: guided menu, Prompt Optimizer draft and catalog cards.
+Gemma 3 1B needs WebGPU. On the CPU (WASM) the `q4` file does not load (`GatherBlockQuantized` is missing) and the 8-bit file loads but runs out of browser memory (`std::bad_alloc`). Inside Android WebView apps a GPU driver failure closes the whole app; the crash guard pauses the model after such a crash. Running Gemma natively in the Android app (MediaPipe/LiteRT) is the planned fix.
+
+### Home chat (Koda Studio engine)
+
+The Home keeps its original look. The input bar has two toggles:
+
+- **Prompt Optimizer** — system prompt with the user's 7-parameter rules (RUOLO, PUBBLICO, TIPO DI CONTENUTO, OBIETTIVO, TONO, VINCOLI, RIFERIMENTI). The Santa Claus letter example and the request are sent in **one** user message: when the example was a previous chat turn, Gemma performed the task instead of writing the prompt. Output is cut after the paragraph of point 7, cleaned, and accepted only with at least 6 headings; otherwise the deterministic 7-point draft is shown.
+- **Traduci** — target language selector (IT, EN, ES, FR, DE, PT); prefaces, notes and added quotes are removed.
+- Neither toggle active — free chat with the last 6 messages as history; written texts are returned without introductions or closing notes.
+
+Text is streamed while the model writes (`partial` worker messages) and the send button becomes **Stop** (`interrupt`). Without the model, chat and translation explain how to download it and the consent dialog opens; the optimizer returns the deterministic draft.
+
+The older guided/catalog engine (`sendLocalMessageStream`) is still in `local-ai.js` and covered by tests, but the Home uses `sendStudioMessageStream`.
 
 ## Runtime Flow
 

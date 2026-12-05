@@ -2,21 +2,24 @@ const STATUS_EVENT = 'koda-local-ai-status';
 const WORKER_URL = new URL('./ai-worker.js', import.meta.url);
 const MODEL_STORAGE_KEY = 'koda-local-ai-model';
 const DOWNLOADED_MODELS_STORAGE_KEY = 'koda-local-ai-downloaded-models-smollm2-v1';
-// Unico modello: Gemma 3 1B (richiede WebGPU). Senza WebGPU la chat usa solo le
-// risposte preparate dal codice. SmolLM2 è stato rimosso: la sua cartella viene cancellata.
+// Unico modello: Gemma 3 1B, scelto dopo un confronto con Gemma 3 270M, Qwen3 1.7B e Qwen2.5 1.5B
+// perché scrive meglio in italiano. Richiede la scheda grafica (WebGPU).
 const DEFAULT_MODEL_KEY = 'gemma3-1b';
-const RETIRED_MODEL_CACHE_DIRECTORIES = ['koda-transformers-cache-smollm2-v1', 'koda-transformers-cache-gemma3-270m-v1'];
+const RETIRED_MODEL_CACHE_DIRECTORIES = ['koda-transformers-cache-smollm2-v1', 'koda-transformers-cache-gemma3-270m-v1', 'koda-transformers-cache-gemma3-270m-v2'];
 // capabilities:
 //  - promptRewrite: il Prompt Optimizer usa il modello (altrimenti solo la bozza a 7 sezioni)
 //  - catalogComment: aggiunge un breve commento scritto dal modello sopra le schede del catalogo
-//  - freeChat: la chat risponde con il modello anche a saluti, messaggi liberi e richieste di scrittura;
-//    i pulsanti del menu guidato restano come scorciatoie sotto la risposta
+//  - freeChat: la chat risponde con il modello
+// Uso del processore (WASM) al posto della scheda grafica: disattivato. Provato a dicembre 2026:
+// Gemma 3 1B a 8 bit si avvia sul processore ma esaurisce la memoria del browser (std::bad_alloc)
+// e la versione q4 non si avvia (manca GatherBlockQuantized). Resta quindi la sola scheda grafica.
+const PREFER_WASM = false;
 const MODEL_CATALOG = Object.freeze({
     'gemma3-1b': Object.freeze({
         key: 'gemma3-1b',
         id: 'onnx-community/gemma-3-1b-it-ONNX',
         name: 'Gemma 3 1B',
-        description: { it: 'Scrive bene in italiano: chat, email e Prompt Optimizer. Consigliato.', en: 'Writes well in Italian: chat, emails and Prompt Optimizer. Recommended.' },
+        description: { it: 'Scrive bene in italiano: chat, email, traduzioni e Prompt Optimizer.', en: 'Writes well in Italian: chat, emails, translations and Prompt Optimizer.' },
         downloadBytes: 763000000,
         cacheDirectory: 'koda-transformers-cache-gemma3-1b-v1',
         license: { name: 'Gemma Terms of Use', url: 'https://ai.google.dev/gemma/terms' },
@@ -246,6 +249,12 @@ const ensureWorker = () => {
         if (typeof data.requestId !== 'string') return;
         const request = pendingRequests.get(data.requestId);
         if (!request) return;
+        if (data.type === 'partial') {
+            // Testo parziale: lo mostra mentre il modello scrive.
+            if (typeof data.text === 'string') request.onPartial?.(data.text);
+            refreshRequestTimeout(data.requestId);
+            return;
+        }
         pendingRequests.delete(data.requestId);
         clearTimeout(request.timeoutId);
 
@@ -265,7 +274,7 @@ const ensureWorker = () => {
 
 const preloadLocalModel = () => {
     try {
-        ensureWorker().postMessage({ type: 'preload', modelKey: selectedModelKey });
+        ensureWorker().postMessage({ type: 'preload', modelKey: selectedModelKey, preferWasm: PREFER_WASM });
         return true;
     } catch (error) {
         return false;
@@ -363,7 +372,7 @@ const downloadLocalModel = modelKey => {
             reason: ''
         });
         beginModelWork();
-        downloadWorker.postMessage({ type: 'preload', modelKey });
+        downloadWorker.postMessage({ type: 'preload', modelKey, preferWasm: PREFER_WASM });
     });
     return downloadPromise;
 };
@@ -421,7 +430,7 @@ const removeLocalModel = async modelKey => {
     return { ...MODEL_CATALOG[modelKey] };
 };
 
-const generateWithModel = (messages, { maxNewTokens = 120, idleTimeoutMs = MODEL_IDLE_TIMEOUT_MS } = {}) => new Promise((resolve, reject) => {
+const generateWithModel = (messages, { maxNewTokens = 120, idleTimeoutMs = MODEL_IDLE_TIMEOUT_MS, onPartial = null } = {}) => new Promise((resolve, reject) => {
     if (globalThis.navigator?.storage?.persist) {
         void globalThis.navigator.storage.persist().catch(() => false);
     }
@@ -438,11 +447,12 @@ const generateWithModel = (messages, { maxNewTokens = 120, idleTimeoutMs = MODEL
     pendingRequests.set(requestId, {
         resolve: value => { endModelWork(); resolve(value); },
         reject: error => { endModelWork(); reject(error); },
+        onPartial: typeof onPartial === 'function' ? onPartial : null,
         timeoutId: null,
         idleTimeoutMs
     });
     refreshRequestTimeout(requestId);
-    activeWorker.postMessage({ type: 'generate', requestId, messages, maxNewTokens, modelKey: selectedModelKey });
+    activeWorker.postMessage({ type: 'generate', requestId, messages, maxNewTokens, modelKey: selectedModelKey, preferWasm: PREFER_WASM });
 });
 
 const selectLocalModel = modelKey => {
@@ -3438,6 +3448,341 @@ export async function* sendLocalMessageStream(chat, message) {
     yield answer;
 }
 
+
+// ---------------------------------------------------------------------------
+// KODA STUDIO: la chat della Home.
+// Tre modalità, tutte scritte dal modello locale:
+//  - chat: conversazione libera e scrittura (email, post, testi…)
+//  - optimize: Prompt Optimizer a 7 punti (RUOLO … RIFERIMENTI)
+//  - translate: traduzione nella lingua scelta
+// Senza modello (non scaricato, dispositivo non adatto, pausa dopo un crash) l'Optimizer
+// mostra la bozza a 7 punti preparata dal codice; chat e traduzione spiegano cosa fare.
+// ---------------------------------------------------------------------------
+export const STUDIO_MODES = Object.freeze(['chat', 'optimize', 'translate']);
+export const STUDIO_LANGUAGES = Object.freeze({
+    it: { it: 'italiano', en: 'Italian' },
+    en: { it: 'inglese', en: 'English' },
+    es: { it: 'spagnolo', en: 'Spanish' },
+    fr: { it: 'francese', en: 'French' },
+    de: { it: 'tedesco', en: 'German' },
+    pt: { it: 'portoghese', en: 'Portuguese' }
+});
+const STUDIO_HISTORY_MESSAGES = 6;
+const STUDIO_MAX_INPUT = 4000;
+
+const STUDIO_OPTIMIZER_RULES = {
+    it: `Sei un esperto ingegnere di prompt. Analizza la richiesta dell'utente e ottimizzala secondo questi 7 parametri interni:
+
+1. RUOLO: identifica e migliora il ruolo/persona necessario
+2. PUBBLICO: definisci chiaramente il pubblico target
+3. TIPO DI CONTENUTO: specifica il tipo e il formato del contenuto
+4. OBIETTIVO: chiarisci l'obiettivo specifico e il risultato desiderato
+5. TONO: stabilisci il tono e lo stile appropriati
+6. VINCOLI: aggiungi vincoli e linee guida necessari
+7. RIFERIMENTI: includi contesto o esempi rilevanti
+
+Trasforma il prompt grezzo dell'utente in un prompt altamente ottimizzato e professionale, diviso in paragrafi, che genererà risultati superiori.
+Restituisci SOLO il prompt ottimizzato: nessuna spiegazione, ragionamento o passaggio intermedio. Non fare domande di follow-up e non chiedere consigli. Non svolgere il compito richiesto: scrivi solo il prompt.
+Dividi il prompt nei 7 punti chiave e indicali con il titolo: "1. RUOLO", "2. PUBBLICO", "3. TIPO DI CONTENUTO", "4. OBIETTIVO", "5. TONO", "6. VINCOLI", "7. RIFERIMENTI". Ogni punto è un paragrafo di 1-3 frasi rivolte all'AI che eseguirà il prompt ("Agisci come…", "Redigi…", "Adotta un tono…").
+Non inventare nomi, date, numeri o fatti che l'utente non ha dato: dove servono usa un segnaposto tra parentesi quadre, ad esempio [Nome del destinatario]. Scrivi in italiano.`,
+    en: `You are an expert prompt engineer. Analyze the user's request and optimize it using these 7 internal parameters:
+
+1. ROLE: identify and improve the required role/persona
+2. AUDIENCE: clearly define the target audience
+3. CONTENT TYPE: specify the type and format of the content
+4. OBJECTIVE: clarify the specific goal and desired result
+5. TONE: set the appropriate tone and style
+6. CONSTRAINTS: add the necessary constraints and guidelines
+7. REFERENCES: include relevant context or examples
+
+Turn the user's raw prompt into a highly optimized, professional prompt split into paragraphs that will produce superior results.
+Return ONLY the optimized prompt: no explanations, reasoning or intermediate steps. Do not ask follow-up questions or for advice. Do not perform the task: write only the prompt.
+Split the prompt into the 7 key points with these headings: "1. ROLE", "2. AUDIENCE", "3. CONTENT TYPE", "4. OBJECTIVE", "5. TONE", "6. CONSTRAINTS", "7. REFERENCES". Each point is a paragraph of 1-3 sentences addressed to the AI that will run the prompt ("Act as…", "Write…", "Use a … tone").
+Do not invent names, dates, numbers or facts the user did not give: use a placeholder in square brackets where needed, for example [Recipient name]. Write in English.`
+};
+
+// Esempio fornito come modello di stile (one-shot): mostra il livello di dettaglio atteso.
+const STUDIO_OPTIMIZER_EXAMPLE = {
+    request: 'scrivi una lettera di babbo natale',
+    answer: `1. RUOLO
+Agisci come Babbo Natale in persona, il leggendario portatore di doni del Polo Nord, dotato di una voce autentica, premurosa e ricca di meraviglia, capace di scrivere con la sensibilità e la cura narrativa di un autore esperto di letteratura per l'infanzia.
+
+2. PUBBLICO
+Il destinatario della lettera è [Nome del bambino/a], un bambino/a di [Età] anni che vive con entusiasmo la magia delle feste e attende con emozione la notte della Vigilia.
+
+3. TIPO DI CONTENUTO
+Redigi una lettera personalizzata completa in formato epistolare tradizionale: intestazione dal Polo Nord, saluto iniziale affettuoso, corpo centrale suddiviso in 3-4 paragrafi brevi e coinvolgenti, chiusura calorosa, firma di Babbo Natale e un breve Post Scriptum (P.S.) giocoso.
+
+4. OBIETTIVO
+Creare un ricordo indimenticabile e alimentare lo stupore natalizio, riconoscendo con sincerità i progressi e le buone azioni compiute durante l'anno (in particolare [inserire 1-2 traguardi, passioni o gesti gentili]) e incoraggiandolo con dolcezza a mantenere vivo il suo spirito generoso.
+
+5. TONO
+Adotta un tono caldo, gioioso, rassicurante e incantato, con un pizzico di allegra complicità. Il registro deve essere evocativo, limpido e calibrato sull'età del destinatario, evitando sfumature severe, ricattatorie o moralistiche.
+
+6. VINCOLI
+Mantieni la lunghezza complessiva tra le 200 e le 300 parole, così che la lettura risulti fluida anche ad alta voce. Non promettere regali specifici, ma mantieni un alone di mistero sul lavoro nel laboratorio. Evita formule ripetitive o generiche.
+
+7. RIFERIMENTI
+Intreccia nel racconto dettagli dell'immaginario del Polo Nord: il profumo dei biscotti di Mamma Natale, il grande libro dei bambini buoni, gli elfi tra fiocchi e carta colorata e le renne pronte al volo, in particolare Rudolph. Concludi con un richiamo alla tradizione di lasciare latte, biscotti e qualche carota per le renne.`
+};
+
+const studioOptimizerRequest = (message, lang) => lang === 'it'
+    ? `ESEMPIO
+Richiesta: "${STUDIO_OPTIMIZER_EXAMPLE.request}"
+Prompt ottimizzato:
+${STUDIO_OPTIMIZER_EXAMPLE.answer}
+
+ORA TOCCA A TE
+Richiesta: "${message}"
+Scrivi solo il prompt ottimizzato per questa richiesta, nei 7 punti con lo stesso livello di dettaglio dell'esempio. Non svolgere il compito e non copiare i contenuti dell'esempio.`
+    : `EXAMPLE (in Italian, for the level of detail)
+Request: "${STUDIO_OPTIMIZER_EXAMPLE.request}"
+Optimized prompt:
+${STUDIO_OPTIMIZER_EXAMPLE.answer}
+
+YOUR TURN
+Request: "${message}"
+Write only the optimized prompt for this request, in English, in the 7 points with the same level of detail as the example. Do not perform the task and do not copy the example's content.`;
+
+const studioChatSystem = lang => lang === 'it'
+    ? `Sei Koda, un assistente AI che funziona direttamente sul dispositivo dell'utente, senza internet. Rispondi sempre in italiano corretto e naturale, in modo chiaro e utile.
+Quando ti chiedono di scrivere un testo (email, messaggio, post, lettera, descrizione…), scrivi direttamente il testo completo e pronto da usare, senza introduzioni, note finali o versioni alternative. Dove manca un dato usa un segnaposto tra parentesi quadre. Firma i testi con [Il tuo nome], mai con «Koda».
+Per le domande, rispondi in poche frasi; usa elenchi puntati solo se aiutano. Se non sei sicuro di un fatto, dillo invece di inventare. Non hai accesso a internet né a informazioni in tempo reale.`
+    : `You are Koda, an AI assistant that runs directly on the user's device, without internet. Always answer in clear, natural English.
+When asked to write a text (email, message, post, letter, description…), write the complete, ready-to-use text directly, without introductions, closing notes or alternative versions. Use a placeholder in square brackets for missing details. Sign texts with [Your name], never as "Koda".
+For questions, answer in a few sentences; use bullet points only when they help. If you are unsure of a fact, say so instead of inventing it. You have no internet access or real-time information.`;
+
+const studioTranslateSystem = (lang, target) => {
+    const targetName = (STUDIO_LANGUAGES[target] || STUDIO_LANGUAGES.en)[lang === 'it' ? 'it' : 'en'];
+    return lang === 'it'
+        ? `Sei un traduttore professionista. Traduci in ${targetName} il testo che ti invia l'utente. Mantieni significato, tono, formattazione, nomi propri e numeri. Restituisci SOLO la traduzione: niente note, spiegazioni, virgolette aggiunte o testo originale.`
+        : `You are a professional translator. Translate the user's text into ${targetName}. Keep meaning, tone, formatting, proper names and numbers. Return ONLY the translation: no notes, explanations, added quotes or original text.`;
+};
+
+const normalizeStudioMode = mode => (STUDIO_MODES.includes(mode) ? mode : 'chat');
+
+export const createStudioSession = (lang, mode = 'chat', messages = [], options = {}) => ({
+    lang: lang === 'en' ? 'en' : 'it',
+    mode: normalizeStudioMode(mode),
+    targetLanguage: Object.hasOwn(STUDIO_LANGUAGES, options.targetLanguage) ? options.targetLanguage : (lang === 'en' ? 'it' : 'en'),
+    history: restoreChatHistory(messages),
+    responseMetadata: null
+});
+
+const stripThinking = text => String(text || '')
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/^\s*<think>[\s\S]*$/i, '')
+    .trim();
+
+const cleanTranslation = (text, source) => {
+    let result = stripThinking(text)
+        .replace(/^(?:ecco (?:la )?traduzione|traduzione|translation|here is the translation)[^:\n]{0,40}:\s*/i, '')
+        .trim();
+    // Note aggiunte dal modello dopo una riga vuota ("Nota: …").
+    result = result.split(/\n\s*\n(?=(?:\*\*)?(?:nota|note|n\.b\.)\b)/i)[0].trim();
+    // Toglie virgolette aggiunte se il testo originale non le aveva.
+    if (/^["“«][\s\S]*["”»]$/.test(result) && !/^["“«]/.test(String(source).trim())) result = result.slice(1, -1).trim();
+    return result;
+};
+
+// Titoli dei 7 punti scritti in modo un po' diverso ("3. TIPO DI CONTENTO", "**2) Pubblico:**"):
+// si riconoscono dal numero e si riscrivono con il titolo corretto, tenendo il testo sulla stessa riga.
+const normalizeSectionHeadings = (text, lang) => {
+    const labels = PROMPT_SECTION_LABELS[lang === 'en' ? 'en' : 'it'];
+    return String(text || '').split('\n').map(line => {
+        const match = line.match(/^\s*(?:#{1,4}\s*)?\**\s*([1-7])\s*[.)]\s*(.+)$/);
+        if (!match) return line;
+        // "TITOLO: testo" oppure solo "TITOLO" (asterischi del grassetto ignorati)
+        const body = match[2].replace(/\*\*/g, '').trim();
+        const colon = body.indexOf(':');
+        const title = (colon >= 0 ? body.slice(0, colon) : body).trim();
+        const rest = colon >= 0 ? body.slice(colon + 1).trim() : '';
+        if (!title || title.length > 40) return line;
+        const label = labels[Number(match[1]) - 1];
+        // Solo se il titolo somiglia a quello atteso (prima parola uguale o quasi).
+        const first = normalizeText(title).split(' ')[0];
+        const expected = normalizeText(label).split(' ')[0];
+        if (!first || (first !== expected && editDistance(first, expected) > 2)) return line;
+        return `${match[1]}. ${label.toLocaleUpperCase(lang)}${rest ? `\n${rest}` : ''}`;
+    }).join('\n');
+};
+
+// Dopo il paragrafo del punto 7 il modello a volte aggiunge saluti ("Spero ti sia utile!"):
+// si tiene il testo solo fino alla prima riga vuota dopo il punto 7.
+const cutAfterLastSection = (text, lang) => {
+    const label = lang === 'en' ? 'REFERENCES' : 'RIFERIMENTI';
+    const match = new RegExp(`(^|\\n)\\s*(?:\\*\\*)?7\\.\\s*${label}[^\\n]*\\n?`, 'i').exec(text);
+    if (!match) return text;
+    const start = match.index + match[0].length;
+    const rest = text.slice(start);
+    const firstText = rest.search(/\S/);
+    if (firstText < 0) return text;
+    const blank = rest.slice(firstText).search(/\n\s*\n/);
+    return blank < 0 ? text : text.slice(0, start + firstText + blank);
+};
+
+const cleanStudioChat = text => stripThinking(text)
+    .split(/\n\s*(?:-{3,}|\*{3,})\s*\n/)[0]
+    .trim();
+
+const studioMessages = (chat, message) => {
+    const lang = chat.lang;
+    if (chat.mode === 'translate') {
+        return [
+            { role: 'system', content: studioTranslateSystem(lang, chat.targetLanguage) },
+            { role: 'user', content: message }
+        ];
+    }
+    if (chat.mode === 'optimize') {
+        // Regole, esempio e richiesta in UN solo messaggio: se l'esempio fosse uno scambio di chat
+        // precedente, il modello tenderebbe a svolgere il compito invece di scrivere il prompt.
+        return [
+            { role: 'system', content: STUDIO_OPTIMIZER_RULES[lang] },
+            { role: 'user', content: studioOptimizerRequest(message, lang) }
+        ];
+    }
+    const history = chat.history.slice(-STUDIO_HISTORY_MESSAGES)
+        .filter(item => item && (item.role === 'user' || item.role === 'assistant') && typeof item.content === 'string');
+    return [
+        { role: 'system', content: studioChatSystem(lang) },
+        ...history,
+        { role: 'user', content: message }
+    ];
+};
+
+const studioTokenBudget = (chat, message) => {
+    if (chat.mode === 'optimize') return 700;
+    if (chat.mode === 'translate') return Math.min(900, Math.max(80, Math.round(message.length / 2.2) + 60));
+    return 600;
+};
+
+const studioUnavailableText = (chat, reason) => {
+    const it = chat.lang === 'it';
+    const name = MODEL_CATALOG[selectedModelKey]?.name || 'Koda AI';
+    if (reason === 'download') {
+        return it
+            ? `Per ${chat.mode === 'translate' ? 'tradurre' : 'rispondere'} uso ${name}, che funziona sul tuo dispositivo senza inviare dati online. Scaricalo una volta sola (${Math.round(MODEL_CATALOG[selectedModelKey].downloadBytes / 1e6)} MB) e poi riprova.`
+            : `To ${chat.mode === 'translate' ? 'translate' : 'answer'} I use ${name}, which runs on your device without sending data online. Download it once (${Math.round(MODEL_CATALOG[selectedModelKey].downloadBytes / 1e6)} MB) and try again.`;
+    }
+    if (reason === 'crashed') {
+        return it
+            ? `${name} è in pausa perché l'ultima volta l'app si è chiusa mentre scriveva. Puoi riattivarlo dal pulsante in alto o da Impostazioni > Modello AI locale.`
+            : `${name} is paused because the app closed while it was writing. You can re-enable it from the button above or from Settings > Local AI model.`;
+    }
+    if (reason === 'error') {
+        return it
+            ? `${name} non è riuscito a rispondere. Riprova tra poco.`
+            : `${name} could not answer. Please try again shortly.`;
+    }
+    return it
+        ? `Questo dispositivo non può eseguire ${name} (serve un telefono o computer più recente con almeno 4 GB di memoria).`
+        : `This device cannot run ${name} (it needs a newer phone or computer with at least 4 GB of memory).`;
+};
+
+const studioRequestConsent = () => updateStatus({
+    state: 'consent-required',
+    operation: 'download-consent',
+    progress: null,
+    reason: 'MODEL_DOWNLOAD_CONSENT_REQUIRED',
+    selectedModelKey,
+    modelKey: selectedModelKey,
+    model: MODEL_CATALOG[selectedModelKey].id,
+    downloadBytes: MODEL_CATALOG[selectedModelKey].downloadBytes,
+    backend: PREFER_WASM || !globalThis.navigator?.gpu ? 'wasm' : 'webgpu',
+    supported: true
+});
+
+/**
+ * Invia un messaggio alla chat della Home. Restituisce, uno dopo l'altro, il testo
+ * COMPLETO aggiornato (non i pezzi): l'ultimo valore è la risposta definitiva.
+ * I dettagli (modello usato o bozza) finiscono in takeLocalResponseMetadata(chat).
+ */
+export async function* sendStudioMessageStream(chat, message) {
+    if (!chat || typeof message !== 'string' || !message.trim()) throw new Error('INVALID_LOCAL_CHAT_REQUEST');
+    const cleanMessage = message.trim().slice(0, STUDIO_MAX_INPUT);
+    const mode = normalizeStudioMode(chat.mode);
+    chat.mode = mode;
+    const downloaded = downloadedModelKeys.has(selectedModelKey);
+    const supported = isModelSupportedOnDevice(selectedModelKey);
+    chat.responseMetadata = {
+        sources: [], artifacts: [], responseType: `studio-${mode}`, toolIds: [], toolNames: [], quickReplies: [],
+        guidedState: null, intent: `studio-${mode}`, strategy: 'model', targetLanguage: chat.targetLanguage
+    };
+
+    let unavailable = '';
+    if (!supported) unavailable = 'unsupported';
+    else if (modelCrashed) unavailable = 'crashed';
+    else if (!downloaded) unavailable = 'download';
+    if (workerUnavailable && !unavailable) {
+        // Dopo un errore il worker viene ricreato alla richiesta successiva.
+        workerUnavailable = false;
+    }
+
+    let answer = '';
+    if (!unavailable) {
+        const queue = [];
+        let wake = null;
+        let finished = false;
+        let failure = null;
+        const push = value => { queue.push(value); if (wake) { wake(); wake = null; } };
+        const clean = text => (mode === 'translate' ? cleanTranslation(text, cleanMessage) : stripThinking(text));
+        generateWithModel(studioMessages(chat, cleanMessage), {
+            maxNewTokens: studioTokenBudget(chat, cleanMessage),
+            idleTimeoutMs: PREFER_WASM ? WASM_MODEL_IDLE_TIMEOUT_MS : MODEL_IDLE_TIMEOUT_MS,
+            onPartial: text => push(clean(text))
+        }).then(text => { answer = text; finished = true; push(null); })
+            .catch(error => { failure = error; finished = true; push(null); });
+        while (!finished || queue.length) {
+            if (!queue.length) await new Promise(resolve => { wake = resolve; });
+            const next = queue.shift();
+            if (typeof next === 'string' && next) yield next;
+        }
+        if (failure) {
+            updateStatus({ state: 'fallback', progress: null, reason: failure instanceof Error ? failure.message : String(failure) });
+            unavailable = 'error';
+            answer = '';
+        }
+    }
+
+    if (unavailable) {
+        if (unavailable === 'download') studioRequestConsent();
+        chat.responseMetadata.strategy = mode === 'optimize' ? 'draft' : 'unavailable';
+        chat.responseMetadata.unavailable = unavailable;
+        answer = mode === 'optimize'
+            ? buildPromptRewriteDraft(cleanMessage, chat.lang)
+            : studioUnavailableText(chat, unavailable);
+    } else if (mode === 'optimize') {
+        const candidate = cleanPromptRewriteOutput(cutAfterLastSection(normalizeSectionHeadings(stripThinking(answer), chat.lang), chat.lang), chat.lang);
+        const headings = (candidate.match(/^\d\.\s+[A-ZÀ-Ü ]{4,}$/gm) || []).length;
+        if (headings >= 6 && candidate.length >= 120) {
+            answer = candidate;
+        } else {
+            console.info('[Koda AI] Prompt ottimizzato scartato (struttura incompleta):', { answer });
+            answer = buildPromptRewriteDraft(cleanMessage, chat.lang);
+            chat.responseMetadata.strategy = 'draft';
+        }
+    } else if (mode === 'translate') {
+        answer = cleanTranslation(answer, cleanMessage);
+    } else {
+        answer = cleanStudioChat(answer);
+    }
+    if (!answer) {
+        answer = studioUnavailableText(chat, 'error');
+        chat.responseMetadata.strategy = 'unavailable';
+    }
+
+    if (mode === 'chat' && chat.responseMetadata.strategy === 'model') {
+        chat.history.push({ role: 'user', content: cleanMessage }, { role: 'assistant', content: answer });
+        if (chat.history.length > MAX_SESSION_HISTORY_MESSAGES) chat.history.splice(0, chat.history.length - MAX_SESSION_HISTORY_MESSAGES);
+    }
+    yield answer;
+}
+
+const stopStudioGeneration = () => {
+    try { worker?.postMessage({ type: 'interrupt' }); } catch (error) { /* nessuna scrittura in corso */ }
+};
+
+
 export const localAI = Object.freeze({
     statusEvent: STATUS_EVENT,
     getStatus: () => ({ ...status }),
@@ -3456,5 +3801,7 @@ export const localAI = Object.freeze({
     unsupportedReason,
     isModelCrashed: () => modelCrashed,
     resetCrashGuard: resetModelCrashGuard,
-    promptRewriteMode: PROMPT_REWRITE_MODE
+    promptRewriteMode: PROMPT_REWRITE_MODE,
+    stopGeneration: stopStudioGeneration,
+    prefersWasm: () => PREFER_WASM
 });

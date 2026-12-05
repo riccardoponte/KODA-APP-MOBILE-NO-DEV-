@@ -2916,6 +2916,43 @@
             outline: none;
         }
 
+        /* Due pulsanti affiancati (Prompt Optimizer e Traduci): un po' meno spazio tra loro */
+        .chat-mode-toggle + .chat-mode-toggle {
+            margin-left: -6px;
+        }
+
+        /* Lingua di destinazione, visibile solo con Traduci attivo */
+        .chat-translate-target {
+            align-self: flex-end;
+            height: 36px;
+            max-width: 132px;
+            padding: 0 10px;
+            border: 1px solid var(--Koda-accent);
+            border-radius: 18px;
+            background: color-mix(in srgb, var(--Koda-accent) 12%, transparent);
+            color: var(--Koda-accent);
+            font: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .chat-translate-target option {
+            background: var(--Koda-card);
+            color: var(--Koda-text);
+        }
+
+        #chat-send-btn.is-stop {
+            background-color: var(--Koda-text);
+            color: var(--Koda-bg);
+        }
+
+        #chat-send-btn.is-stop svg {
+            width: 16px;
+            height: 16px;
+        }
+
         .local-ai-status {
             position: absolute;
             left: 14px;
@@ -8817,7 +8854,8 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding-top: 15vh;
+            /* Barra in alto, subito sotto la barra di stato: niente spazio vuoto sopra */
+            padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
             opacity: 0;
             visibility: hidden;
             transition: opacity 0.2s cubic-bezier(0.25, 1, 0.5, 1);
@@ -8829,21 +8867,62 @@
         }
 
         .spotlight-input-container {
-            width: 90%;
+            width: calc(100% - 24px);
             max-width: 700px;
             position: relative;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .spotlight-field {
+            flex: 1 1 auto;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            height: 48px;
+            padding: 0 16px;
+            border-radius: 24px;
+            background: var(--Koda-bg-light);
+            border: 1.5px solid transparent;
+            transition: border-color 0.2s;
+        }
+
+        .spotlight-field:focus-within {
+            border-color: var(--Koda-accent);
+        }
+
+        .spotlight-field svg {
+            flex: 0 0 auto;
+            width: 20px;
+            height: 20px;
+            color: var(--Koda-text-secondary);
         }
 
         .spotlight-input {
+            flex: 1 1 auto;
+            min-width: 0;
             width: 100%;
             background: transparent;
             border: none;
-            border-bottom: 3px solid var(--Koda-accent);
-            font-size: clamp(24px, 5vw, 42px);
-            font-weight: 900;
+            font-size: 16px;
+            font-weight: 600;
             color: var(--Koda-text);
-            padding: 10px 0;
+            padding: 0;
             outline: none;
+        }
+
+        .spotlight-cancel {
+            flex: 0 0 auto;
+            background: none;
+            border: none;
+            color: var(--Koda-text);
+            font: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            padding: 8px 2px;
+            cursor: pointer;
         }
 
         .spotlight-input::placeholder {
@@ -8851,10 +8930,11 @@
         }
 
         .spotlight-results {
-            width: 90%;
+            width: calc(100% - 24px);
             max-width: 700px;
-            margin-top: 30px;
-            max-height: 60vh;
+            margin-top: 16px;
+            flex: 1 1 auto;
+            min-height: 0;
             overflow-y: auto;
             display: flex;
             flex-direction: column;
@@ -9785,6 +9865,86 @@
         }
     </style>
 
+    <style id="koda-apps">
+        /* Sezione Apps: schermata iniziale di un telefono dentro Koda */
+        .koda-launcher {
+            position: relative; overflow: hidden; isolation: isolate;
+            min-height: calc(100dvh - var(--bottom-nav-height, 70px) - 110px);
+            margin: 0 -16px; padding: 28px 14px 24px;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .koda-launcher::before {
+            content: ''; position: absolute; inset: 0; z-index: -1;
+            background:
+                radial-gradient(120% 70% at 15% 0%, color-mix(in srgb, var(--Koda-accent) 38%, transparent), transparent 60%),
+                radial-gradient(90% 60% at 100% 100%, rgba(124, 92, 255, .35), transparent 65%),
+                linear-gradient(180deg, color-mix(in srgb, var(--Koda-bg) 70%, #0b1f16), var(--Koda-bg));
+            animation: koda-wallpaper 18s ease-in-out infinite alternate;
+        }
+        @keyframes koda-wallpaper { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(-25deg); } }
+        .koda-launcher-clock { display: flex; flex-direction: column; align-items: center; margin: 8px 0 34px; animation: koda-modal-sheet-in .45s ease both; }
+        .koda-launcher-time { font-size: clamp(56px, 18vw, 84px); font-weight: 300; letter-spacing: -2px; line-height: 1; font-variant-numeric: tabular-nums; }
+        .koda-launcher-date { margin-top: 6px; font-size: 15px; font-weight: 600; color: var(--Koda-text-secondary); text-transform: capitalize; }
+        .koda-launcher-grid { width: min(100%, 420px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 2px; }
+        .koda-launcher-app {
+            display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0;
+            background: none; border: 0; padding: 0; color: var(--Koda-text); cursor: pointer; font: inherit;
+            animation: koda-app-pop .42s cubic-bezier(.2, 1.2, .4, 1) both; animation-delay: calc(.08s + var(--i) * .05s);
+        }
+        @keyframes koda-app-pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+        .koda-launcher-icon {
+            width: 62px; height: 62px; border-radius: 18px; display: grid; place-items: center;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .08);
+            transition: transform .18s ease;
+        }
+        .koda-launcher-app:active .koda-launcher-icon { transform: scale(.9); }
+        .koda-launcher-app:focus-visible { outline: none; }
+        .koda-launcher-app:focus-visible .koda-launcher-icon { outline: 2px solid var(--Koda-accent); outline-offset: 3px; }
+        .koda-launcher-label { font-size: 11.5px; letter-spacing: -.1px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+        .koda-launcher-app.is-soon { cursor: default; opacity: .55; }
+        .koda-launcher-app.is-soon .koda-launcher-icon { background: rgba(128, 128, 128, .18); border: 1.5px dashed rgba(128, 128, 128, .5); box-shadow: none; color: var(--Koda-text-secondary); }
+        .koda-launcher-app.is-soon svg { width: 24px; height: 24px; }
+        .koda-launcher-hint { margin: auto 0 0; padding-top: 40px; font-size: 12px; color: var(--Koda-text-secondary); text-align: center; max-width: 320px; }
+        body.light-mode .koda-launcher-label { text-shadow: none; }
+
+        /* Finestra dell'app aperta: a tutto schermo, sopra la barra di navigazione */
+        #koda-app-window {
+            position: fixed; inset: 0; z-index: 100001; display: flex; flex-direction: column;
+            background: var(--Koda-bg); opacity: 0; transform: scale(.2); border-radius: 40px; overflow: hidden;
+            transition: transform .34s cubic-bezier(.2, .9, .25, 1), opacity .22s ease, border-radius .34s ease;
+        }
+        #koda-app-window.is-open { opacity: 1; transform: none; border-radius: 0; }
+        .koda-app-bar {
+            display: flex; align-items: center; gap: 8px; flex: 0 0 auto;
+            padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px;
+            border-bottom: 1px solid rgba(128, 128, 128, .15);
+        }
+        .koda-app-bar b { font-size: 16px; }
+        .koda-app-bar-spacer { flex: 1; }
+        .koda-app-back {
+            display: inline-flex; align-items: center; gap: 2px; padding: 8px 10px 8px 4px; border: 0; border-radius: 999px;
+            background: none; color: var(--Koda-accent); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+        }
+        .koda-app-back svg { width: 22px; height: 22px; }
+        .koda-app-frame { flex: 1 1 auto; width: 100%; border: 0; background: var(--Koda-bg); }
+        @media (prefers-reduced-motion: reduce) {
+            .koda-launcher::before, .koda-launcher-clock, .koda-launcher-app { animation: none; }
+            #koda-app-window { transition: none; }
+        }
+    </style>
+    <style id="koda-topbar">
+        /* Barra in alto senza logo Koda: il menu si apre dall'ingranaggio a destra. */
+        .user-profile-container > .user-avatar { display: none !important; }
+        #profile-avatar-menu { margin-left: 0 !important; }
+        .koda-settings-gear svg { width: 23px; height: 23px; transition: transform .4s ease; }
+        .koda-settings-gear:hover svg, .koda-settings-gear:focus-visible svg { transform: rotate(60deg); }
+        .settings-lang-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .settings-lang-option {
+            padding: 14px 12px; border-radius: 12px; border: 1.5px solid rgba(128,128,128,.25);
+            background: var(--Koda-bg-light); color: var(--Koda-text); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+        }
+        .settings-lang-option[aria-pressed="true"] { border-color: var(--Koda-accent); color: var(--Koda-accent); background: color-mix(in srgb, var(--Koda-accent) 12%, transparent); }
+    </style>
     <style id="koda-fullscreen-modals">
         /* Tutti i modali occupano lo schermo intero (su telefono e computer).
            Sui computer il contenuto resta in una colonna centrale leggibile.
@@ -9972,12 +10132,7 @@
                         <path
                             d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" />
                     </svg></span><span data-translate="navLibrary">Libreria</span></button>
-            <button class="nav-btn" data-page="news"><span class="icon"><svg xmlns="http://www.w3.org/2000/svg"
-                        height="24" viewBox="0 0 24 24" width="24" fill="currentColor">
-                        <path d="M0 0h24v24H0z" fill="none" />
-                        <path
-                            d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z" />
-                    </svg></span><span data-translate="navNews">Notizie</span></button>
+            <button class="nav-btn" data-page="apps"><span class="icon"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" fill="currentColor"><path d="M0 0h24v24H0z" fill="none" /><path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm13 0h-2v3h-3v2h3v3h2v-3h3v-2h-3z" /></svg></span><span data-translate="navApps">Apps</span></button>
         </nav>
 
         <!-- NUOVO: FAB fisso per aggiungere app custom (chiave inglese) -->
@@ -10016,7 +10171,7 @@
     <script type="module" id="chatbot-script">
 import React, { useState, useEffect, useRef, useCallback } from 'https://esm.sh/react@18.3.1/es2022/react.mjs';
 import ReactDOMClient from 'https://esm.sh/react-dom@18.3.1/X-ZHJlYWN0QDE4LjMuMQ/es2022/client.bundle.mjs';
-import { createLocalChatSession, sendLocalMessageStream, localAI } from './local-ai.js';
+import { createLocalChatSession, sendLocalMessageStream, localAI, createStudioSession, sendStudioMessageStream } from './local-ai.js';
 
 window.kodaLocalAI = localAI;
 
@@ -10782,12 +10937,21 @@ const ChatMessageDisplay = ({
     }
   });
 };
+const TRANSLATE_TARGETS = ['en', 'it', 'es', 'fr', 'de', 'pt'];
+const TRANSLATE_TARGET_LABELS = {
+    it: { it: 'Italiano', en: 'Inglese', es: 'Spagnolo', fr: 'Francese', de: 'Tedesco', pt: 'Portoghese' },
+    en: { it: 'Italian', en: 'English', es: 'Spanish', fr: 'French', de: 'German', pt: 'Portuguese' }
+};
 const ChatInput = ({
   onSendMessage,
   isLoading,
     lang,
         mode,
-        onTogglePromptRewrite
+        onTogglePromptRewrite,
+        onToggleTranslate,
+        targetLanguage,
+        onTargetLanguage,
+        onStop
 }) => {
   const [inputValue, setInputValue] = useState('');
   const textareaRef = useRef(null);
@@ -10810,7 +10974,9 @@ const ChatInput = ({
       handleSubmit();
     }
   };
-    const isPromptRewrite = mode === 'prompt-rewrite';
+    const isPromptRewrite = mode === 'optimize';
+    const isTranslate = mode === 'translate';
+    const it = lang === 'it';
   return /*#__PURE__*/React.createElement("div", {
     id: "chat-input-container"
                 }, /*#__PURE__*/React.createElement("button", {
@@ -10837,24 +11003,67 @@ const ChatInput = ({
         d: "M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7L12 3z"
     }), /*#__PURE__*/React.createElement("path", {
         d: "M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"
-    }))), /*#__PURE__*/React.createElement("textarea", {
+    }))), /*#__PURE__*/React.createElement("button", {
+        type: "button",
+        className: "chat-mode-toggle chat-translate-toggle",
+        onClick: onToggleTranslate,
+        disabled: isLoading,
+        "aria-pressed": isTranslate,
+        title: isTranslate ? (it ? 'Disattiva Traduci' : 'Turn off Translate') : (it ? 'Attiva Traduci' : 'Turn on Translate'),
+        "aria-label": isTranslate ? (it ? 'Disattiva Traduci' : 'Turn off Translate') : (it ? 'Attiva Traduci' : 'Turn on Translate')
+    }, /*#__PURE__*/React.createElement("svg", {
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "1.8",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        "aria-hidden": "true"
+    }, /*#__PURE__*/React.createElement("path", {
+        d: "M4 5h9M8.5 3v2M6 5c.8 3 3 5.5 6 7M11 5c-.8 3.2-3 6-6.5 7.5M12 21l4.5-10L21 21M13.5 18h6"
+    }))), isTranslate ? /*#__PURE__*/React.createElement("select", {
+        className: "chat-translate-target",
+        value: targetLanguage,
+        disabled: isLoading,
+        onChange: e => onTargetLanguage(e.target.value),
+        "aria-label": it ? 'Lingua di destinazione' : 'Target language',
+        title: it ? 'Traduci in' : 'Translate to'
+    }, TRANSLATE_TARGETS.map(code => /*#__PURE__*/React.createElement("option", {
+        key: code,
+        value: code
+    }, `→ ${TRANSLATE_TARGET_LABELS[it ? 'it' : 'en'][code]}`))) : null, /*#__PURE__*/React.createElement("textarea", {
     ref: textareaRef,
     id: "chat-input",
     value: inputValue,
     onChange: e => setInputValue(e.target.value),
     onKeyDown: handleKeyPress,
         placeholder: isPromptRewrite
-            ? (lang === 'it' ? "Scrivi o incolla il prompt..." : "Write or paste the prompt...")
-            : (lang === 'it' ? "Chiedimi qualcosa..." : "Ask me anything..."),
-        maxLength: isPromptRewrite ? 4000 : undefined,
+            ? (it ? "Scrivi o incolla il prompt..." : "Write or paste the prompt...")
+            : isTranslate
+                ? (it ? "Scrivi il testo da tradurre..." : "Write the text to translate...")
+                : (it ? "Chiedimi qualcosa..." : "Ask me anything..."),
+        maxLength: 4000,
     rows: 1,
     disabled: isLoading
-  }), /*#__PURE__*/React.createElement("button", {
+  }), isLoading ? /*#__PURE__*/React.createElement("button", {
+    id: "chat-send-btn",
+    type: "button",
+    className: "is-stop",
+    onClick: onStop,
+    "aria-label": it ? "Ferma la risposta" : "Stop the response",
+    title: it ? "Ferma" : "Stop"
+    }, /*#__PURE__*/React.createElement("svg", {
+        viewBox: "0 0 24 24",
+        fill: "currentColor",
+        "aria-hidden": "true"
+    }, /*#__PURE__*/React.createElement("rect", {
+        x: "7", y: "7", width: "10", height: "10", rx: "2"
+    }))) : /*#__PURE__*/React.createElement("button", {
     id: "chat-send-btn",
     type: "button",
     onClick: handleSubmit,
-    disabled: isLoading || !inputValue.trim(),
-    "aria-label": lang === 'it' ? "Invia messaggio" : "Send message"
+    disabled: !inputValue.trim(),
+    "aria-label": it ? "Invia messaggio" : "Send message"
     }, /*#__PURE__*/React.createElement("svg", {
         viewBox: "0 0 24 24",
         fill: "none",
@@ -10888,6 +11097,12 @@ const WelcomeScreen = ({
         className: "welcome-heading"
     }, lang === 'it' ? 'Come posso aiutarti?' : 'How can I help?'));
 
+// Modalità della chat: 'chat' (libera), 'optimize' (Prompt Optimizer), 'translate' (Traduci).
+// Le conversazioni salvate con le vecchie modalità vengono convertite.
+const normalizeChatMode = mode => mode === 'optimize' || mode === 'prompt-rewrite'
+    ? 'optimize'
+    : mode === 'translate' ? 'translate' : 'chat';
+
 // --- Main App Component ---
 const App = ({
   tools,
@@ -10903,7 +11118,9 @@ const App = ({
   const [activeConversationId, setActiveConversationId] = useState(initialActiveId);
   const [isLoading, setIsLoading] = useState(false);
   const [chatSession, setChatSession] = useState(null);
-    const [chatMode, setChatMode] = useState(() => initialConversations[initialActiveId]?.mode === 'prompt-rewrite' ? 'prompt-rewrite' : 'catalog');
+    const [chatMode, setChatMode] = useState(() => normalizeChatMode(initialConversations[initialActiveId]?.mode));
+    const [targetLanguage, setTargetLanguage] = useState(() => initialConversations[initialActiveId]?.targetLanguage || (lang === 'en' ? 'it' : 'en'));
+    const stoppedRef = useRef(false);
   const messagesEndRef = useRef(null);
   const activeConversation = conversations[activeConversationId] || {
     messages: []
@@ -10921,9 +11138,9 @@ const App = ({
     try {
                 const savedConversation = initialConversations[initialActiveId];
                 const savedMessages = savedConversation?.messages || [];
-                const savedMode = savedConversation?.mode === 'prompt-rewrite' ? 'prompt-rewrite' : 'catalog';
+                const savedMode = normalizeChatMode(savedConversation?.mode);
                 setChatMode(savedMode);
-                const newSession = createChatSession(lang, tools, savedMode, savedMessages);
+                const newSession = createStudioSession(lang, savedMode, savedMessages.filter(m => m.strategy !== 'unavailable'), { targetLanguage: savedConversation?.targetLanguage });
       setChatSession(newSession);
     } catch (e) {
       console.error("Initialization Error:", e);
@@ -10937,11 +11154,14 @@ const App = ({
     let currentModelMessageId = `model-${Date.now()}`;
     markMessageFresh(currentModelMessageId);
     let accumulatedResponse = "";
+    stoppedRef.current = false;
     try {
-            if (window.getAllToolsForCurrentUser) chatSession.tools = window.getAllToolsForCurrentUser();
-            const stream = sendMessageStream(chatSession, inputText);
+            chatSession.mode = chatMode;
+            chatSession.targetLanguage = targetLanguage;
+            // Il motore restituisce ogni volta il testo completo aggiornato (scrittura in tempo reale).
+            const stream = sendStudioMessageStream(chatSession, inputText);
       for await (const chunk of stream) {
-        accumulatedResponse += chunk;
+        accumulatedResponse = chunk;
         setConversations(prev => {
           const currentMessages = prev[activeConversationId].messages.filter(m => m.sender !== MessageSender.LOADING);
           const modelMsgIndex = currentMessages.findIndex(m => m.id === currentModelMessageId);
@@ -10966,12 +11186,19 @@ const App = ({
       }
 
             const responseMetadata = window.kodaLocalAI?.takeResponseMetadata(chatSession) || { responseType: '', toolIds: [], toolNames: [], quickReplies: [], guidedState: null, intent: '', strategy: '' };
+            if (!accumulatedResponse.trim()) {
+                accumulatedResponse = stoppedRef.current
+                    ? (lang === 'it' ? 'Risposta interrotta.' : 'Response stopped.')
+                    : (lang === 'it' ? 'Si è verificato un errore. Riprova.' : 'An error occurred. Please try again.');
+            }
             setConversations(prev => ({
                 ...prev,
                 [activeConversationId]: {
                     ...prev[activeConversationId],
-                    messages: prev[activeConversationId].messages.map(message => message.id === currentModelMessageId ? {
+                    messages: prev[activeConversationId].messages.filter(m => m.sender !== MessageSender.LOADING).map(message => message.id === currentModelMessageId ? {
                         ...message,
+                        text: accumulatedResponse,
+                        mode: chatMode,
                         responseType: responseMetadata.responseType || '',
                         toolIds: responseMetadata.toolIds || [],
                         toolNames: responseMetadata.toolNames || [],
@@ -10979,7 +11206,14 @@ const App = ({
                         guidedState: responseMetadata.guidedState || null,
                         intent: responseMetadata.intent || '',
                         strategy: responseMetadata.strategy || ''
-                    } : message)
+                    } : message).concat(prev[activeConversationId].messages.some(m => m.id === currentModelMessageId) ? [] : [{
+                        id: currentModelMessageId,
+                        sender: MessageSender.MODEL,
+                        text: accumulatedResponse,
+                        mode: chatMode,
+                        responseType: responseMetadata.responseType || '',
+                        strategy: responseMetadata.strategy || ''
+                    }])
                 }
             }));
 
@@ -11034,18 +11268,18 @@ const App = ({
       [activeConversationId]: {
         ...prev[activeConversationId],
         mode: chatMode,
+        targetLanguage,
         title: isNewChat ? newTitle : prev[activeConversationId].title,
         messages: [...(prev[activeConversationId]?.messages || []), userMessage, loadingMessage]
       }
     }));
                 await streamResponse(inputText);
   };
-    const handleTogglePromptRewrite = () => {
+    const switchChatMode = nextMode => {
         if (isLoading) return;
-        const nextMode = chatMode === 'prompt-rewrite' ? 'catalog' : 'prompt-rewrite';
-        const savedMessages = conversations[activeConversationId]?.messages || [];
+        const savedMessages = (conversations[activeConversationId]?.messages || []).filter(m => m.strategy !== 'unavailable');
         setChatMode(nextMode);
-        setChatSession(createChatSession(lang, tools, nextMode, savedMessages));
+        setChatSession(createStudioSession(lang, nextMode, savedMessages, { targetLanguage }));
         setConversations(prev => ({
             ...prev,
             [activeConversationId]: {
@@ -11054,6 +11288,16 @@ const App = ({
             }
         }));
         setTimeout(() => document.getElementById('chat-input')?.focus(), 0);
+    };
+    const handleTogglePromptRewrite = () => switchChatMode(chatMode === 'optimize' ? 'chat' : 'optimize');
+    const handleToggleTranslate = () => switchChatMode(chatMode === 'translate' ? 'chat' : 'translate');
+    const handleTargetLanguage = code => {
+        setTargetLanguage(code);
+        setConversations(prev => ({ ...prev, [activeConversationId]: { ...prev[activeConversationId], targetLanguage: code } }));
+    };
+    const handleStop = () => {
+        stoppedRef.current = true;
+        localAI.stopGeneration();
     };
 
   // Copia il testo di una risposta negli appunti
@@ -11130,7 +11374,7 @@ const App = ({
   }
   return /*#__PURE__*/React.createElement("div", {
     id: "chatbot-app-container",
-        className: `${hasStartedChat ? 'chat-started' : 'chat-idle'}${chatMode === 'prompt-rewrite' ? ' prompt-rewrite-active' : ''}`.trim()
+        className: `${hasStartedChat ? 'chat-started' : 'chat-idle'}${chatMode === 'optimize' ? ' prompt-rewrite-active' : ''}${chatMode === 'translate' ? ' translate-active' : ''}`.trim()
     }, /*#__PURE__*/React.createElement("main", null, !hasStartedChat ? /*#__PURE__*/React.createElement(WelcomeScreen, {
         lang: lang
     }) : /*#__PURE__*/React.createElement("div", {
@@ -11153,9 +11397,15 @@ const App = ({
     isLoading: isLoading,
     lang: lang,
                 mode: chatMode,
-                onTogglePromptRewrite: handleTogglePromptRewrite
+                onTogglePromptRewrite: handleTogglePromptRewrite,
+                onToggleTranslate: handleToggleTranslate,
+                targetLanguage,
+                onTargetLanguage: handleTargetLanguage,
+                onStop: handleStop
         }));
 };
+
+
 
 // Funzione globale per montare l'app React
 window.mountChatbotApp = (container, props) => {
@@ -11400,7 +11650,7 @@ window.mountChatbotApp = (container, props) => {
                     fullNameRequired: "Il nome completo è obbligatorio.",
                     // App
                     navHome: "Home", navTopAI: "Classifiche", navSearch: "Catalogo", navLibrary: "Libreria",
-                    pageTitleHome: "Home", pageTitleTopAI: "Classifiche", pageTitleSearch: "Catalogo", pageTitleLibrary: "Libreria", pageTitleCinema: "Cinema", pageTitleNews: "Notizie", navNews: "Notizie",
+                    pageTitleHome: "Home", pageTitleTopAI: "Classifiche", pageTitleSearch: "Catalogo", pageTitleLibrary: "Libreria", pageTitleCinema: "Cinema", pageTitleNews: "Notizie", navNews: "Notizie", pageTitleApps: "Apps", navApps: "Apps",
                     navCinemaVideos: "Video", navCinemaFavorites: "Preferiti", navCinemaPlaylists: "Playlist",
                     logout: "Logout", featured: "In evidenza", featuredDisclaimer: "Basate su preferenze personali", rankingsTitle: "Classifiche TOP AI", filterAll: "Tutti",
                     searchPlaceholder: "Cerca strumenti, categorie...", browseAll: "Sfoglia tutto", browseByOrigin: "Sfoglia per nazionalità", newArrivals: "Nuovi Arrivi", newBadge: "NUOVO",
@@ -11613,7 +11863,7 @@ window.mountChatbotApp = (container, props) => {
                     fullNameRequired: "Full name is required.",
                     // App
                     navHome: "Home", navTopAI: "TOP AI", navSearch: "Catalogue", navLibrary: "Library",
-                    pageTitleHome: "Home", pageTitleTopAI: "TOP AI", pageTitleSearch: "Catalogue", pageTitleLibrary: "Library", pageTitleCinema: "Cinema", pageTitleNews: "News", navNews: "News",
+                    pageTitleHome: "Home", pageTitleTopAI: "TOP AI", pageTitleSearch: "Catalogue", pageTitleLibrary: "Library", pageTitleCinema: "Cinema", pageTitleNews: "News", navNews: "News", pageTitleApps: "Apps", navApps: "Apps",
                     navCinemaVideos: "Videos", navCinemaFavorites: "Favorites", navCinemaPlaylists: "Playlists",
                     logout: "Logout", featured: "Featured", featuredDisclaimer: "Based on personal preferences", rankingsTitle: "TOP AI Rankings", filterAll: "All",
                     searchPlaceholder: "Search tools, categories...", browseAll: "Browse All", browseByOrigin: "Browse by County", newArrivals: "New Arrivals", newBadge: "NEW",
@@ -12107,16 +12357,70 @@ window.mountChatbotApp = (container, props) => {
             let currentAccentColor = readStoredValue('koda-accent-color', '#1db954', value => /^#[0-9a-f]{6}$/i.test(value));
             let isCompactMode = readStoredValue('koda-compact-mode', 'false', value => value === 'true' || value === 'false') === 'true';
 
+            // App della sezione Apps. Ogni app è una pagina a sé nella cartella apps/,
+            // aperta a tutto schermo dentro Koda (iframe dello stesso sito).
+            const KODA_MINI_APPS = [
+                {
+                    id: 'markdown',
+                    url: 'apps/markdown.html',
+                    name: { it: 'Markdown', en: 'Markdown' },
+                    background: 'linear-gradient(145deg, #2b2d31, #0f1012)',
+                    icon: '<span style="font-weight:900;font-size:22px;color:#fff;letter-spacing:-1px;">M<span style="color:var(--Koda-accent);">↓</span></span>'
+                }
+            ];
+            const closeKodaApp = (fromHistory = false) => {
+                const windowEl = document.getElementById('koda-app-window');
+                if (!windowEl) return;
+                windowEl.classList.remove('is-open');
+                setTimeout(() => windowEl.remove(), 260);
+                if (!fromHistory && history.state?.kodaApp) history.back();
+            };
+            const openKodaApp = (appId, sourceEl) => {
+                const app = KODA_MINI_APPS.find(item => item.id === appId);
+                if (!app || document.getElementById('koda-app-window')) return;
+                const it = currentLanguage === 'it';
+                const windowEl = document.createElement('div');
+                windowEl.id = 'koda-app-window';
+                windowEl.setAttribute('role', 'dialog');
+                windowEl.setAttribute('aria-modal', 'true');
+                windowEl.setAttribute('aria-label', app.name[it ? 'it' : 'en']);
+                // L'app "esce" dall'icona toccata.
+                const rect = sourceEl?.getBoundingClientRect?.();
+                if (rect) windowEl.style.transformOrigin = `${rect.left + rect.width / 2}px ${rect.top + rect.height / 2}px`;
+                windowEl.innerHTML = `
+                    <div class="koda-app-bar">
+                        <button type="button" class="koda-app-back" data-action="close-koda-app">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+                            <span>Apps</span>
+                        </button>
+                        <b>${escapeHTML(app.name[it ? 'it' : 'en'])}</b>
+                        <span class="koda-app-bar-spacer"></span>
+                    </div>
+                    <iframe class="koda-app-frame" src="${app.url}" title="${escapeHTML(app.name[it ? 'it' : 'en'])}" allow="clipboard-write"></iframe>`;
+                document.body.appendChild(windowEl);
+                history.pushState({ ...(history.state || {}), kodaApp: app.id }, '', location.hash || '#apps');
+                requestAnimationFrame(() => requestAnimationFrame(() => windowEl.classList.add('is-open')));
+                if (window.triggerHaptic) window.triggerHaptic('light');
+            };
+            window.openKodaApp = openKodaApp;
+            window.addEventListener('popstate', event => {
+                if (!event.state?.kodaApp) closeKodaApp(true);
+            });
+
             // NUOVO: Configurazione personalizzata della Barra di Navigazione (salvata nel browser)
             const defaultNavConfig = [
                 { id: 'home', icon: '<svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" fill="currentColor"><path d="M0 0h24v24H0z" fill="none" /><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" /></svg>', translateKey: 'navHome', visible: true },
                 { id: 'top-ai', icon: '<svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" fill="currentColor"><path d="M0 0h24v24H0z" fill="none" /><path d="M5 9.2h3V19H5zM10.6 5h3v14h-3zm5.6 8H19v6h-2.8z" /></svg>', translateKey: 'navTopAI', visible: true },
                 { id: 'explore', icon: '<svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" fill="currentColor"><path d="M0 0h24v24H0z" fill="none" /><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" /></svg>', translateKey: 'navSearch', visible: true },
                 { id: 'favorites', icon: '<svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" fill="currentColor"><path d="M0 0h24v24H0z" fill="none" /><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" /></svg>', translateKey: 'navLibrary', visible: true },
-                { id: 'news', icon: '<svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" fill="currentColor"><path d="M0 0h24v24H0z" fill="none" /><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z" /></svg>', translateKey: 'navNews', visible: true }
+                { id: 'apps', icon: '<svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" fill="currentColor"><path d="M0 0h24v24H0z" fill="none" /><path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm13 0h-2v3h-3v2h3v3h2v-3h3v-2h-3z" /></svg>', translateKey: 'navApps', visible: true }
             ];
             let userNavConfig = readStoredJSON('koda-nav-config', defaultNavConfig);
             if (!Array.isArray(userNavConfig) || userNavConfig.length === 0) userNavConfig = defaultNavConfig; // Sicurezza extra
+            // La sezione Notizie è stata sostituita da Apps: aggiorna anche le barre personalizzate salvate.
+            userNavConfig = userNavConfig.map(item => item && item.id === 'news'
+                ? { ...defaultNavConfig.find(entry => entry.id === 'apps'), visible: item.visible !== false }
+                : item);
 
             // Applica subito Colore e Layout al caricamento della pagina
             document.documentElement.style.setProperty('--Koda-accent', currentAccentColor);
@@ -12346,7 +12650,7 @@ window.mountChatbotApp = (container, props) => {
                 // Dopo "Non ora" non si ripropone a ogni messaggio (resta disponibile nelle Impostazioni).
                 try { if (sessionStorage.getItem('koda-ai-consent-dismissed') === '1') return; } catch (e) { /* noop */ }
                 const isIT = currentLanguage === 'it';
-                const plannedBackend = navigator.gpu ? 'WebGPU (fallback WASM)' : 'WASM';
+                const plannedBackend = localAIService.prefersWasm?.() || !navigator.gpu ? (isIT ? 'Processore (WASM)' : 'CPU (WASM)') : 'WebGPU';
                 const modal = document.createElement('div');
                 modal.id = 'local-ai-consent-modal';
                 modal.className = 'modal-overlay visible';
@@ -12358,8 +12662,8 @@ window.mountChatbotApp = (container, props) => {
                     <div class="local-ai-consent-panel">
                         <h2 id="local-ai-consent-title" style="margin:0 0 10px;font-size:22px;">${isIT ? 'Modello AI locale richiesto' : 'Local AI model required'}</h2>
                         <p style="margin:0;color:var(--Koda-text-secondary);font-size:13px;line-height:1.55;">${isIT
-                            ? 'La risposta appena mostrata ha usato il fallback verificato. Il modello viene scaricato soltanto dopo la tua conferma.'
-                            : 'The response just shown used the verified fallback. The model is downloaded only after your confirmation.'}</p>
+                            ? 'Koda scrive, ottimizza i prompt e traduce con un modello AI che funziona sul tuo dispositivo: i tuoi testi non escono dal telefono. Il modello si scarica una volta sola, solo dopo la tua conferma.'
+                            : 'Koda writes, optimizes prompts and translates with an AI model that runs on your device: your texts never leave it. The model is downloaded once, only after your confirmation.'}</p>
                         <div class="local-ai-consent-facts">
                             <div class="local-ai-consent-fact"><span>${isIT ? 'Modello' : 'Model'}</span><strong>${escapeHTML(model.name)}</strong></div>
                             <div class="local-ai-consent-fact"><span>${isIT ? 'Download richiesto' : 'Required download'}</span><strong>${formatLocalAIBytes(model.downloadBytes)}</strong></div>
@@ -12403,6 +12707,11 @@ window.mountChatbotApp = (container, props) => {
             window.addEventListener(window.kodaLocalAI.statusEvent, event => {
                 if (event.detail?.reason === 'MODEL_DOWNLOAD_CONSENT_REQUIRED') showLocalAIConsentModal();
             });
+            // Apertura esplicita (pulsante "Scarica" nella Home): ignora un precedente "Non ora".
+            window.kodaShowModelConsent = (force = false) => {
+                if (force) { try { sessionStorage.removeItem('koda-ai-consent-dismissed'); } catch (e) { /* noop */ } }
+                showLocalAIConsentModal();
+            };
 
             // --- UI/UX: HAPTIC FEEDBACK ---
             const triggerHaptic = (type = 'light') => {
@@ -14371,7 +14680,8 @@ window.mountChatbotApp = (container, props) => {
             };
 
             const getGlobalControlsHTML = (options = {}) => {
-                const { includeLangToggle = true } = options;
+                // La lingua si cambia dalle Impostazioni: in alto niente pulsante IT/EN.
+                const { includeLangToggle = false } = options;
 
                 const themeIcon = currentTheme === 'dark' ? sunIcon : moonIcon;
                 const isGuest = !currentUser.uid;
@@ -14445,22 +14755,19 @@ window.mountChatbotApp = (container, props) => {
 
 
 
-                // NUOVO: Bottone Ricerca Globale Spotlight
-                otherControlsHTML += `
-<button class="global-btn" data-action="open-spotlight" title="${currentLanguage === 'it' ? 'Cerca ovunque (Ctrl+K)' : 'Search everywhere (Cmd+K)'}">
-    <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" fill="currentColor"><path d="M0 0h24v24H0V0z" fill="none"/><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-</button>
-`;
-
-                otherControlsHTML += `
-<button id="theme-toggle-btn" class="global-btn" data-action="toggle-theme" aria-label="${currentLanguage === 'it' ? 'Cambia tema' : 'Change theme'}" title="${currentLanguage === 'it' ? 'Cambia tema' : 'Change theme'}">${themeIcon}</button>
-`;
+                // Ricerca e tema non sono più nella barra in alto: il tema si cambia dalle Impostazioni.
 
                 if (includeLangToggle) {
                     otherControlsHTML += `
     <button id="lang-toggle-btn" class="global-btn" data-action="toggle-lang">${currentLanguage.toUpperCase()}</button>
 `;
                 }
+
+                otherControlsHTML += `
+<button type="button" class="global-btn koda-settings-gear" data-action="profile-avatar-click" aria-label="${currentLanguage === 'it' ? 'Impostazioni' : 'Settings'}" title="${currentLanguage === 'it' ? 'Impostazioni' : 'Settings'}">
+    <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+</button>
+`;
 
                 // Return as an object to pass to React
                 return { avatar: avatarHTML, otherControls: otherControlsHTML };
@@ -15818,7 +16125,7 @@ window.mountChatbotApp = (container, props) => {
                             const d = event.data || {};
                             if (d.type === 'koda-open' && d.url && d.url.startsWith('#')) {
                                 const page = d.url.substring(1);
-                                const validPages = ['home', 'top-ai', 'explore', 'favorites', 'news', 'cinema'];
+                                const validPages = ['home', 'top-ai', 'explore', 'favorites', 'apps', 'cinema'];
                                 if (validPages.includes(page)) {
                                     currentView = page;
                                     if (page === 'explore') { writeStoredValue('lastExploreVisit', Date.now()); updateExploreNotificationBadge(); }
@@ -15913,7 +16220,7 @@ window.mountChatbotApp = (container, props) => {
                 const isGuest = !currentUser.uid;
                 // Check privileged status loaded from Firestore
                 const isPrivileged = currentUser.uid && currentUser.isPrivileged;
-                const pageTitles = { home: t.pageTitleHome, 'top-ai': t.pageTitleTopAI, explore: t.pageTitleSearch, favorites: t.pageTitleLibrary, cinema: t.pageTitleCinema, news: t.pageTitleNews };
+                const pageTitles = { home: t.pageTitleHome, 'top-ai': t.pageTitleTopAI, explore: t.pageTitleSearch, favorites: t.pageTitleLibrary, cinema: t.pageTitleCinema, news: t.pageTitleNews, apps: t.pageTitleApps };
 
                 // Top bar is only rendered for non-home views
                 if (currentView !== 'home') {
@@ -16139,6 +16446,37 @@ ${filtersHTML}
                         }
                     });
 
+                } else if (currentView === 'apps') {
+                    // Sezione Apps: un "telefono nel telefono" con app pronte da aprire e usare.
+                    const it = currentLanguage === 'it';
+                    const now = new Date();
+                    const locale = it ? 'it-IT' : 'en-US';
+                    const appIcons = KODA_MINI_APPS.map((app, index) => `
+                        <button type="button" class="koda-launcher-app" data-action="open-koda-app" data-app="${app.id}" style="--i:${index}" aria-label="${escapeHTML(app.name[it ? 'it' : 'en'])}">
+                            <span class="koda-launcher-icon" style="background:${app.background};">${app.icon}</span>
+                            <span class="koda-launcher-label">${escapeHTML(app.name[it ? 'it' : 'en'])}</span>
+                        </button>`).join('');
+                    contentArea.innerHTML = `
+                        <section class="koda-launcher" aria-label="${it ? 'App di Koda' : 'Koda apps'}">
+                            <div class="koda-launcher-clock" aria-hidden="true">
+                                <span class="koda-launcher-time" id="koda-launcher-time">${now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</span>
+                                <span class="koda-launcher-date">${now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+                            </div>
+                            <div class="koda-launcher-grid">${appIcons}
+                                <div class="koda-launcher-app is-soon" style="--i:${KODA_MINI_APPS.length}" aria-hidden="true">
+                                    <span class="koda-launcher-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+                                    <span class="koda-launcher-label">${it ? 'In arrivo' : 'Coming soon'}</span>
+                                </div>
+                            </div>
+                            <p class="koda-launcher-hint">${it ? 'Le app funzionano nel browser: i tuoi file restano sul dispositivo.' : 'Apps run in the browser: your files stay on the device.'}</p>
+                        </section>`;
+                    el.mainContent.appendChild(contentArea);
+                    clearInterval(window.kodaLauncherClock);
+                    window.kodaLauncherClock = setInterval(() => {
+                        const clock = document.getElementById('koda-launcher-time');
+                        if (!clock) { clearInterval(window.kodaLauncherClock); return; }
+                        clock.textContent = new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+                    }, 15000);
                 } else if (currentView === 'news') {
                     // Inizializza tab e filtro temporale corrente per le news
                     window.currentNewsTab = window.currentNewsTab || 'feed';
@@ -17023,6 +17361,22 @@ ${filtersHTML}
                         <button id="update-profile-btn" class="settings-save-button">
                             ${currentLanguage === 'it' ? 'Salva Profilo' : 'Save Profile'}
                         </button>
+
+                        <section aria-labelledby="settings-lang-title" style="width:100%;max-width:350px;margin:0 auto 32px;">
+                            <h3 id="settings-lang-title" style="font-size: 20px; font-weight: 900; margin: 0 0 14px; text-align: left;">${currentLanguage === 'it' ? 'Lingua' : 'Language'}</h3>
+                            <div class="settings-lang-options" role="group">
+                                <button type="button" class="settings-lang-option" data-action="set-lang" data-lang="it" aria-pressed="${currentLanguage === 'it'}">🇮🇹 Italiano</button>
+                                <button type="button" class="settings-lang-option" data-action="set-lang" data-lang="en" aria-pressed="${currentLanguage === 'en'}">🇬🇧 English</button>
+                            </div>
+                        </section>
+
+                        <section aria-labelledby="settings-theme-title" style="width:100%;max-width:350px;margin:0 auto 32px;">
+                            <h3 id="settings-theme-title" style="font-size: 20px; font-weight: 900; margin: 0 0 14px; text-align: left;">${currentLanguage === 'it' ? 'Tema' : 'Theme'}</h3>
+                            <div class="settings-lang-options" role="group">
+                                <button type="button" class="settings-lang-option" data-action="set-theme" data-theme="dark" aria-pressed="${currentTheme === 'dark'}">🌙 ${currentLanguage === 'it' ? 'Scuro' : 'Dark'}</button>
+                                <button type="button" class="settings-lang-option" data-action="set-theme" data-theme="light" aria-pressed="${currentTheme === 'light'}">☀️ ${currentLanguage === 'it' ? 'Chiaro' : 'Light'}</button>
+                            </div>
+                        </section>
 
                         <section id="local-ai-model-settings" style="width:100%;max-width:420px;margin:0 auto 40px;"></section>
 
@@ -19517,8 +19871,8 @@ ${filtersHTML}
                             target: '#bottom-nav .nav-btn[data-page="home"]',
                             title: isIT ? 'Home' : 'Home',
                             text: isIT
-                                ? 'La tua schermata iniziale: strumenti in evidenza, novità e suggerimenti del giorno.'
-                                : 'Your starting screen: featured tools, highlights and daily picks.'
+                                ? 'Chatta con Koda: scrivi liberamente, ottimizza i prompt con ✨ o traduci i testi.'
+                                : 'Chat with Koda: write freely, optimize prompts with ✨ or translate texts.'
                         },
                         {
                             target: '#bottom-nav .nav-btn[data-page="top-ai"]',
@@ -19542,11 +19896,18 @@ ${filtersHTML}
                                 : 'Save your favorite tools and organize them into personal collections.'
                         },
                         {
-                            target: '#bottom-nav .nav-btn[data-page="news"]',
-                            title: isIT ? 'Notizie AI' : 'AI News',
+                            target: '#bottom-nav .nav-btn[data-page="apps"]',
+                            title: isIT ? 'Apps' : 'Apps',
                             text: isIT
-                                ? 'Rimani aggiornato con un feed di notizie in stile reel. Scorri verso il basso per leggerle tutte.'
-                                : 'Stay up to date with a reel-style news feed. Scroll down to read them all.'
+                                ? 'Un telefono nel telefono: app pronte da usare, come il convertitore di documenti in Markdown.'
+                                : 'A phone inside your phone: ready-to-use apps, like the document-to-Markdown converter.'
+                        },
+                        {
+                            target: '.koda-settings-gear',
+                            title: isIT ? 'Impostazioni ⚙️' : 'Settings ⚙️',
+                            text: isIT
+                                ? 'Dall\'ingranaggio cambi lingua, tema chiaro o scuro, aspetto e modello AI.'
+                                : 'From the gear you change language, light or dark theme, appearance and AI model.'
                         },
                         {
                             target: '#video-catalog-btn',
@@ -20076,7 +20437,11 @@ ${filtersHTML}
                 const modalHTML = `
                 <div id="spotlight-overlay" class="visible">
                     <div class="spotlight-input-container">
-                        <input type="text" id="spotlight-input" class="spotlight-input" placeholder="${isIT ? 'Cerca AI, Video o Notizie...' : 'Search AI, Videos or News...'}" autocomplete="off" spellcheck="false">
+                        <label class="spotlight-field">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                            <input type="search" id="spotlight-input" class="spotlight-input" placeholder="${isIT ? 'Cerca AI e video...' : 'Search AI and videos...'}" autocomplete="off" spellcheck="false" enterkeyhint="search">
+                        </label>
+                        <button type="button" class="spotlight-cancel" id="spotlight-cancel">${isIT ? 'Annulla' : 'Cancel'}</button>
                     </div>
                     <div id="spotlight-results" class="spotlight-results">
                         <!-- Risultati iniettati qui -->
@@ -20101,6 +20466,7 @@ ${filtersHTML}
                 overlay.addEventListener('click', (e) => {
                     if (e.target === overlay) closeSpotlight();
                 });
+                document.getElementById('spotlight-cancel')?.addEventListener('click', closeSpotlight);
                 resultsContainer.addEventListener('click', (e) => {
                     if (e.target.closest('.spotlight-item')) closeSpotlight();
                 });
@@ -20159,7 +20525,7 @@ ${filtersHTML}
 
                     // 3. Cerca nelle News (Fuzzy search per spazi e trattini es. "chat gpt" = "chatgpt")
                     const normalizedQuery = query.replace(/[\s\-_]/g, '');
-                    const matchedNews = newsData.filter(news => {
+                    const matchedNews = [].filter(news => { // sezione Notizie rimossa
                         const normalizedTitle = getLocalizedNewsValue(news, 'title').toLowerCase().replace(/[\s\-_]/g, '');
                         const normalizedContent = getLocalizedNewsValue(news, 'content').toLowerCase().replace(/[\s\-_]/g, '');
                         return normalizedTitle.includes(normalizedQuery) || normalizedContent.includes(normalizedQuery);
@@ -20195,16 +20561,7 @@ ${filtersHTML}
                 });
             };
 
-            // Global Keydown Listener per attivare Spotlight (Ctrl+K o Cmd+K)
-            document.addEventListener('keydown', (e) => {
-                const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
-                const modifierPressed = isMac ? e.metaKey : e.ctrlKey;
-
-                if (modifierPressed && e.key.toLowerCase() === 'k') {
-                    e.preventDefault(); // Previene il focus della barra di ricerca del browser
-                    openSpotlightSearch();
-                }
-            });
+            // La ricerca globale (Ctrl+K) è stata rimossa su richiesta.
             // NUOVO: Sistema completo di gestione della cronologia del browser
             window.addEventListener('popstate', (event) => {
                 // 1. Gestisci il side menu
@@ -21208,11 +21565,21 @@ ${filtersHTML}
                             }
                             break;
                         // Global Controls
+                        case 'set-theme':
+                            // Scelta del tema dalle Impostazioni: se è già quello attivo non fa nulla.
+                            if (actionTarget.dataset.theme === currentTheme) break;
+                            document.querySelectorAll('[data-action="set-theme"]').forEach(button => {
+                                button.setAttribute('aria-pressed', String(button.dataset.theme !== currentTheme));
+                            });
+                            // continua come 'toggle-theme' (i temi sono solo due)
                         case 'toggle-theme':
                             // Cambia il tema
                             currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
                             document.body.classList.toggle('light-mode', currentTheme === 'light');
                             writeStoredValue('koda-theme', currentTheme);
+                            document.querySelectorAll('.koda-app-frame').forEach(frame => {
+                                try { frame.contentWindow?.postMessage({ type: 'koda-theme' }, location.origin); } catch (e) { /* noop */ }
+                            });
 
                             // Aggiorna l'icona del tema manually senza ri-renderizzare tutto
                             const themeBtn = document.getElementById('theme-toggle-btn');
@@ -21348,6 +21715,10 @@ ${filtersHTML}
                         }
                         // ---------------------------------------
 
+                        case 'set-lang':
+                            // Scelta della lingua dalle Impostazioni: se è già quella attiva non fa nulla.
+                            if (actionTarget.dataset.lang === currentLanguage) break;
+                            // continua come 'toggle-lang' (le lingue sono solo due)
                         case 'toggle-lang':
                             // Cambia la lingua a livello globale
                             currentLanguage = currentLanguage === 'it' ? 'en' : 'it';
@@ -21387,6 +21758,8 @@ ${filtersHTML}
                                 // Altrimenti, per tutte le altre pagine, eseguiamo un re-render completo
                                 renderView();
                             }
+                            // Riapre le Impostazioni nella nuova lingua
+                            if (action === 'set-lang' && window.openSettingsModal) window.openSettingsModal();
                             break;
                         case 'toggle-menu':
                             toggleSideMenu(true);
@@ -21462,7 +21835,13 @@ ${filtersHTML}
                             renderView();
                             break;
                         case 'open-spotlight':
-                            openSpotlightSearch();
+                            // Ricerca rimossa: nessuna azione.
+                            break;
+                        case 'open-koda-app':
+                            openKodaApp(actionTarget.dataset.app, actionTarget.querySelector('.koda-launcher-icon') || actionTarget);
+                            break;
+                        case 'close-koda-app':
+                            closeKodaApp();
                             break;
                         case 'multi-select-favorites':
                             addSelectedToFavorites();
@@ -21669,8 +22048,9 @@ ${filtersHTML}
             const initializeGuestApplication = async () => {
                 // --- INSERT THIS CODE ---
                 // Check the URL hash to set the initial view
-                const initialHash = window.location.hash.substring(1); // e.g., 'explore' from '#explore'
-                const validPages = ['home', 'top-ai', 'explore', 'favorites', 'cinema', 'news'];
+                let initialHash = window.location.hash.substring(1); // e.g., 'explore' from '#explore'
+                if (initialHash === 'news') initialHash = 'apps'; // vecchi link alla sezione Notizie
+                const validPages = ['home', 'top-ai', 'explore', 'favorites', 'cinema', 'apps'];
 
                 if (initialHash && validPages.includes(initialHash) && initialHash !== 'home') {
                     currentView = initialHash;
