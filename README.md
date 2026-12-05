@@ -6,54 +6,38 @@
 
 # Koda AI
 
-Koda AI è una progressive web app (PWA) statica per scoprire e confrontare strumenti di intelligenza artificiale e riscrivere prompt. Il modello linguistico viene eseguito direttamente nel browser. L'applicazione non richiede una chiave API per l'IA né un server applicativo.
+Koda AI è una progressive web app (PWA) statica per scoprire, confrontare e salvare strumenti di intelligenza artificiale, guardare video formativi e usare piccole app direttamente nel browser. Non richiede chiavi API né un server applicativo.
 
 ## Funzionalità
 
-- Ricerca nel catalogo basata su Firestore con ranking deterministico per specializzazione e funzionalità dichiarate di creazione/lettura/modifica (`create`/`read`/`edit`).
-- Confronti strutturati degli strumenti basati su loghi con matrici di funzionalità responsive.
-- Dettagli degli strumenti con collegamenti incrociati a video correlati, notizie, confronti esplicabili e prompt pronti da copiare. Gli articoli di notizie mostrano gli strumenti citati con azioni di apertura e salvataggio.
-- Notizie redatte manualmente in italiano e in inglese con esattamente tre hashtag per elemento.
-- Caricamento progressivo da Firestore per strumenti, video e notizie, con pagine basate su cursore completate durante i periodi di inattività (idle time) del browser.
-- Generazione locale di testo tramite WebGPU e un Web Worker dedicato.
-- Router deterministico bilingue per conoscenza generale, calcoli, percentuali, conversioni di unità, data/ora locale, metriche del testo, riassunti, template, limiti di sicurezza (safety boundaries) e task di scrittura strutturata.
-- Un catalogo guidato e impaginato di 22 concetti di IA, tra cui Progetti, assistenti personalizzati, Connettori, Plugin, Skill, uso di strumenti (tool use), memoria, Deep Research, grounding e fondamenti dei modelli. Ciascun concetto include una spiegazione deterministica bilingue, un diagramma animato responsive e supporto per la riduzione del movimento (reduced-motion).
-- Modalità inline Prompt Optimizer che riscrive un prompt senza abbandonare la conversazione corrente.
-- Cronologia locale delle conversazioni, preferenze e caching PWA.
-- Interfaccia in italiano e inglese.
+- **Home**: sfondo animato e una barra che avvia il tutorial dell'app.
+- **Classifiche**, **Catalogo** e **Libreria**: catalogo Firestore con caricamento progressivo, confronti, preferiti e collezioni personali.
+- **Cinema**: video formativi sull'AI con preferiti e playlist.
+- **Apps**: un "telefono nel telefono" con app pronte da aprire. La prima è **MarkitDown** (`apps/markdown.html`), che converte in Markdown PDF (anche scansionati, con OCR), Word, PowerPoint, Excel, EPUB, HTML, CSV, testo e immagini. La conversione avviene nel browser; PDF.js e Tesseract.js vengono scaricati solo al primo uso.
+- **Impostazioni** (ingranaggio in alto a destra): profilo, lingua, tema, aspetto, barra di navigazione, tutorial e privacy, ognuna nella sua schermata.
+- Interfaccia in italiano e inglese, tema chiaro e scuro, PWA installabile e funzionamento offline delle parti già visitate.
 
 ## Esecuzione locale
 
-L'applicazione utilizza moduli JavaScript, un service worker e WebGPU. Servi la cartella tramite HTTP anziché aprire direttamente `index.html`.
+Servi la cartella tramite HTTP (il service worker non funziona aprendo direttamente `index.html`):
 
 ```powershell
 python -m http.server 8080
 ```
 
-Apri `http://localhost:8080/` in un browser aggiornato. SmolLM2 utilizza WebGPU quando disponibile e ricorre a WASM come fallback. Anche il recupero del catalogo, i template di prompt e i confronti rimangono disponibili tramite fallback deterministici.
-
-Non è richiesta alcuna installazione di pacchetti né alcuna fase di compilazione (build).
-
-## Test
-
-La suite di regressione locale per l'IA utilizza il test runner integrato di Node e un Worker simulato. Non scarica né esegue SmolLM2.
-
-```powershell
-node --test tests/local-ai.test.mjs
-```
-
-La suite copre il routing in italiano e inglese, i metadati di presentazione dei concetti di IA, le funzionalità del catalogo e i confronti, il Prompt Optimizer, le trasformazioni, la convalida delle conversazioni aperte, le richieste di file bloccate e l'output del modello respinto.
+Apri `http://localhost:8080/`. Non serve alcuna installazione né compilazione.
 
 ## Architettura
 
 | File | Responsabilità |
 | --- | --- |
-| `index.html` | UI dell'applicazione, chat React, catalogo Firestore, persistenza locale, UI privacy |
-| `local-ai.js` | Routing deterministico, RAG del catalogo, confronto strumenti, riscrittura prompt, prompt del modello, logica di convalida e fallback |
-| `ai-worker.js` | Caricamento di SmolLM2, caching e inferenza al di fuori del thread della UI |
-| `sw.js` | Shell della PWA e runtime caching |
+| `index.html` | Interfaccia, catalogo Firestore, persistenza locale, impostazioni, tutorial, sezione Apps |
+| `apps/markdown.html` | App MarkitDown (conversione documenti → Markdown) |
+| `apps/markitdown-icon.svg` | Icona di MarkitDown |
+| `sw.js` | Shell della PWA e cache runtime |
+| `android/` | App Android (WebView) pubblicata su Google Play: vedi `android/LEGGIMI.md` |
 
-Le specifiche dettagliate del modello si trovano in [AI-MODEL.md](AI-MODEL.md).
+Per aggiungere un'app alla sezione Apps: crea una pagina in `apps/` e aggiungila all'elenco `KODA_MINI_APPS` in `index.html`.
 
 ## Contratti Dati Firestore
 
@@ -88,30 +72,15 @@ I record delle notizie memorizzano testo in italiano e inglese inserito manualme
 
 I record di notizie legacy i cui campi `title` e `content` sono stringhe continuano a essere supportati.
 
-## Richieste di file
-
-Le richieste dirette di generazione di un file restituiscono una risposta deterministica di indisponibilità e non invocano il modello locale. Le richieste di scoperta nel catalogo come "consiglia uno strumento per creare file Excel" rimangono supportate e vengono confrontate con le capacità dichiarate degli strumenti.
-
 ## Privacy
 
-La chat normale, il recupero del catalogo, la riscrittura dei prompt e l'inferenza del modello vengono eseguiti nel browser. La cronologia delle conversazioni viene memorizzata nel local storage del browser.
+Preferenze, libreria e cronologia restano nel local storage del browser. I documenti convertiti con MarkitDown non vengono caricati su alcun server. Le richieste di rete servono per la shell dell'app, il catalogo Firestore, i video e le librerie di MarkitDown.
 
-Le richieste di rete sono ancora necessarie per la shell dell'applicazione, il catalogo Firestore, il runtime e un download esplicitamente approvato di SmolLM2. I prompt della chat non vengono inviati con tali richieste. Koda non include alcuna chiave API privata per l'IA nel sito statico.
+Il modello AI locale (Gemma 3 1B) è stato rimosso: all'avvio l'app cancella i modelli eventualmente scaricati in precedenza per liberare spazio.
 
 ## Distribuzione
 
-Il workflow in `.github/workflows/deploy.yml` pubblica la root del repository su GitHub Pages. Tutti i percorsi dell'applicazione sono relativi, quindi è supportata la distribuzione sotto un sottopercorso del repository.
-
-Dopo aver modificato un modulo applicativo memorizzato nella cache, incrementa `CACHE_VERSION` in `sw.js` affinché le PWA installate ricevano la nuova shell.
-
-## Limitazioni note
-
-- SmolLM2 135M è l'unico modello locale e può essere eseguito tramite WebGPU o WASM.
-- Il testo generato può essere incompleto, incoerente o fattualmente errato. Le informazioni importanti devono essere verificate in modo indipendente.
-- La generazione basata sul modello richiede l'approvazione esplicita di un download di circa 118 MB. Fino all'approvazione, Koda restituisce la bozza deterministica verificata senza avviare il download nel Worker.
-- SmolLM2 è principalmente in lingua inglese e ha una qualità limitata per l'italiano e la conoscenza generale. La convalida di argomento, lingua e ripetizioni può sostituire l'output respinto con un fallback deterministico.
-- Traduzione aperta, riscrittura e conversazione libera possono restituire una bozza verificata qualora l'output del modello alteri nomi o numeri protetti, inventi un URL, divulghi testo del prompt, si ripeta o cambi lingua.
-- L'aggiornamento del catalogo e il caricamento del modello non in cache richiedono una connessione di rete. Le risorse dell'app precedentemente memorizzate nella cache possono funzionare offline.
+Il workflow `.github/workflows/static.yml` pubblica il sito su GitHub Pages (escludendo `android/`, `tests/`, i file `.md`, `.apk`, `.aab` e `.jks`). Dopo aver modificato un file in cache, incrementa `CACHE_VERSION` in `sw.js`.
 
 ---
 
@@ -119,54 +88,38 @@ Dopo aver modificato un modulo applicativo memorizzato nella cache, incrementa `
 
 # Koda AI
 
-Koda AI is a static progressive web app for discovering and comparing AI tools and rewriting prompts. The language model runs in the browser. The app does not require an AI API key or an application server.
+Koda AI is a static progressive web app (PWA) to discover, compare and save artificial intelligence tools, watch learning videos and use small apps directly in the browser. It needs no API keys and no application server.
 
 ## Features
 
-- Firestore-backed catalog search with deterministic ranking by specialization and declared create/read/edit capabilities.
-- Structured, logo-based tool comparisons with responsive capability matrices.
-- Cross-linked tool details with related videos, news, explainable comparisons, and ready-to-copy prompts. News articles expose cited tools with open and save actions.
-- Manually authored Italian and English news with exactly three hashtags per item.
-- Progressive Firestore loading for tools, videos, and news, with cursor-based pages completed during browser idle time.
-- Local text generation through WebGPU and a dedicated Web Worker.
-- A bilingual deterministic router for common knowledge, calculations, percentages, unit conversions, local date/time, text metrics, summaries, templates, safety boundaries, and structured writing tasks.
-- A guided, paged catalog of 22 AI concepts, including Projects, custom assistants, Connectors, Plugins, Skills, tool use, memory, Deep Research, grounding, and model fundamentals. Every concept has a deterministic bilingual explanation, a responsive animated diagram, and reduced-motion support.
-- An inline Prompt Optimizer mode that rewrites a prompt without leaving the current conversation.
-- Local conversation history, preferences, and PWA caching.
-- Italian and English interface.
+- **Home**: animated background and a bar that starts the app tutorial.
+- **Rankings**, **Catalogue** and **Library**: Firestore catalog with progressive loading, comparisons, favorites and personal collections.
+- **Cinema**: AI learning videos with favorites and playlists.
+- **Apps**: a "phone inside the phone" with ready-to-open apps. The first is **MarkitDown** (`apps/markdown.html`), which converts PDF (scanned too, with OCR), Word, PowerPoint, Excel, EPUB, HTML, CSV, text and images to Markdown. Conversion happens in the browser; PDF.js and Tesseract.js are downloaded on first use only.
+- **Settings** (gear at the top right): profile, language, theme, appearance, navigation bar, tutorial and privacy, each on its own screen.
+- Italian and English interface, light and dark theme, installable PWA and offline use of already visited parts.
 
 ## Run Locally
 
-The app uses JavaScript modules, a service worker, and WebGPU. Serve the directory over HTTP instead of opening `index.html` directly.
+Serve the folder over HTTP (the service worker does not work when opening `index.html` directly):
 
 ```powershell
 python -m http.server 8080
 ```
 
-Open `http://localhost:8080/` in a current browser. SmolLM2 uses WebGPU when available and falls back to WASM. Catalog retrieval, prompt templates, and comparisons also remain available through deterministic fallbacks.
-
-There is no package installation or build step.
-
-## Test
-
-The local AI regression suite uses Node's built-in test runner and a simulated Worker. It does not download or execute SmolLM2.
-
-```powershell
-node --test tests/local-ai.test.mjs
-```
-
-The suite covers Italian and English routing, AI concept presentation metadata, catalog capabilities and comparisons, Prompt Optimizer, transformations, open conversation validation, blocked file requests, and rejected model output.
+Open `http://localhost:8080/`. No install or build step is needed.
 
 ## Architecture
 
 | File | Responsibility |
 | --- | --- |
-| `index.html` | Application UI, React chat, Firestore catalog, local persistence, privacy UI |
-| `local-ai.js` | Deterministic routing, catalog RAG, tool comparison, prompt rewriting, model prompts, validation, and fallback logic |
-| `ai-worker.js` | SmolLM2 loading, caching, and inference outside the UI thread |
+| `index.html` | UI, Firestore catalog, local persistence, settings, tutorial, Apps section |
+| `apps/markdown.html` | MarkitDown app (document → Markdown conversion) |
+| `apps/markitdown-icon.svg` | MarkitDown icon |
 | `sw.js` | PWA shell and runtime caching |
+| `android/` | Android app (WebView) published on Google Play: see `android/LEGGIMI.md` |
 
-The detailed model specification is in [AI-MODEL.md](AI-MODEL.md).
+To add an app to the Apps section: create a page in `apps/` and add it to the `KODA_MINI_APPS` list in `index.html`.
 
 ## Firestore Data Contracts
 
@@ -201,27 +154,12 @@ News records store manually entered Italian and English text plus three distinct
 
 Legacy news records whose `title` and `content` are strings remain supported.
 
-## File Requests
-
-Direct requests to generate a file return a deterministic unavailable response and do not invoke the local model. Catalog-discovery requests such as "recommend a tool to create Excel files" remain supported and are matched against declared tool capabilities.
-
 ## Privacy
 
-Normal chat, catalog retrieval, prompt rewriting, and model inference run in the browser. Conversation history is stored in browser local storage.
+Preferences, library and history stay in browser local storage. Documents converted with MarkitDown are never uploaded to any server. Network requests are needed for the app shell, the Firestore catalog, videos and the MarkitDown libraries.
 
-Network requests are still required for the application shell, Firestore catalog, runtime, and an explicitly approved SmolLM2 download. Chat prompts are not sent with those requests. Koda does not include a private AI key in the static site.
+The local AI model (Gemma 3 1B) was removed: on startup the app deletes any previously downloaded models to free space.
 
 ## Deployment
 
-The workflow in `.github/workflows/deploy.yml` publishes the repository root to GitHub Pages. All application paths are relative, so deployment under a repository subpath is supported.
-
-After changing a cached application module, increment `CACHE_VERSION` in `sw.js` so installed PWAs receive the new shell.
-
-## Known Limits
-
-- SmolLM2 135M is the sole local model and can run through WebGPU or WASM.
-- Generated text can be incomplete, inconsistent, or factually wrong. Important information must be checked independently.
-- Model-backed generation requires explicit approval of an approximately 118 MB download. Until approval, Koda returns the verified deterministic draft without starting a Worker download.
-- SmolLM2 is primarily English and has limited Italian and general-knowledge quality. Topic, language, and repetition validation can replace rejected output with a deterministic fallback.
-- Open-ended translation, rewriting, and conversation may return a verified draft when model output changes protected names or numbers, invents a URL, leaks prompt text, repeats itself, or switches language.
-- Catalog refresh and uncached model loading require a network connection. Previously cached app resources can work offline.
+The `.github/workflows/static.yml` workflow publishes the site to GitHub Pages (excluding `android/`, `tests/`, `.md`, `.apk`, `.aab` and `.jks` files). After changing a cached file, increment `CACHE_VERSION` in `sw.js`.

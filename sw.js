@@ -7,7 +7,7 @@
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v44';
+const CACHE_VERSION = 'koda-v45';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const PREFS_CACHE = 'koda-prefs'; // non versionato: conserva preferenze/stato tra gli aggiornamenti
@@ -17,8 +17,8 @@ const MAX_RUNTIME_ENTRIES = 120;
 const APP_SHELL = [
     './',
     './index.html',
-    './local-ai.js',
-    './ai-worker.js',
+    './apps/markdown.html',
+    './apps/markitdown-icon.svg',
     './manifest.json',
     './icons/icon-144x144.png',
     './icons/icon-192x192.png',
@@ -28,8 +28,6 @@ const APP_SHELL = [
 
 // Moduli necessari per avviare l'app prima che il SW abbia osservato richieste runtime
 const STARTUP_DEPENDENCIES = [
-    'https://esm.sh/react@18.3.1/es2022/react.mjs',
-    'https://esm.sh/react-dom@18.3.1/X-ZHJlYWN0QDE4LjMuMQ/es2022/client.bundle.mjs',
     'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js',
     'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js'
 ];
@@ -99,8 +97,7 @@ self.addEventListener('fetch', (event) => {
     // disponibile come fallback offline, ma non deve eseguire codice obsoleto.
     const isCoreModule = url.origin === self.location.origin && [
         '/index.html',
-        '/local-ai.js',
-        '/ai-worker.js',
+        '/apps/markdown.html',
         '/manifest.json'
     ].some(path => url.pathname.endsWith(path));
     if (isCoreModule) {

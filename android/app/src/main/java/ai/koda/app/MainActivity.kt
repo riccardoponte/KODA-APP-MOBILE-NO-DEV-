@@ -13,6 +13,7 @@ import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.MimeTypeMap
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -50,9 +51,15 @@ class MainActivity : ComponentActivity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private val filePicker =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            fileCallback?.onReceiveValue(
-                WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
-            )
+            // Più file scelti insieme arrivano in clipData; uno solo in data.
+            val data = result.data
+            val clip = data?.clipData
+            val uris = if (result.resultCode == RESULT_OK && clip != null && clip.itemCount > 0) {
+                Array(clip.itemCount) { clip.getItemAt(it).uri }
+            } else {
+                WebChromeClient.FileChooserParams.parseResult(result.resultCode, data)
+            }
+            fileCallback?.onReceiveValue(uris)
             fileCallback = null
         }
 
@@ -170,11 +177,33 @@ class MainActivity : ComponentActivity() {
             fileCallback?.onReceiveValue(null)
             fileCallback = callback
             return try {
-                filePicker.launch(Intent.createChooser(params.createIntent(), getString(R.string.file_chooser_title)))
+                filePicker.launch(Intent.createChooser(buildFileIntent(params), getString(R.string.file_chooser_title)))
                 true
             } catch (e: ActivityNotFoundException) {
                 fileCallback = null
                 false
+            }
+        }
+
+        /**
+         * params.createIntent() usa solo il primo tipo di "accept" e non capisce le estensioni
+         * (".pdf"): qui le estensioni diventano tipi MIME e si permette la scelta di più file.
+         */
+        private fun buildFileIntent(params: FileChooserParams): Intent {
+            val mimeTypes = params.acceptTypes
+                .flatMap { it.split(',') }
+                .map { it.trim().lowercase() }
+                .filter { it.isNotEmpty() }
+                .mapNotNull { type ->
+                    if (type.startsWith(".")) MimeTypeMap.getSingleton().getMimeTypeFromExtension(type.removePrefix("."))
+                    else type
+                }
+                .distinct()
+            return Intent(Intent.ACTION_GET_CONTENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = if (mimeTypes.size == 1) mimeTypes.first() else "*/*"
+                if (mimeTypes.size > 1) putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes.toTypedArray())
+                if (params.mode == FileChooserParams.MODE_OPEN_MULTIPLE) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             }
         }
 

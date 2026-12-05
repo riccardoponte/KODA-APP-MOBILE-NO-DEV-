@@ -9865,12 +9865,62 @@
         }
     </style>
 
+    <style id="koda-home-style">
+        /* Home: sfondo animato a tutto schermo e barra centrale che avvia il tutorial */
+        .koda-home-header { position: absolute !important; top: 0; left: 0; right: 0; z-index: 3; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+        .koda-home {
+            position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; isolation: isolate;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+            padding: 24px 18px calc(var(--bottom-nav-height, 70px) + var(--safe-bottom, 0px) + 24px);
+        }
+        .koda-home-logo {
+            font-size: clamp(2.75rem, 11vw, 4rem); font-weight: 800; line-height: 1.05; letter-spacing: -1px; color: #fff;
+            text-shadow: 0 4px 24px rgba(0, 0, 0, .45); animation: koda-home-bar-in .6s cubic-bezier(.2, .8, .2, 1) both;
+        }
+        .koda-home-logo-ai { color: var(--Koda-accent); }
+        body.light-mode .koda-home-logo { color: var(--Koda-text); text-shadow: 0 2px 16px rgba(255, 255, 255, .6); }
+        /* App predefinita nella Home: riempie lo spazio tra la barra in alto e quella di navigazione */
+        .koda-home.has-app { padding: 0 0 calc(var(--bottom-nav-height, 70px) + var(--safe-bottom, 0px)); display: block; }
+        .koda-home.has-app::before { display: none; }
+        .koda-home-app-frame { display: block; width: 100%; height: 100%; }
+        .koda-home::before {
+            content: ''; position: absolute; inset: -5%; z-index: -1;
+            background-image: linear-gradient(rgba(18, 18, 18, .45), rgba(18, 18, 18, .65)), url('https://i.postimg.cc/bN4DrwdT/Sfondo-website-koda.png');
+            background-size: cover; background-position: center;
+            animation: kenburnsZoom 30s ease-in-out infinite;
+        }
+        body.light-mode .koda-home::before { background-image: linear-gradient(rgba(255, 255, 255, .25), rgba(255, 255, 255, .45)), url('https://i.postimg.cc/bN4DrwdT/Sfondo-website-koda.png'); }
+        .koda-home-bar {
+            display: flex; align-items: center; gap: 12px; width: min(560px, 100%);
+            padding: 10px 10px 10px 14px; border-radius: 999px; cursor: pointer; text-align: left;
+            background: color-mix(in srgb, var(--Koda-card) 82%, transparent); color: var(--Koda-text);
+            border: 1px solid rgba(255, 255, 255, .14); font: inherit;
+            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 14px 40px rgba(0, 0, 0, .35);
+            animation: koda-home-bar-in .6s cubic-bezier(.2, .8, .2, 1) both, koda-home-bar-glow 3.2s ease-in-out 1s infinite;
+            transition: transform .2s ease, border-color .2s ease;
+        }
+        .koda-home-bar:hover { border-color: var(--Koda-accent); }
+        .koda-home-bar:active { transform: scale(.98); }
+        .koda-home-bar:focus-visible { outline: 2px solid var(--Koda-accent); outline-offset: 3px; }
+        .koda-home-bar-icon { width: 38px; height: 38px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; color: var(--Koda-accent); border: 1px solid color-mix(in srgb, var(--Koda-accent) 55%, transparent); }
+        .koda-home-bar-icon svg { width: 19px; height: 19px; }
+        .koda-home-bar-text { flex: 1 1 auto; min-width: 0; font-size: 16px; color: var(--Koda-text-secondary); }
+        .koda-home-bar-go { width: 42px; height: 42px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; background: var(--Koda-accent); color: #000; }
+        .koda-home-bar-go svg { width: 20px; height: 20px; }
+        @keyframes koda-home-bar-in { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+        @keyframes koda-home-bar-glow {
+            0%, 100% { box-shadow: 0 14px 40px rgba(0, 0, 0, .35), 0 0 0 0 color-mix(in srgb, var(--Koda-accent) 0%, transparent); }
+            50% { box-shadow: 0 14px 40px rgba(0, 0, 0, .35), 0 0 0 6px color-mix(in srgb, var(--Koda-accent) 22%, transparent); }
+        }
+        @media (prefers-reduced-motion: reduce) { .koda-home::before, .koda-home-bar, .koda-home-logo { animation: none; } }
+    </style>
     <style id="koda-apps">
         /* Sezione Apps: schermata iniziale di un telefono dentro Koda */
         .koda-launcher {
             position: relative; overflow: hidden; isolation: isolate;
             min-height: calc(100dvh - var(--bottom-nav-height, 70px) - 110px);
-            margin: 0 -16px; padding: 28px 14px 24px;
+            margin: 0 -16px; padding: 36px 14px 24px;
             display: flex; flex-direction: column; align-items: center;
         }
         .koda-launcher::before {
@@ -9882,9 +9932,6 @@
             animation: koda-wallpaper 18s ease-in-out infinite alternate;
         }
         @keyframes koda-wallpaper { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(-25deg); } }
-        .koda-launcher-clock { display: flex; flex-direction: column; align-items: center; margin: 8px 0 34px; animation: koda-modal-sheet-in .45s ease both; }
-        .koda-launcher-time { font-size: clamp(56px, 18vw, 84px); font-weight: 300; letter-spacing: -2px; line-height: 1; font-variant-numeric: tabular-nums; }
-        .koda-launcher-date { margin-top: 6px; font-size: 15px; font-weight: 600; color: var(--Koda-text-secondary); text-transform: capitalize; }
         .koda-launcher-grid { width: min(100%, 420px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 2px; }
         .koda-launcher-app {
             display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0;
@@ -9893,7 +9940,7 @@
         }
         @keyframes koda-app-pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
         .koda-launcher-icon {
-            width: 62px; height: 62px; border-radius: 18px; display: grid; place-items: center;
+            width: 62px; height: 62px; border-radius: 16px; display: grid; place-items: center; overflow: hidden;
             box-shadow: 0 8px 22px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .08);
             transition: transform .18s ease;
         }
@@ -9904,6 +9951,13 @@
         .koda-launcher-app.is-soon { cursor: default; opacity: .55; }
         .koda-launcher-app.is-soon .koda-launcher-icon { background: rgba(128, 128, 128, .18); border: 1.5px dashed rgba(128, 128, 128, .5); box-shadow: none; color: var(--Koda-text-secondary); }
         .koda-launcher-app.is-soon svg { width: 24px; height: 24px; }
+        .koda-launcher-default {
+            margin-top: 34px; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px;
+            border: 1px solid rgba(128, 128, 128, .3); background: color-mix(in srgb, var(--Koda-card) 70%, transparent);
+            color: var(--Koda-text); font: inherit; font-size: 13.5px; cursor: pointer; backdrop-filter: blur(10px);
+        }
+        .koda-launcher-default svg { width: 17px; height: 17px; color: var(--Koda-accent); }
+        .koda-launcher-default b { color: var(--Koda-accent); }
         .koda-launcher-hint { margin: auto 0 0; padding-top: 40px; font-size: 12px; color: var(--Koda-text-secondary); text-align: center; max-width: 320px; }
         body.light-mode .koda-launcher-label { text-shadow: none; }
 
@@ -9928,9 +9982,47 @@
         .koda-app-back svg { width: 22px; height: 22px; }
         .koda-app-frame { flex: 1 1 auto; width: 100%; border: 0; background: var(--Koda-bg); }
         @media (prefers-reduced-motion: reduce) {
-            .koda-launcher::before, .koda-launcher-clock, .koda-launcher-app { animation: none; }
+            .koda-launcher::before, .koda-launcher-app { animation: none; }
             #koda-app-window { transition: none; }
         }
+    </style>
+    <style id="koda-settings-menu">
+        .settings-page { max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px 40px; }
+        #settings-modal .settings-page { height: auto !important; min-height: 100%; }
+        .settings-page > * { flex-shrink: 0; }
+        .settings-page .settings-header, .settings-subheader { display: flex !important; align-items: center; gap: 10px; margin: 0 0 22px !important; padding-top: 8px; justify-content: flex-start !important; }
+        .settings-page .settings-header h2, .settings-subheader h2 { flex: 1; margin: 0 !important; font-size: 28px; font-weight: 900; letter-spacing: -.8px; }
+        .settings-back, .settings-close {
+            width: 42px; height: 42px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%;
+            border: 0; background: var(--Koda-bg-light); color: var(--Koda-text); cursor: pointer; font-size: 26px; line-height: 1;
+        }
+        .settings-back svg { width: 22px; height: 22px; }
+        .settings-menu-group { border-radius: 16px; overflow: hidden; background: var(--Koda-bg-light); margin-bottom: 18px; animation: koda-modal-sheet-in .3s ease both; }
+        .settings-menu-group + .settings-menu-group { animation-delay: .05s; }
+        .settings-menu-row {
+            width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 0; background: none;
+            color: var(--Koda-text); font: inherit; font-size: 16px; font-weight: 600; text-align: left; cursor: pointer;
+        }
+        .settings-menu-row + .settings-menu-row { border-top: 1px solid rgba(128, 128, 128, .14); }
+        .settings-menu-row:active { background: rgba(128, 128, 128, .12); }
+        .settings-menu-icon { width: 34px; height: 34px; flex: 0 0 auto; border-radius: 10px; display: grid; place-items: center; color: var(--Koda-accent); background: color-mix(in srgb, var(--Koda-accent) 14%, transparent); }
+        .settings-menu-icon svg { width: 19px; height: 19px; }
+        .settings-menu-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .settings-menu-value { flex: 0 1 auto; color: var(--Koda-text-secondary); font-size: 14px; font-weight: 500; max-width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .settings-menu-chevron { color: var(--Koda-text-secondary); font-size: 22px; line-height: 1; }
+        .settings-choices { border-radius: 16px; overflow: hidden; background: var(--Koda-bg-light); }
+        .settings-choice {
+            width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 16px; border: 0; background: none;
+            color: var(--Koda-text); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; text-align: left;
+        }
+        .settings-choice + .settings-choice { border-top: 1px solid rgba(128, 128, 128, .14); }
+        .settings-choice-check { color: var(--Koda-accent); font-weight: 900; opacity: 0; }
+        .settings-choice[aria-pressed="true"] .settings-choice-check { opacity: 1; }
+        .settings-field-label { display: block; font-size: 11px; font-weight: 800; color: var(--Koda-text-secondary); text-transform: uppercase; letter-spacing: 1.5px; margin: 0 0 10px; }
+        .settings-input { width: 100%; padding: 15px; font-size: 16px; background: var(--Koda-bg-light); border: 1px solid transparent; border-radius: 10px; color: var(--Koda-text); outline: none; }
+        .settings-input:focus { border-color: var(--Koda-accent); }
+        .settings-hint { margin: -6px 2px 16px; color: var(--Koda-text-secondary); font-size: 14px; line-height: 1.5; text-align: left; }
+        .settings-page { text-align: left; }
     </style>
     <style id="koda-topbar">
         /* Barra in alto senza logo Koda: il menu si apre dall'ingranaggio a destra. */
@@ -10167,1253 +10259,6 @@
 
     <div id="modal-container"></div>
 
-    <!-- SCRIPT DEL CHATBOT MIGLIORATO -->
-    <script type="module" id="chatbot-script">
-import React, { useState, useEffect, useRef, useCallback } from 'https://esm.sh/react@18.3.1/es2022/react.mjs';
-import ReactDOMClient from 'https://esm.sh/react-dom@18.3.1/X-ZHJlYWN0QDE4LjMuMQ/es2022/client.bundle.mjs';
-import { createLocalChatSession, sendLocalMessageStream, localAI, createStudioSession, sendStudioMessageStream } from './local-ai.js';
-
-window.kodaLocalAI = localAI;
-
-// --- Type Definitions ---
-const MessageSender = {
-  USER: 'user',
-  MODEL: 'model',
-  ERROR: 'error',
-  SYSTEM: 'system',
-  LOADING: 'loading'
-};
-// --- Local AI Service ---
-const createChatSession = (lang, tools, mode = 'catalog', messages = []) => createLocalChatSession(lang, tools, mode, messages);
-window.sendMessageStream = sendLocalMessageStream;
-const sendMessageStream = window.sendMessageStream;
-
-// Messaggi appena arrivati: ricevono l'animazione di ingresso una sola volta
-// (non quando si riapre una conversazione salvata).
-const freshMessageIds = new Set();
-const markMessageFresh = id => {
-  freshMessageIds.add(id);
-  setTimeout(() => freshMessageIds.delete(id), 4000);
-};
-const freshClass = id => freshMessageIds.has(id) ? ' is-fresh' : '';
-
-// Bolla "sta scrivendo": mostra quando il modello locale sta generando e quante parole ha scritto.
-const LoadingBubble = ({ lang }) => {
-  const [aiStatus, setAiStatus] = useState(() => localAI.getStatus());
-  useEffect(() => {
-    const onStatus = event => setAiStatus(event.detail || {});
-    window.addEventListener(localAI.statusEvent, onStatus);
-    return () => window.removeEventListener(localAI.statusEvent, onStatus);
-  }, []);
-  const isIT = lang === 'it';
-  const modelName = localAI.getSelectedModel()?.name || 'Koda';
-  let label = '';
-  if (aiStatus.operation === 'inference' && aiStatus.state === 'loading') {
-    label = isIT ? `Avvio ${modelName}…` : `Starting ${modelName}…`;
-  } else if (aiStatus.operation === 'inference' && aiStatus.state === 'generating') {
-    const words = Number(aiStatus.generatedWords) || 0;
-    label = words > 0
-      ? (isIT ? `${modelName} sta scrivendo · ${words} parole` : `${modelName} is writing · ${words} words`)
-      : (isIT ? `${modelName} sta pensando…` : `${modelName} is thinking…`);
-  }
-  return /*#__PURE__*/React.createElement("div", {
-    className: "chat-bubble loading" + (label ? " has-label" : ""),
-    role: "status",
-    "aria-live": "polite"
-  }, /*#__PURE__*/React.createElement("span", null), /*#__PURE__*/React.createElement("span", null), /*#__PURE__*/React.createElement("span", null),
-    label && /*#__PURE__*/React.createElement("em", { className: "chat-loading-label" }, label));
-};
-
-// --- Funzioni per la formattazione del testo ---
-const escapeMessageHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#039;'
-})[char]);
-const formatMessageContent = text => {
-  let formattedText = escapeMessageHTML(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-  formattedText = formattedText.split('\n\n').map(p => p.trim() ? `<p>${p.trim().replace(/\n/g, '<br>')}</p>` : '').join('');
-  return formattedText;
-};
-// --- React Components ---
-
-const CatalogToolLogo = ({
-    tool,
-    imageClassName,
-    fallbackClassName
-}) => {
-    const logoUrl = String(tool?.logoUrl || '');
-    const [loadedLogoUrl, setLoadedLogoUrl] = useState('');
-    useEffect(() => {
-        if (!logoUrl) {
-            setLoadedLogoUrl('');
-            return undefined;
-        }
-        let active = true;
-        const image = new Image();
-        image.onload = () => active && setLoadedLogoUrl(logoUrl);
-        image.onerror = () => active && setLoadedLogoUrl('');
-        image.src = logoUrl;
-        return () => {
-            active = false;
-        };
-    }, [logoUrl]);
-    const initials = String(tool?.name || '?').split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase();
-    return loadedLogoUrl === logoUrl && logoUrl ? /*#__PURE__*/React.createElement("img", {
-        src: loadedLogoUrl,
-        className: imageClassName,
-        alt: tool?.name || ''
-    }) : /*#__PURE__*/React.createElement("span", {
-        className: fallbackClassName,
-        "aria-hidden": "true"
-    }, initials);
-};
-
-const ToolCardMessage = ({
-    tool,
-    onOpenDetail,
-    lang
-}) => {
-    const description = comparisonLocalizedValue(tool.description, lang) || (lang === 'it' ? 'Descrizione non specificata.' : 'Description not specified.');
-    const specializations = comparisonSpecializations(tool);
-    const operationLabels = lang === 'it'
-        ? { create: 'Crea', read: 'Legge', edit: 'Modifica' }
-        : { create: 'Create', read: 'Read', edit: 'Edit' };
-    return /*#__PURE__*/React.createElement("div", {
-        className: "chat-tool-card"
-    }, /*#__PURE__*/React.createElement("div", {
-        className: "logo-container"
-    }, /*#__PURE__*/React.createElement(CatalogToolLogo, {
-        tool: tool,
-        imageClassName: "tool-logo",
-        fallbackClassName: "tool-logo tool-logo-fallback"
-    })), /*#__PURE__*/React.createElement("div", {
-        className: "info"
-    }, /*#__PURE__*/React.createElement("div", {
-        className: "tool-name"
-    }, tool.name), /*#__PURE__*/React.createElement("p", {
-        className: "tool-desc"
-    }, description), specializations.length > 0 && /*#__PURE__*/React.createElement("div", {
-        className: "chat-tool-specializations"
-    }, specializations.map(specialization => /*#__PURE__*/React.createElement("div", {
-        className: "chat-tool-specialization",
-        key: specialization.type
-    }, /*#__PURE__*/React.createElement("strong", null, specialization[lang]), /*#__PURE__*/React.createElement("span", null, ['create', 'read', 'edit'].map(operation => `${operationLabels[operation]}: ${specialization.capabilities[operation] ? (lang === 'it' ? 'Sì' : 'Yes') : 'No'}`).join(' · '))))), /*#__PURE__*/React.createElement("button", {
-        className: "details-btn",
-        onClick: () => onOpenDetail(tool.id)
-    }, lang === 'it' ? 'Vedi Dettagli' : 'View Details')));
-};
-
-const COMPARISON_SPECIALIZATION_DEFINITIONS = Object.freeze([
-    { type: 'excel', it: 'Excel e fogli di calcolo', en: 'Excel and spreadsheets' },
-    { type: 'word', it: 'Word e documenti', en: 'Word and documents' },
-    { type: 'pptx', it: 'PowerPoint e presentazioni', en: 'PowerPoint and presentations' },
-    { type: 'pdf', it: 'PDF', en: 'PDF' },
-    { type: 'images', it: 'Immagini', en: 'Images' },
-    { type: 'video', it: 'Video', en: 'Video' },
-    { type: 'audio', it: 'Audio e voce', en: 'Audio and voice' },
-    { type: 'code', it: 'Codice', en: 'Code' },
-    { type: 'data', it: 'Dati e database', en: 'Data and databases' },
-    { type: 'automation', it: 'Automazioni', en: 'Automation' }
-]);
-const comparisonLocalizedValue = (value, lang) => {
-    if (typeof value === 'string') return value;
-    if (!value || typeof value !== 'object') return '';
-    return value[lang] || value.en || value.it || '';
-};
-const comparisonSpecializations = tool => {
-    if (!Array.isArray(tool?.specializations)) return [];
-    return tool.specializations.map(item => {
-        const type = typeof item === 'string' ? item : item?.type;
-        const definition = COMPARISON_SPECIALIZATION_DEFINITIONS.find(candidate => candidate.type === type);
-        if (!definition) return null;
-        const capabilities = typeof item === 'object' && item?.capabilities ? item.capabilities : {};
-        return {
-            ...definition,
-            capabilities: {
-                create: capabilities.create === true,
-                read: capabilities.read === true,
-                edit: capabilities.edit === true
-            }
-        };
-    }).filter(Boolean);
-};
-const comparisonPricing = (pricing, lang) => {
-    const normalized = String(pricing || '').toLowerCase();
-    const labels = lang === 'it'
-        ? { free: 'Gratuito', freemium: 'Freemium', paid: 'A pagamento' }
-        : { free: 'Free', freemium: 'Freemium', paid: 'Paid' };
-    return labels[normalized] || pricing || (lang === 'it' ? 'Non specificato' : 'Not specified');
-};
-const ComparisonToolCard = ({
-    tool,
-    onOpenDetail,
-    lang
-}) => {
-    const description = comparisonLocalizedValue(tool.description, lang) || (lang === 'it' ? 'Descrizione non specificata.' : 'Description not specified.');
-    const category = comparisonLocalizedValue(tool.category, lang) || (lang === 'it' ? 'Categoria non specificata' : 'Category not specified');
-    const specializations = comparisonSpecializations(tool);
-    const website = /^https?:\/\//i.test(String(tool.website || '')) ? tool.website : '';
-    const capabilityLabels = lang === 'it'
-        ? { create: 'Crea', read: 'Legge', edit: 'Modifica' }
-        : { create: 'Create', read: 'Read', edit: 'Edit' };
-    return /*#__PURE__*/React.createElement("article", {
-        className: "chat-comparison-tool"
-    }, /*#__PURE__*/React.createElement("div", {
-        className: "chat-comparison-tool-header"
-    }, /*#__PURE__*/React.createElement(CatalogToolLogo, {
-        tool: tool,
-        imageClassName: "chat-comparison-logo",
-        fallbackClassName: "chat-comparison-logo chat-comparison-logo-fallback"
-    }), /*#__PURE__*/React.createElement("div", {
-        className: "chat-comparison-name"
-    }, tool.name)), /*#__PURE__*/React.createElement("p", {
-        className: "chat-comparison-description"
-    }, description), /*#__PURE__*/React.createElement("div", {
-        className: "chat-comparison-meta"
-    }, /*#__PURE__*/React.createElement("span", null, category), /*#__PURE__*/React.createElement("span", null, comparisonPricing(tool.pricing, lang))), specializations.length ? /*#__PURE__*/React.createElement("div", {
-        className: "chat-comparison-specializations"
-    }, specializations.map(specialization => /*#__PURE__*/React.createElement("div", {
-        key: specialization.type
-    }, /*#__PURE__*/React.createElement("div", {
-        className: "chat-comparison-specialization-name"
-    }, specialization[lang]), /*#__PURE__*/React.createElement("div", {
-        className: "chat-comparison-capabilities"
-    }, ['create', 'read', 'edit'].map(capability => /*#__PURE__*/React.createElement("div", {
-        className: `chat-comparison-capability ${specialization.capabilities[capability] ? 'is-supported' : ''}`,
-        key: capability
-    }, /*#__PURE__*/React.createElement("strong", null, capabilityLabels[capability]), /*#__PURE__*/React.createElement("span", null, specialization.capabilities[capability] ? (lang === 'it' ? 'Sì' : 'Yes') : 'No'))))))) : /*#__PURE__*/React.createElement("div", {
-        className: "chat-comparison-missing"
-    }, lang === 'it' ? 'Specializzazioni non specificate' : 'Specializations not specified'), /*#__PURE__*/React.createElement("div", {
-        className: "chat-comparison-actions"
-    }, /*#__PURE__*/React.createElement("button", {
-        type: "button",
-        onClick: () => onOpenDetail(tool.id)
-    }, lang === 'it' ? 'Dettagli' : 'Details'), website && /*#__PURE__*/React.createElement("a", {
-        href: website,
-        target: "_blank",
-        rel: "noopener noreferrer"
-    }, lang === 'it' ? 'Sito' : 'Website')));
-};
-const ToolComparisonMessage = ({
-    tools,
-    text,
-    onOpenDetail,
-    lang
-}) => {
-    const headingMarker = lang === 'it' ? '**Confronto:' : '**Comparison:';
-    const headingIndex = text.indexOf(headingMarker);
-    const note = headingIndex > 0 ? text.slice(0, headingIndex).trim() : '';
-    const summaryMarker = lang === 'it' ? '**Differenze principali**' : '**Main differences**';
-    const summaryIndex = text.indexOf(summaryMarker);
-    const summary = summaryIndex >= 0 ? text.slice(summaryIndex) : '';
-    return /*#__PURE__*/React.createElement("div", {
-        className: "chat-comparison"
-    }, note && /*#__PURE__*/React.createElement("div", {
-        className: "chat-comparison-note",
-        dangerouslySetInnerHTML: {
-            __html: formatMessageContent(note)
-        }
-    }), /*#__PURE__*/React.createElement("div", {
-        className: "chat-comparison-heading"
-    }, lang === 'it' ? `Confronto: ${tools[0].name} e ${tools[1].name}` : `Comparison: ${tools[0].name} and ${tools[1].name}`), /*#__PURE__*/React.createElement("div", {
-        className: "chat-comparison-grid"
-    }, tools.slice(0, 2).map(tool => /*#__PURE__*/React.createElement(ComparisonToolCard, {
-        key: tool.id || tool.name,
-        tool: tool,
-        onOpenDetail: onOpenDetail,
-        lang: lang
-    }))), summary && /*#__PURE__*/React.createElement("div", {
-        className: "chat-comparison-summary",
-        dangerouslySetInnerHTML: {
-            __html: formatMessageContent(summary)
-        }
-    }));
-};
-
-// --- Barra azioni sotto i messaggi del modello (copia / rigenera / feedback) ---
-const readMessageFeedback = () => {
-    try {
-        const rawValue = window.kodaStorage?.read('koda-msg-feedback', '{}') ?? '{}';
-        const value = JSON.parse(rawValue);
-        return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-    } catch (error) {
-        return {};
-    }
-};
-
-const ChatMessageActions = ({
-  message,
-  lang,
-  onCopy,
-  onRegenerate,
-  canRegenerate,
-  isLoading
-}) => {
-  const [copied, setCopied] = useState(false);
-    const [feedback, setFeedback] = useState(() => readMessageFeedback()[message.id] || null);
-  const saveFeedback = val => {
-    const next = feedback === val ? null : val;
-    setFeedback(next);
-        const map = readMessageFeedback();
-        if (next) map[message.id] = next;else delete map[message.id];
-        window.kodaStorage?.write('koda-msg-feedback', JSON.stringify(map));
-    if (window.triggerHaptic) window.triggerHaptic('light');
-  };
-  const handleCopy = () => {
-    onCopy(message.text);
-    setCopied(true);
-    if (window.triggerHaptic) window.triggerHaptic('light');
-    setTimeout(() => setCopied(false), 1500);
-  };
-  const btnStyle = {
-    background: 'none',
-    border: 'none',
-    cursor: 'pointer',
-    color: 'var(--text-secondary, #888)',
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    fontSize: '12px',
-    fontWeight: 600,
-    padding: '5px 7px',
-    borderRadius: '8px',
-    fontFamily: 'inherit',
-    transition: 'color .15s, background .15s'
-  };
-  return /*#__PURE__*/React.createElement("div", {
-    className: "chat-msg-actions",
-    style: {
-      display: 'flex',
-      gap: '2px',
-      alignItems: 'center',
-      margin: '-2px 0 12px 4px',
-      flexWrap: 'wrap',
-      opacity: 0.92
-    }
-  }, /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    style: btnStyle,
-    onClick: handleCopy,
-    "aria-label": lang === 'it' ? 'Copia' : 'Copy'
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      display: 'inline-flex'
-    }
-  }, copied ? /*#__PURE__*/React.createElement("svg", {
-    width: "14",
-    height: "14",
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: "2.4",
-    strokeLinecap: "round",
-    strokeLinejoin: "round"
-  }, /*#__PURE__*/React.createElement("polyline", {
-    points: "20 6 9 17 4 12"
-  })) : /*#__PURE__*/React.createElement("svg", {
-    width: "14",
-    height: "14",
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: "2",
-    strokeLinecap: "round",
-    strokeLinejoin: "round"
-  }, /*#__PURE__*/React.createElement("rect", {
-    x: "9",
-    y: "9",
-    width: "13",
-    height: "13",
-    rx: "2"
-  }), /*#__PURE__*/React.createElement("path", {
-    d: "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
-  }))), copied ? lang === 'it' ? 'Copiato' : 'Copied' : lang === 'it' ? 'Copia' : 'Copy'), canRegenerate && /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    style: {
-      ...btnStyle,
-      opacity: isLoading ? 0.4 : 1
-    },
-    onClick: () => !isLoading && onRegenerate(message.id),
-    disabled: isLoading,
-    "aria-label": lang === 'it' ? 'Rigenera' : 'Regenerate'
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      display: 'inline-flex'
-    }
-  }, /*#__PURE__*/React.createElement("svg", {
-    width: "14",
-    height: "14",
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: "2",
-    strokeLinecap: "round",
-    strokeLinejoin: "round"
-  }, /*#__PURE__*/React.createElement("polyline", {
-    points: "23 4 23 10 17 10"
-  }), /*#__PURE__*/React.createElement("polyline", {
-    points: "1 20 1 14 7 14"
-  }), /*#__PURE__*/React.createElement("path", {
-    d: "M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"
-  }))), lang === 'it' ? 'Rigenera' : 'Regenerate'), /*#__PURE__*/React.createElement("span", {
-    style: {
-      width: '1px',
-      height: '14px',
-      background: 'rgba(128,128,128,0.25)',
-      margin: '0 3px'
-    }
-  }), /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    style: {
-      ...btnStyle,
-      color: feedback === 'up' ? 'var(--accent-color, #22c55e)' : 'var(--text-secondary, #888)'
-    },
-    onClick: () => saveFeedback('up'),
-    "aria-label": lang === 'it' ? 'Mi piace' : 'Like',
-    title: lang === 'it' ? 'Risposta utile' : 'Helpful'
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      display: 'inline-flex'
-    }
-  }, /*#__PURE__*/React.createElement("svg", {
-    width: "14",
-    height: "14",
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: "2",
-    strokeLinecap: "round",
-    strokeLinejoin: "round"
-  }, /*#__PURE__*/React.createElement("path", {
-    d: "M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"
-  })))), /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    style: {
-      ...btnStyle,
-      color: feedback === 'down' ? '#e74c3c' : 'var(--text-secondary, #888)'
-    },
-    onClick: () => saveFeedback('down'),
-    "aria-label": lang === 'it' ? 'Non mi piace' : 'Dislike',
-    title: lang === 'it' ? 'Risposta da migliorare' : 'Needs improvement'
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      display: 'inline-flex'
-    }
-  }, /*#__PURE__*/React.createElement("svg", {
-    width: "14",
-    height: "14",
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: "2",
-    strokeLinecap: "round",
-    strokeLinejoin: "round"
-  }, /*#__PURE__*/React.createElement("path", {
-    d: "M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"
-  })))));
-};
-const ChatQuickReply = ({
-    reply,
-    tool,
-    disabled,
-    onSelect
-}) => {
-    const logoUrl = String(tool?.logoUrl || '');
-    const [loadedLogoUrl, setLoadedLogoUrl] = useState('');
-    useEffect(() => {
-        if (!logoUrl) {
-            setLoadedLogoUrl('');
-            return undefined;
-        }
-        let active = true;
-        const image = new Image();
-        image.onload = () => active && setLoadedLogoUrl(logoUrl);
-        image.onerror = () => active && setLoadedLogoUrl('');
-        image.src = logoUrl;
-        return () => {
-            active = false;
-        };
-    }, [logoUrl]);
-    const initials = String(tool?.name || reply).split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase();
-    return /*#__PURE__*/React.createElement("button", {
-        type: "button",
-        className: `chat-quick-reply${tool ? ' has-tool-logo' : ''}`,
-        disabled: disabled,
-        onClick: () => onSelect?.(reply)
-    }, tool && /*#__PURE__*/React.createElement("span", {
-        className: "chat-quick-reply-logo",
-        "aria-hidden": "true"
-    }, loadedLogoUrl === logoUrl ? /*#__PURE__*/React.createElement("img", {
-        src: loadedLogoUrl,
-        alt: ""
-    }) : initials), /*#__PURE__*/React.createElement("span", {
-        className: "chat-quick-reply-label"
-    }, reply));
-};
-const AI_CONCEPT_VISUALS = Object.freeze({
-    projects: {
-        variant: 'converge',
-        it: { title: 'Progetti', nodes: ['Chat', 'File', 'Istruzioni', 'Progetto'], caption: 'Un contesto di lavoro riunito attorno allo stesso obiettivo' },
-        en: { title: 'Projects', nodes: ['Chats', 'Files', 'Instructions', 'Project'], caption: 'A workspace context organized around one objective' }
-    },
-    'custom-assistants': {
-        variant: 'hub',
-        it: { title: 'Assistenti personalizzati', nodes: ['Istruzioni', 'Conoscenza', 'Strumenti'], caption: 'Una configurazione riutilizzabile definisce il comportamento' },
-        en: { title: 'Custom assistants', nodes: ['Instructions', 'Knowledge', 'Tools'], caption: 'A reusable configuration defines behavior' }
-    },
-    'computer-use': {
-        variant: 'device',
-        it: { title: 'Computer Use', nodes: ['Osserva', 'Pianifica', 'Agisce', 'Verifica'], caption: 'Schermata, decisione, mouse e tastiera, controllo' },
-        en: { title: 'Computer Use', nodes: ['Observe', 'Plan', 'Act', 'Verify'], caption: 'Screen, decision, mouse and keyboard, verification' }
-    },
-    gems: {
-        variant: 'hub',
-        it: { title: 'Gems', nodes: ['Istruzioni', 'Conoscenza', 'Attività'], caption: 'Una configurazione riutilizzabile applicata al modello Gemini' },
-        en: { title: 'Gems', nodes: ['Instructions', 'Knowledge', 'Tasks'], caption: 'A reusable configuration applied to the Gemini model' }
-    },
-    connectors: {
-        variant: 'pipeline',
-        it: { title: 'Connettori', nodes: ['Servizio', 'Accesso', 'Connettore', 'App AI'], caption: 'Dati esterni disponibili entro i permessi concessi' },
-        en: { title: 'Connectors', nodes: ['Service', 'Access', 'Connector', 'AI app'], caption: 'External data available within granted permissions' }
-    },
-    plugins: {
-        variant: 'pipeline',
-        it: { title: 'Plugin', nodes: ['App host', 'Plugin', 'Azione'], caption: 'Un’estensione aggiunge capacità definite dalla piattaforma' },
-        en: { title: 'Plugins', nodes: ['Host app', 'Plugin', 'Action'], caption: 'An extension adds platform-defined capabilities' }
-    },
-    skills: {
-        variant: 'pipeline',
-        it: { title: 'Skills', nodes: ['Richiesta', 'Skill', 'Risultato'], caption: 'Istruzioni e strumenti riutilizzati per un compito specifico' },
-        en: { title: 'Skills', nodes: ['Request', 'Skill', 'Result'], caption: 'Instructions and tools reused for a specific task' }
-    },
-    'tool-use': {
-        variant: 'loop',
-        it: { title: 'Tool use', nodes: ['Modello', 'Chiamata', 'Applicazione', 'Risultato'], caption: 'L’applicazione valida ed esegue la richiesta del modello' },
-        en: { title: 'Tool use', nodes: ['Model', 'Tool call', 'Application', 'Result'], caption: 'The application validates and executes the model request' }
-    },
-    'ai-agents': {
-        variant: 'loop',
-        it: { title: 'Agenti AI', nodes: ['Obiettivo', 'Piano', 'Strumenti', 'Esito'], caption: 'Pianifica, agisce, osserva e aggiorna il piano' },
-        en: { title: 'AI agents', nodes: ['Goal', 'Plan', 'Tools', 'Outcome'], caption: 'Plan, act, observe, and update the plan' }
-    },
-    memory: {
-        variant: 'cluster',
-        it: { title: 'Memoria', nodes: ['Chat', 'Progetto', 'Profilo'], caption: 'Informazioni conservate oltre il singolo messaggio' },
-        en: { title: 'Memory', nodes: ['Chat', 'Project', 'Profile'], caption: 'Information retained beyond a single message' }
-    },
-    artifacts: {
-        variant: 'pipeline',
-        it: { title: 'Artifacts e Canvas', nodes: ['Chat', 'Spazio di lavoro', 'Revisione'], caption: 'Il risultato modificabile vive accanto alla conversazione' },
-        en: { title: 'Artifacts and Canvas', nodes: ['Chat', 'Workspace', 'Review'], caption: 'The editable result lives beside the conversation' }
-    },
-    'deep-research': {
-        variant: 'loop',
-        it: { title: 'Deep Research', nodes: ['Piano', 'Fonti', 'Verifica', 'Rapporto'], caption: 'La ricerca viene scomposta, controllata e documentata' },
-        en: { title: 'Deep Research', nodes: ['Plan', 'Sources', 'Verify', 'Report'], caption: 'Research is decomposed, checked, and documented' }
-    },
-    rag: {
-        variant: 'pipeline',
-        it: { title: 'RAG', nodes: ['Documenti', 'Recupero', 'Modello', 'Risposta'], caption: 'Le fonti pertinenti entrano nel contesto prima della risposta' },
-        en: { title: 'RAG', nodes: ['Documents', 'Retrieval', 'Model', 'Answer'], caption: 'Relevant sources enter the context before the answer' }
-    },
-    'multimodal-ai': {
-        variant: 'converge',
-        it: { title: 'AI multimodale', nodes: ['Testo', 'Immagini', 'Audio', 'Modello'], caption: 'Modalità diverse convergono in una rappresentazione condivisa' },
-        en: { title: 'Multimodal AI', nodes: ['Text', 'Images', 'Audio', 'Model'], caption: 'Different modalities converge into a shared representation' }
-    },
-    mcp: {
-        variant: 'pipeline',
-        it: { title: 'Model Context Protocol', nodes: ['App AI', 'Server MCP', 'Strumenti'], caption: 'Un contratto comune collega applicazioni, risorse e strumenti' },
-        en: { title: 'Model Context Protocol', nodes: ['AI app', 'MCP server', 'Tools'], caption: 'A common contract connects applications, resources, and tools' }
-    },
-    embeddings: {
-        variant: 'cluster',
-        it: { title: 'Embedding', nodes: ['Query', 'Vettori vicini', 'Distanza'], caption: 'La prossimità nello spazio vettoriale approssima la somiglianza' },
-        en: { title: 'Embeddings', nodes: ['Query', 'Neighbors', 'Distance'], caption: 'Proximity in vector space approximates similarity' }
-    },
-    'fine-tuning': {
-        variant: 'pipeline',
-        it: { title: 'Fine-tuning', nodes: ['Esempi', 'Addestramento', 'Modello adattato'], caption: 'Gli esempi modificano i parametri del modello di base' },
-        en: { title: 'Fine-tuning', nodes: ['Examples', 'Training', 'Adapted model'], caption: 'Examples modify the parameters of the base model' }
-    },
-    'reasoning-models': {
-        variant: 'loop',
-        it: { title: 'Modelli di ragionamento', nodes: ['Problema', 'Alternative', 'Controllo', 'Risposta'], caption: 'Più calcolo in inferenza per esplorare e verificare' },
-        en: { title: 'Reasoning models', nodes: ['Problem', 'Alternatives', 'Check', 'Answer'], caption: 'More inference compute to explore and verify' }
-    },
-    'context-window': {
-        variant: 'window',
-        it: { title: 'Finestra di contesto', nodes: ['Istruzioni', 'Cronologia', 'Documenti', 'Output'], caption: 'Tutto compete per uno spazio di token limitato' },
-        en: { title: 'Context window', nodes: ['Instructions', 'History', 'Documents', 'Output'], caption: 'Everything competes for a limited token budget' }
-    },
-    tokens: {
-        variant: 'pipeline',
-        it: { title: 'Token', nodes: ['Testo', 'Tokenizer', 'Token', 'Modello'], caption: 'Il contenuto viene suddiviso nelle unità elaborate dal modello' },
-        en: { title: 'Tokens', nodes: ['Text', 'Tokenizer', 'Tokens', 'Model'], caption: 'Content is split into the units processed by the model' }
-    },
-    guardrails: {
-        variant: 'pipeline',
-        it: { title: 'Guardrail', nodes: ['Input', 'Controlli', 'Modello', 'Output'], caption: 'Regole e verifiche circondano il comportamento del sistema' },
-        en: { title: 'Guardrails', nodes: ['Input', 'Controls', 'Model', 'Output'], caption: 'Rules and checks surround system behavior' }
-    },
-    grounding: {
-        variant: 'converge',
-        it: { title: 'Grounding e allucinazioni', nodes: ['Fonti', 'Documenti', 'Strumenti', 'Risposta'], caption: 'Le affermazioni vengono ancorate a riferimenti verificabili' },
-        en: { title: 'Grounding and hallucinations', nodes: ['Sources', 'Documents', 'Tools', 'Answer'], caption: 'Claims are anchored to verifiable references' }
-    }
-});
-
-const AIConceptIllustration = ({ conceptId, lang }) => {
-    const definition = AI_CONCEPT_VISUALS[conceptId];
-    if (!definition) return null;
-    const content = definition[lang] || definition.it;
-    const h = React.createElement;
-    const extras = [];
-
-    if (definition.variant === 'device') {
-        extras.push(h('span', { className: 'ai-concept-device', key: 'device' },
-            h('span', { className: 'ai-concept-device-bar' }),
-            h('span', { className: 'ai-concept-device-line' }),
-            h('span', { className: 'ai-concept-device-line short' }),
-            h('span', { className: 'ai-concept-device-button' })
-        ));
-        extras.push(h('span', { className: 'ai-concept-cursor', key: 'cursor' }));
-    }
-    if (definition.variant === 'hub') {
-        extras.push(h('span', { className: 'ai-concept-gem-core', key: 'gem' }));
-    }
-    if (definition.variant === 'cluster') {
-        extras.push(h('span', { className: 'ai-concept-particles', key: 'particles' },
-            Array.from({ length: 8 }, (value, index) => h('i', { key: index }))
-        ));
-    }
-
-    const stageChildren = [
-        h('span', { className: 'ai-concept-track', key: 'track' }),
-        ...extras,
-        ...content.nodes.map((label, index) => h('span', {
-            className: `ai-concept-node ai-concept-node-${index + 1}`,
-            key: label
-        }, h('span', { className: 'ai-concept-node-mark' }), label)),
-        h('span', { className: 'ai-concept-flow', key: 'flow' })
-    ];
-
-    return h('figure', {
-        className: 'ai-concept-illustration',
-        'data-concept': conceptId,
-        role: 'img',
-        'aria-label': `${content.title}. ${content.caption}`
-    }, h('div', { className: 'ai-concept-heading' },
-        h('span', { className: 'ai-concept-kicker' }, lang === 'it' ? 'Concetto AI' : 'AI concept'),
-        h('strong', null, content.title)
-    ), h('div', {
-        className: `ai-concept-stage variant-${definition.variant} nodes-${content.nodes.length}`,
-        'aria-hidden': 'true'
-    }, stageChildren), h('figcaption', { className: 'ai-concept-caption' }, content.caption));
-};
-
-const ChatMessageDisplay = ({
-  message,
-  tools,
-  onOpenDetail,
-    onQuickReply,
-  lang,
-  onCopy,
-  onRegenerate,
-  isLastModel,
-  isLoading
-}) => {
-  const getMessageClass = () => `chat-bubble ${message.sender}`;
-  if (message.sender === MessageSender.LOADING) {
-    return /*#__PURE__*/React.createElement(LoadingBubble, { lang: lang });
-  }
-  if (message.sender === MessageSender.MODEL) {
-    const allTools = window.getAllToolsForCurrentUser ? window.getAllToolsForCurrentUser() : window.getLocalizedToolsData(lang);
-        const escapedToolNames = allTools.map(t => String(t.name || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).filter(Boolean);
-        const toolNameRegex = escapedToolNames.length ? new RegExp(escapedToolNames.join('|'), 'g') : null;
-        const mentionedToolNames = toolNameRegex ? [...new Set(message.text.match(toolNameRegex) || [])] : [];
-        const referencedTools = [];
-        for (const toolId of Array.isArray(message.toolIds) ? message.toolIds : []) {
-            const tool = allTools.find(candidate => String(candidate.id) === String(toolId));
-            if (tool && !referencedTools.includes(tool)) referencedTools.push(tool);
-        }
-        for (const toolName of Array.isArray(message.toolNames) ? message.toolNames : mentionedToolNames) {
-            const tool = allTools.find(candidate => candidate.name === toolName);
-            if (tool && !referencedTools.includes(tool)) referencedTools.push(tool);
-        }
-        const isComparisonResponse = message.responseType === 'comparison' || /^\*\*(?:Confronto|Comparison):/i.test(message.text.trim());
-        const conceptId = String(message.responseType || '').startsWith('ai-concept-')
-            ? String(message.responseType).slice('ai-concept-'.length)
-            : '';
-        const isToolListResponse = !isComparisonResponse && !conceptId && referencedTools.length > 0 && message.text.includes('•');
-    let inner;
-        if (conceptId && AI_CONCEPT_VISUALS[conceptId]) {
-            const content = formatMessageContent(message.text);
-            inner = /*#__PURE__*/React.createElement("div", {
-                className: "ai-concept-response"
-            }, /*#__PURE__*/React.createElement(AIConceptIllustration, {
-                conceptId: conceptId,
-                lang: lang
-            }), /*#__PURE__*/React.createElement("div", {
-                className: "chat-bubble ai is-floating-text" + freshClass(message.id),
-                dangerouslySetInnerHTML: {
-                    __html: content
-                }
-            }));
-        } else if (isComparisonResponse && referencedTools.length >= 2) {
-            inner = /*#__PURE__*/React.createElement(ToolComparisonMessage, {
-                tools: referencedTools,
-                text: message.text,
-                onOpenDetail: onOpenDetail,
-                lang: lang
-            });
-        } else if (isToolListResponse) {
-      // Logica esistente per renderizzare le card degli strumenti
-      const lines = message.text.trim().split('\n');
-      const introLine = lines.find(line => !line.trim().startsWith('•'));
-      const introContent = introLine ? formatMessageContent(introLine) : '';
-      inner = /*#__PURE__*/React.createElement(React.Fragment, null, introLine && /*#__PURE__*/React.createElement("div", {
-        className: "chat-bubble ai" + freshClass(message.id),
-        dangerouslySetInnerHTML: {
-          __html: introContent
-        }
-      }), /*#__PURE__*/React.createElement("div", {
-        className: "chat-bubble ai chat-tool-list" + freshClass(message.id),
-        style: {
-          background: 'transparent',
-          padding: 0,
-          marginTop: introLine ? '8px' : '0'
-        }
-      }, /*#__PURE__*/React.createElement("div", {
-        className: "chat-tool-card-container"
-            }, referencedTools.map(tool => /*#__PURE__*/React.createElement(ToolCardMessage, {
-        key: tool.id,
-        tool: tool,
-        onOpenDetail: onOpenDetail,
-        lang: lang
-      })))));
-    } else {
-      // Per i messaggi AI di solo testo (come le domande di chiarimento)
-      // Aggiunge una classe specifica per gestirne lo stile in CSS.
-      const content = formatMessageContent(message.text);
-      inner = /*#__PURE__*/React.createElement("div", {
-        className: "chat-bubble ai is-floating-text" + freshClass(message.id),
-        dangerouslySetInnerHTML: {
-          __html: content
-        }
-      });
-    }
-        const quickReplies = isLastModel && Array.isArray(message.quickReplies) ? message.quickReplies.filter(Boolean) : [];
-        const quickRepliesAreTools = message.intent === 'guided-compare-first-tool' || message.intent === 'guided-compare-second-tool';
-        return /*#__PURE__*/React.createElement(React.Fragment, null, inner, quickReplies.length > 0 && /*#__PURE__*/React.createElement("div", {
-            className: "chat-quick-replies" + freshClass(message.id),
-            role: "group",
-            "aria-label": lang === 'it' ? 'Risposte rapide' : 'Quick replies'
-        }, quickReplies.map(reply => /*#__PURE__*/React.createElement(ChatQuickReply, {
-            key: reply,
-            reply: reply,
-            tool: quickRepliesAreTools ? allTools.find(tool => String(tool.name || '').trim().toLocaleLowerCase() === String(reply).trim().toLocaleLowerCase()) : null,
-            disabled: isLoading,
-            onSelect: onQuickReply
-        }))), /*#__PURE__*/React.createElement(ChatMessageActions, {
-      message: message,
-      lang: lang,
-      onCopy: onCopy,
-      onRegenerate: onRegenerate,
-    canRegenerate: isLastModel && !!onRegenerate && !String(message.intent || '').startsWith('guided-'),
-      isLoading: isLoading
-    }));
-  }
-
-  // Fallback per tutti gli altri tipi di messaggi (USER, ERROR, SYSTEM)
-  const content = formatMessageContent(message.text);
-  return /*#__PURE__*/React.createElement("div", {
-    className: getMessageClass() + freshClass(message.id),
-    dangerouslySetInnerHTML: {
-      __html: content
-    }
-  });
-};
-const TRANSLATE_TARGETS = ['en', 'it', 'es', 'fr', 'de', 'pt'];
-const TRANSLATE_TARGET_LABELS = {
-    it: { it: 'Italiano', en: 'Inglese', es: 'Spagnolo', fr: 'Francese', de: 'Tedesco', pt: 'Portoghese' },
-    en: { it: 'Italian', en: 'English', es: 'Spanish', fr: 'French', de: 'German', pt: 'Portuguese' }
-};
-const ChatInput = ({
-  onSendMessage,
-  isLoading,
-    lang,
-        mode,
-        onTogglePromptRewrite,
-        onToggleTranslate,
-        targetLanguage,
-        onTargetLanguage,
-        onStop
-}) => {
-  const [inputValue, setInputValue] = useState('');
-  const textareaRef = useRef(null);
-  useEffect(() => {
-    const textarea = textareaRef.current;
-    if (textarea) {
-      textarea.style.height = 'auto';
-      textarea.style.height = `${textarea.scrollHeight}px`;
-    }
-  }, [inputValue]);
-  const handleSubmit = () => {
-    if (inputValue.trim() && !isLoading) {
-      onSendMessage(inputValue.trim());
-      setInputValue('');
-    }
-  };
-  const handleKeyPress = e => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSubmit();
-    }
-  };
-    const isPromptRewrite = mode === 'optimize';
-    const isTranslate = mode === 'translate';
-    const it = lang === 'it';
-  return /*#__PURE__*/React.createElement("div", {
-    id: "chat-input-container"
-                }, /*#__PURE__*/React.createElement("button", {
-        type: "button",
-        className: "chat-mode-toggle",
-        onClick: onTogglePromptRewrite,
-        disabled: isLoading,
-        "aria-pressed": isPromptRewrite,
-        title: isPromptRewrite
-            ? (lang === 'it' ? 'Disattiva Prompt Optimizer' : 'Turn off Prompt Optimizer')
-            : (lang === 'it' ? 'Attiva Prompt Optimizer' : 'Turn on Prompt Optimizer'),
-        "aria-label": isPromptRewrite
-            ? (lang === 'it' ? 'Disattiva Prompt Optimizer' : 'Turn off Prompt Optimizer')
-            : (lang === 'it' ? 'Attiva Prompt Optimizer' : 'Turn on Prompt Optimizer')
-    }, /*#__PURE__*/React.createElement("svg", {
-        viewBox: "0 0 24 24",
-        fill: "none",
-        stroke: "currentColor",
-        strokeWidth: "1.8",
-        strokeLinecap: "round",
-        strokeLinejoin: "round",
-        "aria-hidden": "true"
-    }, /*#__PURE__*/React.createElement("path", {
-        d: "M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7L12 3z"
-    }), /*#__PURE__*/React.createElement("path", {
-        d: "M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"
-    }))), /*#__PURE__*/React.createElement("button", {
-        type: "button",
-        className: "chat-mode-toggle chat-translate-toggle",
-        onClick: onToggleTranslate,
-        disabled: isLoading,
-        "aria-pressed": isTranslate,
-        title: isTranslate ? (it ? 'Disattiva Traduci' : 'Turn off Translate') : (it ? 'Attiva Traduci' : 'Turn on Translate'),
-        "aria-label": isTranslate ? (it ? 'Disattiva Traduci' : 'Turn off Translate') : (it ? 'Attiva Traduci' : 'Turn on Translate')
-    }, /*#__PURE__*/React.createElement("svg", {
-        viewBox: "0 0 24 24",
-        fill: "none",
-        stroke: "currentColor",
-        strokeWidth: "1.8",
-        strokeLinecap: "round",
-        strokeLinejoin: "round",
-        "aria-hidden": "true"
-    }, /*#__PURE__*/React.createElement("path", {
-        d: "M4 5h9M8.5 3v2M6 5c.8 3 3 5.5 6 7M11 5c-.8 3.2-3 6-6.5 7.5M12 21l4.5-10L21 21M13.5 18h6"
-    }))), isTranslate ? /*#__PURE__*/React.createElement("select", {
-        className: "chat-translate-target",
-        value: targetLanguage,
-        disabled: isLoading,
-        onChange: e => onTargetLanguage(e.target.value),
-        "aria-label": it ? 'Lingua di destinazione' : 'Target language',
-        title: it ? 'Traduci in' : 'Translate to'
-    }, TRANSLATE_TARGETS.map(code => /*#__PURE__*/React.createElement("option", {
-        key: code,
-        value: code
-    }, `→ ${TRANSLATE_TARGET_LABELS[it ? 'it' : 'en'][code]}`))) : null, /*#__PURE__*/React.createElement("textarea", {
-    ref: textareaRef,
-    id: "chat-input",
-    value: inputValue,
-    onChange: e => setInputValue(e.target.value),
-    onKeyDown: handleKeyPress,
-        placeholder: isPromptRewrite
-            ? (it ? "Scrivi o incolla il prompt..." : "Write or paste the prompt...")
-            : isTranslate
-                ? (it ? "Scrivi il testo da tradurre..." : "Write the text to translate...")
-                : (it ? "Chiedimi qualcosa..." : "Ask me anything..."),
-        maxLength: 4000,
-    rows: 1,
-    disabled: isLoading
-  }), isLoading ? /*#__PURE__*/React.createElement("button", {
-    id: "chat-send-btn",
-    type: "button",
-    className: "is-stop",
-    onClick: onStop,
-    "aria-label": it ? "Ferma la risposta" : "Stop the response",
-    title: it ? "Ferma" : "Stop"
-    }, /*#__PURE__*/React.createElement("svg", {
-        viewBox: "0 0 24 24",
-        fill: "currentColor",
-        "aria-hidden": "true"
-    }, /*#__PURE__*/React.createElement("rect", {
-        x: "7", y: "7", width: "10", height: "10", rx: "2"
-    }))) : /*#__PURE__*/React.createElement("button", {
-    id: "chat-send-btn",
-    type: "button",
-    onClick: handleSubmit,
-    disabled: !inputValue.trim(),
-    "aria-label": it ? "Invia messaggio" : "Send message"
-    }, /*#__PURE__*/React.createElement("svg", {
-        viewBox: "0 0 24 24",
-        fill: "none",
-        stroke: "currentColor",
-        strokeWidth: "1.8",
-        strokeLinecap: "round",
-        strokeLinejoin: "round",
-        "aria-hidden": "true"
-    }, /*#__PURE__*/React.createElement("path", {
-        d: "M22 2 15 22 11 13 2 9 22 2Z"
-    }), /*#__PURE__*/React.createElement("path", {
-        d: "M22 2 11 13"
-    }))));
-};
-const WelcomeScreen = ({
-    lang
-}) => /*#__PURE__*/React.createElement("div", {
-    id: "welcome-screen"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "welcome-logo"
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      color: 'var(--Koda-text)'
-    }
-  }, "Koda"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      color: 'var(--Koda-accent)',
-      marginLeft: '0.25em'
-    }
-    }, "AI")), /*#__PURE__*/React.createElement("p", {
-        className: "welcome-heading"
-    }, lang === 'it' ? 'Come posso aiutarti?' : 'How can I help?'));
-
-// Modalità della chat: 'chat' (libera), 'optimize' (Prompt Optimizer), 'translate' (Traduci).
-// Le conversazioni salvate con le vecchie modalità vengono convertite.
-const normalizeChatMode = mode => mode === 'optimize' || mode === 'prompt-rewrite'
-    ? 'optimize'
-    : mode === 'translate' ? 'translate' : 'chat';
-
-// --- Main App Component ---
-const App = ({
-  tools,
-  initialConversations,
-  initialActiveId,
-  onConversationsChange,
-  onOpenDetail,
-  lang,
-  pageTitle,
-  globalControlsHTML
-}) => {
-  const [conversations, setConversations] = useState(initialConversations);
-  const [activeConversationId, setActiveConversationId] = useState(initialActiveId);
-  const [isLoading, setIsLoading] = useState(false);
-  const [chatSession, setChatSession] = useState(null);
-    const [chatMode, setChatMode] = useState(() => normalizeChatMode(initialConversations[initialActiveId]?.mode));
-    const [targetLanguage, setTargetLanguage] = useState(() => initialConversations[initialActiveId]?.targetLanguage || (lang === 'en' ? 'it' : 'en'));
-    const stoppedRef = useRef(false);
-  const messagesEndRef = useRef(null);
-  const activeConversation = conversations[activeConversationId] || {
-    messages: []
-  };
-  const messages = activeConversation.messages;
-    const latestMessageId = messages[messages.length - 1]?.id;
-  useEffect(() => {
-    onConversationsChange(conversations);
-  }, [conversations, onConversationsChange]);
-  useEffect(() => {
-        const messagesContainer = document.getElementById('chat-messages');
-        if (messagesContainer) messagesContainer.scrollTop = messagesContainer.scrollHeight;
-        }, [latestMessageId, isLoading]);
-    const initializeChat = useCallback(() => {
-    try {
-                const savedConversation = initialConversations[initialActiveId];
-                const savedMessages = savedConversation?.messages || [];
-                const savedMode = normalizeChatMode(savedConversation?.mode);
-                setChatMode(savedMode);
-                const newSession = createStudioSession(lang, savedMode, savedMessages.filter(m => m.strategy !== 'unavailable'), { targetLanguage: savedConversation?.targetLanguage });
-      setChatSession(newSession);
-    } catch (e) {
-      console.error("Initialization Error:", e);
-    }
-                }, [lang, tools, initialConversations, initialActiveId]);
-  useEffect(() => {
-    initializeChat();
-  }, [initializeChat]);
-    const streamResponse = async inputText => {
-    setIsLoading(true);
-    let currentModelMessageId = `model-${Date.now()}`;
-    markMessageFresh(currentModelMessageId);
-    let accumulatedResponse = "";
-    stoppedRef.current = false;
-    try {
-            chatSession.mode = chatMode;
-            chatSession.targetLanguage = targetLanguage;
-            // Il motore restituisce ogni volta il testo completo aggiornato (scrittura in tempo reale).
-            const stream = sendStudioMessageStream(chatSession, inputText);
-      for await (const chunk of stream) {
-        accumulatedResponse = chunk;
-        setConversations(prev => {
-          const currentMessages = prev[activeConversationId].messages.filter(m => m.sender !== MessageSender.LOADING);
-          const modelMsgIndex = currentMessages.findIndex(m => m.id === currentModelMessageId);
-          const newModelMessage = {
-            id: currentModelMessageId,
-            text: accumulatedResponse,
-                                                sender: MessageSender.MODEL
-          };
-          if (modelMsgIndex > -1) {
-            currentMessages[modelMsgIndex] = newModelMessage;
-          } else {
-            currentMessages.push(newModelMessage);
-          }
-          return {
-            ...prev,
-            [activeConversationId]: {
-              ...prev[activeConversationId],
-              messages: currentMessages
-            }
-          };
-        });
-      }
-
-            const responseMetadata = window.kodaLocalAI?.takeResponseMetadata(chatSession) || { responseType: '', toolIds: [], toolNames: [], quickReplies: [], guidedState: null, intent: '', strategy: '' };
-            if (!accumulatedResponse.trim()) {
-                accumulatedResponse = stoppedRef.current
-                    ? (lang === 'it' ? 'Risposta interrotta.' : 'Response stopped.')
-                    : (lang === 'it' ? 'Si è verificato un errore. Riprova.' : 'An error occurred. Please try again.');
-            }
-            setConversations(prev => ({
-                ...prev,
-                [activeConversationId]: {
-                    ...prev[activeConversationId],
-                    messages: prev[activeConversationId].messages.filter(m => m.sender !== MessageSender.LOADING).map(message => message.id === currentModelMessageId ? {
-                        ...message,
-                        text: accumulatedResponse,
-                        mode: chatMode,
-                        responseType: responseMetadata.responseType || '',
-                        toolIds: responseMetadata.toolIds || [],
-                        toolNames: responseMetadata.toolNames || [],
-                        quickReplies: responseMetadata.quickReplies || [],
-                        guidedState: responseMetadata.guidedState || null,
-                        intent: responseMetadata.intent || '',
-                        strategy: responseMetadata.strategy || ''
-                    } : message).concat(prev[activeConversationId].messages.some(m => m.id === currentModelMessageId) ? [] : [{
-                        id: currentModelMessageId,
-                        sender: MessageSender.MODEL,
-                        text: accumulatedResponse,
-                        mode: chatMode,
-                        responseType: responseMetadata.responseType || '',
-                        strategy: responseMetadata.strategy || ''
-                    }])
-                }
-            }));
-
-      // Se la risposta è troppo corta (meno di 5 caratteri), potrebbe essere un errore
-      if (accumulatedResponse.length < 5) {
-        console.warn("Response too short, possible streaming issue");
-      }
-    } catch (e) {
-            window.kodaLocalAI?.takeResponseMetadata(chatSession);
-      console.error("Send Error:", e);
-      const errorMessageText = lang === 'it' ? `Si è verificato un errore. Riprova.` : `An error occurred. Please try again.`;
-      const errorMessage = {
-        id: `error-${Date.now()}`,
-        text: errorMessageText,
-        sender: MessageSender.ERROR
-      };
-      setConversations(prev => ({
-        ...prev,
-        [activeConversationId]: {
-          ...prev[activeConversationId],
-          messages: prev[activeConversationId].messages.filter(m => m.sender !== MessageSender.LOADING).concat(errorMessage)
-        }
-      }));
-    } finally {
-      setIsLoading(false);
-      setConversations(prev => ({
-        ...prev,
-        [activeConversationId]: {
-          ...prev[activeConversationId],
-          messages: prev[activeConversationId].messages.filter(m => m.sender !== MessageSender.LOADING)
-        }
-      }));
-      document.getElementById('chat-input')?.focus();
-    }
-  };
-  const handleSendMessage = async inputText => {
-        if (isLoading || !inputText.trim() || !chatSession) return;
-    const userMessage = {
-      id: `user-${Date.now()}`,
-      text: inputText,
-      sender: MessageSender.USER
-    };
-    markMessageFresh(userMessage.id);
-    const loadingMessage = {
-      id: `loading-${Date.now()}`,
-      sender: MessageSender.LOADING
-    };
-    const isNewChat = messages.length === 0;
-    const newTitle = inputText.substring(0, 30) + (inputText.length > 30 ? '...' : '');
-    setConversations(prev => ({
-      ...prev,
-      [activeConversationId]: {
-        ...prev[activeConversationId],
-        mode: chatMode,
-        targetLanguage,
-        title: isNewChat ? newTitle : prev[activeConversationId].title,
-        messages: [...(prev[activeConversationId]?.messages || []), userMessage, loadingMessage]
-      }
-    }));
-                await streamResponse(inputText);
-  };
-    const switchChatMode = nextMode => {
-        if (isLoading) return;
-        const savedMessages = (conversations[activeConversationId]?.messages || []).filter(m => m.strategy !== 'unavailable');
-        setChatMode(nextMode);
-        setChatSession(createStudioSession(lang, nextMode, savedMessages, { targetLanguage }));
-        setConversations(prev => ({
-            ...prev,
-            [activeConversationId]: {
-                ...prev[activeConversationId],
-                mode: nextMode
-            }
-        }));
-        setTimeout(() => document.getElementById('chat-input')?.focus(), 0);
-    };
-    const handleTogglePromptRewrite = () => switchChatMode(chatMode === 'optimize' ? 'chat' : 'optimize');
-    const handleToggleTranslate = () => switchChatMode(chatMode === 'translate' ? 'chat' : 'translate');
-    const handleTargetLanguage = code => {
-        setTargetLanguage(code);
-        setConversations(prev => ({ ...prev, [activeConversationId]: { ...prev[activeConversationId], targetLanguage: code } }));
-    };
-    const handleStop = () => {
-        stoppedRef.current = true;
-        localAI.stopGeneration();
-    };
-
-  // Copia il testo di una risposta negli appunti
-  const handleCopy = text => {
-    const plain = (text || '').replace(/\*\*(.+?)\*\*/g, '$1');
-    const done = () => {
-      if (window.showToast) window.showToast(lang === 'it' ? 'Risposta copiata' : 'Response copied');
-    };
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(plain).then(done).catch(() => fallbackCopy(plain, done));
-      } else {
-        fallbackCopy(plain, done);
-      }
-    } catch (e) {
-      fallbackCopy(plain, done);
-    }
-  };
-  const fallbackCopy = (text, done) => {
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      if (done) done();
-    } catch (e) {}
-  };
-
-  // Rigenera l'ultima risposta del modello riusando l'ultimo messaggio utente
-  const handleRegenerate = async modelMessageId => {
-    if (isLoading || !chatSession) return;
-    const msgs = conversations[activeConversationId] && conversations[activeConversationId].messages || [];
-    const idx = msgs.findIndex(m => m.id === modelMessageId);
-    if (idx < 0) return;
-    let userText = null;
-    for (let i = idx - 1; i >= 0; i--) {
-      if (msgs[i].sender === MessageSender.USER) {
-        userText = msgs[i].text;
-        break;
-      }
-    }
-    if (!userText) return;
-    const loadingMessage = {
-      id: `loading-${Date.now()}`,
-      sender: MessageSender.LOADING
-    };
-    setConversations(prev => {
-      const cur = prev[activeConversationId].messages;
-      const cutIndex = cur.findIndex(m => m.id === modelMessageId);
-      const trimmed = cutIndex > -1 ? cur.slice(0, cutIndex) : cur.slice();
-      return {
-        ...prev,
-        [activeConversationId]: {
-          ...prev[activeConversationId],
-          messages: [...trimmed, loadingMessage]
-        }
-      };
-    });
-    if (window.triggerHaptic) window.triggerHaptic('light');
-        await streamResponse(userText);
-  };
-  const hasStartedChat = messages.some(m => m.sender === MessageSender.USER);
-  let lastModelId = null;
-  for (let i = messages.length - 1; i >= 0; i--) {
-    if (messages[i].sender === MessageSender.MODEL) {
-      lastModelId = messages[i].id;
-      break;
-    }
-  }
-  return /*#__PURE__*/React.createElement("div", {
-    id: "chatbot-app-container",
-        className: `${hasStartedChat ? 'chat-started' : 'chat-idle'}${chatMode === 'optimize' ? ' prompt-rewrite-active' : ''}${chatMode === 'translate' ? ' translate-active' : ''}`.trim()
-    }, /*#__PURE__*/React.createElement("main", null, !hasStartedChat ? /*#__PURE__*/React.createElement(WelcomeScreen, {
-        lang: lang
-    }) : /*#__PURE__*/React.createElement("div", {
-    id: "chat-messages"
-    }, messages.map(msg => /*#__PURE__*/React.createElement(ChatMessageDisplay, {
-    key: msg.id,
-    message: msg,
-    tools: tools,
-    onOpenDetail: onOpenDetail,
-    onQuickReply: handleSendMessage,
-    lang: lang,
-    onCopy: handleCopy,
-    onRegenerate: handleRegenerate,
-    isLastModel: msg.id === lastModelId,
-    isLoading: isLoading
-  }))), /*#__PURE__*/React.createElement("div", {
-    ref: messagesEndRef
-  })), /*#__PURE__*/React.createElement(ChatInput, {
-    onSendMessage: handleSendMessage,
-    isLoading: isLoading,
-    lang: lang,
-                mode: chatMode,
-                onTogglePromptRewrite: handleTogglePromptRewrite,
-                onToggleTranslate: handleToggleTranslate,
-                targetLanguage,
-                onTargetLanguage: handleTargetLanguage,
-                onStop: handleStop
-        }));
-};
-
-
-
-// Funzione globale per montare l'app React
-window.mountChatbotApp = (container, props) => {
-  const root = ReactDOMClient.createRoot(container);
-  root.render( /*#__PURE__*/React.createElement(React.StrictMode, null, /*#__PURE__*/React.createElement(App, props)));
-  return root;
-};
-    </script>
 
     <script type="module">
         // --- FIREBASE IMPORTS ---
@@ -12363,9 +11208,10 @@ window.mountChatbotApp = (container, props) => {
                 {
                     id: 'markdown',
                     url: 'apps/markdown.html',
-                    name: { it: 'Markdown', en: 'Markdown' },
-                    background: 'linear-gradient(145deg, #2b2d31, #0f1012)',
-                    icon: '<span style="font-weight:900;font-size:22px;color:#fff;letter-spacing:-1px;">M<span style="color:var(--Koda-accent);">↓</span></span>'
+                    iconUrl: 'apps/markitdown-icon.svg',
+                    name: { it: 'MarkitDown', en: 'MarkitDown' },
+                    background: 'transparent',
+                    icon: '<img src="apps/markitdown-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
                 }
             ];
             const closeKodaApp = (fromHistory = false) => {
@@ -12635,83 +11481,20 @@ window.mountChatbotApp = (container, props) => {
             };
             window.showToast = showToast;
 
-            const formatLocalAIBytes = bytes => bytes >= 1000000000
-                ? `~${(bytes / 1000000000).toLocaleString(currentLanguage === 'it' ? 'it-IT' : 'en-US', { maximumFractionDigits: 1 })} GB`
-                : `~${Math.round(bytes / 1000000)} MB`;
-
-            const closeLocalAIConsentModal = () => document.getElementById('local-ai-consent-modal')?.remove();
-
-            const showLocalAIConsentModal = () => {
-                if (document.getElementById('local-ai-consent-modal')) return;
-                const localAIService = window.kodaLocalAI;
-                const model = localAIService?.getSelectedModel();
-                if (!model || localAIService.isModelDownloaded(model.key)) return;
-                if (typeof localAIService.canRunModel === 'function' && !localAIService.canRunModel(model.key)) return;
-                // Dopo "Non ora" non si ripropone a ogni messaggio (resta disponibile nelle Impostazioni).
-                try { if (sessionStorage.getItem('koda-ai-consent-dismissed') === '1') return; } catch (e) { /* noop */ }
-                const isIT = currentLanguage === 'it';
-                const plannedBackend = localAIService.prefersWasm?.() || !navigator.gpu ? (isIT ? 'Processore (WASM)' : 'CPU (WASM)') : 'WebGPU';
-                const modal = document.createElement('div');
-                modal.id = 'local-ai-consent-modal';
-                modal.className = 'modal-overlay visible';
-                modal.setAttribute('role', 'dialog');
-                modal.setAttribute('aria-modal', 'true');
-                modal.setAttribute('aria-labelledby', 'local-ai-consent-title');
-                modal.style.zIndex = '10020';
-                modal.innerHTML = `
-                    <div class="local-ai-consent-panel">
-                        <h2 id="local-ai-consent-title" style="margin:0 0 10px;font-size:22px;">${isIT ? 'Modello AI locale richiesto' : 'Local AI model required'}</h2>
-                        <p style="margin:0;color:var(--Koda-text-secondary);font-size:13px;line-height:1.55;">${isIT
-                            ? 'Koda scrive, ottimizza i prompt e traduce con un modello AI che funziona sul tuo dispositivo: i tuoi testi non escono dal telefono. Il modello si scarica una volta sola, solo dopo la tua conferma.'
-                            : 'Koda writes, optimizes prompts and translates with an AI model that runs on your device: your texts never leave it. The model is downloaded once, only after your confirmation.'}</p>
-                        <div class="local-ai-consent-facts">
-                            <div class="local-ai-consent-fact"><span>${isIT ? 'Modello' : 'Model'}</span><strong>${escapeHTML(model.name)}</strong></div>
-                            <div class="local-ai-consent-fact"><span>${isIT ? 'Download richiesto' : 'Required download'}</span><strong>${formatLocalAIBytes(model.downloadBytes)}</strong></div>
-                            <div class="local-ai-consent-fact"><span>${isIT ? 'Spazio modello attuale' : 'Current model storage'}</span><strong>0 MB</strong></div>
-                            <div class="local-ai-consent-fact"><span>${isIT ? 'Backend previsto' : 'Expected backend'}</span><strong>${plannedBackend}</strong></div>
-                            ${model.license ? `<div class="local-ai-consent-fact"><span>${isIT ? 'Licenza' : 'License'}</span><strong><a href="${safeHref(model.license.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--Koda-accent);">${escapeHTML(model.license.name)}</a></strong></div>` : ''}
-                        </div>
-                        <p style="margin:0;padding:12px;border:1px solid rgba(128,128,128,.2);border-radius:7px;font-size:12px;line-height:1.5;color:var(--Koda-text-secondary);">${isIT
-                            ? 'Rimozione: Impostazioni > Modello AI locale > Rimuovi dal dispositivo.'
-                            : 'Removal: Settings > Local AI model > Remove from device.'}</p>
-                        <div id="local-ai-consent-status" aria-live="polite" style="min-height:20px;margin-top:12px;font-size:12px;color:var(--Koda-text-secondary);"></div>
-                        <div class="local-ai-consent-actions">
-                            <button type="button" id="local-ai-consent-cancel">${isIT ? 'Non ora' : 'Not now'}</button>
-                            <button type="button" id="local-ai-consent-download" class="primary">${isIT ? `Scarica ${formatLocalAIBytes(model.downloadBytes)}` : `Download ${formatLocalAIBytes(model.downloadBytes)}`}</button>
-                        </div>
-                    </div>`;
-                document.body.appendChild(modal);
-                document.getElementById('local-ai-consent-cancel')?.addEventListener('click', () => {
-                    try { sessionStorage.setItem('koda-ai-consent-dismissed', '1'); } catch (e) { /* noop */ }
-                    closeLocalAIConsentModal();
-                });
-                document.getElementById('local-ai-consent-download')?.addEventListener('click', async event => {
-                    const button = event.currentTarget;
-                    const statusElement = document.getElementById('local-ai-consent-status');
-                    button.disabled = true;
-                    button.textContent = isIT ? 'Download in corso…' : 'Downloading…';
-                    if (statusElement) statusElement.textContent = isIT ? 'Il modello viene salvato nell’archivio di questo browser.' : 'The model is being saved in this browser storage.';
-                    try {
-                        await localAIService.downloadModel(model.key);
-                        closeLocalAIConsentModal();
-                        showToast(isIT ? 'Modello locale pronto. Verrà usato dalla prossima richiesta.' : 'Local model ready. It will be used for the next request.');
-                    } catch (error) {
-                        button.disabled = false;
-                        button.textContent = isIT ? `Scarica ${formatLocalAIBytes(model.downloadBytes)}` : `Download ${formatLocalAIBytes(model.downloadBytes)}`;
-                        if (statusElement) statusElement.textContent = isIT ? 'Download non riuscito. Controlla spazio e connessione.' : 'Download failed. Check storage and connection.';
+            // Il modello AI locale è stato rimosso: si libera lo spazio dei modelli già scaricati.
+            void (async () => {
+                try {
+                    const root = await navigator.storage?.getDirectory?.();
+                    if (root?.entries) {
+                        for await (const [name] of root.entries()) {
+                            if (name.startsWith('koda-transformers-cache')) await root.removeEntry(name, { recursive: true }).catch(() => {});
+                        }
                     }
-                });
-                document.getElementById('local-ai-consent-cancel')?.focus();
-            };
-
-            window.addEventListener(window.kodaLocalAI.statusEvent, event => {
-                if (event.detail?.reason === 'MODEL_DOWNLOAD_CONSENT_REQUIRED') showLocalAIConsentModal();
-            });
-            // Apertura esplicita (pulsante "Scarica" nella Home): ignora un precedente "Non ora".
-            window.kodaShowModelConsent = (force = false) => {
-                if (force) { try { sessionStorage.removeItem('koda-ai-consent-dismissed'); } catch (e) { /* noop */ } }
-                showLocalAIConsentModal();
-            };
+                    if (window.caches?.delete) await caches.delete('transformers-cache');
+                    ['koda-local-ai-model', 'koda-local-ai-downloaded-models-smollm2-v1', 'koda-local-ai-inflight', 'koda-local-ai-crashed']
+                        .forEach(key => localStorage.removeItem(key));
+                } catch (error) { /* pulizia non essenziale */ }
+            })();
 
             // --- UI/UX: HAPTIC FEEDBACK ---
             const triggerHaptic = (type = 'light') => {
@@ -14764,7 +13547,7 @@ window.mountChatbotApp = (container, props) => {
                 }
 
                 otherControlsHTML += `
-<button type="button" class="global-btn koda-settings-gear" data-action="profile-avatar-click" aria-label="${currentLanguage === 'it' ? 'Impostazioni' : 'Settings'}" title="${currentLanguage === 'it' ? 'Impostazioni' : 'Settings'}">
+<button type="button" class="global-btn koda-settings-gear" data-action="open-settings" aria-label="${currentLanguage === 'it' ? 'Impostazioni' : 'Settings'}" title="${currentLanguage === 'it' ? 'Impostazioni' : 'Settings'}">
     <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
 </button>
 `;
@@ -16286,56 +15069,34 @@ window.mountChatbotApp = (container, props) => {
                 contentArea.classList.add('page-transition');
 
                 if (currentView === 'home') {
-                    // Add the same header structure as other pages for consistency
+                    // Home: solo lo sfondo animato e una barra che avvia il tutorial.
+                    // In alto restano Cinema e l'ingranaggio delle impostazioni (servono anche al tour).
                     const globalControls = getGlobalControlsHTML();
-                    const pageTitle = pageTitles[currentView] || currentView;
-                    const topBarHTML = `<div class="user-chat-header home-chat-header">
-                    <button id="menu-toggle-btn" class="chat-header-btn" title="Chat History" data-action="toggle-menu">
-                        <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" fill="currentColor"><path d="M0 0h24v24H0V0z" fill="none"/><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
-                    </button>
-                    <div id="profile-avatar-menu" style="margin-left: 8px;">${globalControls.avatar}</div>
-                    <div class="user-chat-info" style="flex-grow: 1;"><span style="font-weight: 600; font-size: 18px;">${pageTitle}</span></div>
+                    const it = currentLanguage === 'it';
+                    const hasHomeApp = KODA_MINI_APPS.some(app => app.id === readStoredValue('koda-home-app', ''));
+                    el.mainContent.insertAdjacentHTML('beforeend', `<div class="user-chat-header home-chat-header ${hasHomeApp ? '' : 'koda-home-header'}">
+                    <div id="profile-avatar-menu">${globalControls.avatar}</div>
+                    <div style="flex-grow: 1;"></div>
                     <div id="global-controls">${globalControls.otherControls}</div>
-                </div>`;
-                    el.mainContent.insertAdjacentHTML('beforeend', topBarHTML);
-
-                    // Chatbot view handles its own header and global controls via React prop
-                    const chatbotContainer = document.createElement('div');
-                    chatbotContainer.id = 'chatbot-container-wrapper';
-                    chatbotContainer.style.height = 'auto';
-                    chatbotContainer.style.minHeight = '0';
-                    chatbotContainer.style.flex = '1 1 auto';
-                    chatbotContainer.style.width = '100%';
-                    chatbotContainer.style.display = 'flex';
-                    chatbotContainer.style.flexDirection = 'column';
-                    el.mainContent.appendChild(chatbotContainer);
-
-                    const chatbotReactRoot = document.createElement('div');
-                    chatbotReactRoot.id = 'chatbot-react-root';
-                    chatbotContainer.appendChild(chatbotReactRoot);
-
-                    if (window.mountChatbotApp) {
-                        reactRoot = window.mountChatbotApp(chatbotReactRoot, {
-                            tools: allTools, // Pass all tools to chatbot for recommendations
-                            initialConversations: conversations,
-                            initialActiveId: activeConversationId,
-                            onConversationsChange: (newConvos) => {
-                                saveConversations(newConvos);
-                                if (el.sideMenu.classList.contains('visible')) {
-                                    renderSideMenu();
-                                }
-                            },
-                            onOpenDetail: window.openDetailModal,
-                            lang: currentLanguage,
-                            pageTitle: pageTitles[currentView], // <-- RIGA AGGIUNTA
-                            globalControlsHTML: getGlobalControlsHTML() // Pass controls HTML to React app
-                        });
+                </div>`);
+                    const home = document.createElement('div');
+                    home.id = 'koda-home';
+                    home.className = 'koda-home';
+                    const homeApp = KODA_MINI_APPS.find(app => app.id === readStoredValue('koda-home-app', ''));
+                    if (homeApp) {
+                        // App predefinita (Impostazioni > App nella Home): occupa la schermata Home.
+                        home.classList.add('has-app');
+                        home.innerHTML = `<iframe class="koda-app-frame koda-home-app-frame" src="${homeApp.url}" title="${escapeHTML(homeApp.name[it ? 'it' : 'en'])}" allow="clipboard-write"></iframe>`;
+                        el.mainContent.appendChild(home);
                     } else {
-                        console.warn("React non è ancora pronto. Riprovo in automatico...");
-                        chatbotReactRoot.innerHTML = '<div style="display:flex; justify-content:center; align-items:center; height:100%; color:var(--Koda-text-secondary); font-weight:bold; font-size:14px;">Caricamento AI in corso...⏳</div>';
-                        setTimeout(() => {
-                            if (currentView === 'home') renderView();
-                        }, 500);
+                    home.innerHTML = `
+                        <div class="koda-home-logo" aria-hidden="true"><span>Koda</span> <span class="koda-home-logo-ai">AI</span></div>
+                        <button type="button" class="koda-home-bar" data-action="replay-tutorial" aria-label="${it ? 'Avvia il tutorial di Koda' : 'Start the Koda tutorial'}">
+                            <span class="koda-home-bar-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/></svg></span>
+                            <span class="koda-home-bar-text">${it ? 'Tocca qui per scoprire Koda' : 'Tap here to discover Koda'}</span>
+                            <span class="koda-home-bar-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                        </button>`;
+                    el.mainContent.appendChild(home);
                     }
                 } else if (currentView === 'top-ai') {
 
@@ -16449,8 +15210,6 @@ ${filtersHTML}
                 } else if (currentView === 'apps') {
                     // Sezione Apps: un "telefono nel telefono" con app pronte da aprire e usare.
                     const it = currentLanguage === 'it';
-                    const now = new Date();
-                    const locale = it ? 'it-IT' : 'en-US';
                     const appIcons = KODA_MINI_APPS.map((app, index) => `
                         <button type="button" class="koda-launcher-app" data-action="open-koda-app" data-app="${app.id}" style="--i:${index}" aria-label="${escapeHTML(app.name[it ? 'it' : 'en'])}">
                             <span class="koda-launcher-icon" style="background:${app.background};">${app.icon}</span>
@@ -16458,25 +15217,19 @@ ${filtersHTML}
                         </button>`).join('');
                     contentArea.innerHTML = `
                         <section class="koda-launcher" aria-label="${it ? 'App di Koda' : 'Koda apps'}">
-                            <div class="koda-launcher-clock" aria-hidden="true">
-                                <span class="koda-launcher-time" id="koda-launcher-time">${now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</span>
-                                <span class="koda-launcher-date">${now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-                            </div>
                             <div class="koda-launcher-grid">${appIcons}
                                 <div class="koda-launcher-app is-soon" style="--i:${KODA_MINI_APPS.length}" aria-hidden="true">
                                     <span class="koda-launcher-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
                                     <span class="koda-launcher-label">${it ? 'In arrivo' : 'Coming soon'}</span>
                                 </div>
                             </div>
+                            <button type="button" class="koda-launcher-default" data-action="open-home-app-settings">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+                                <span>${it ? 'App nella Home' : 'Home app'}: <b>${escapeHTML((KODA_MINI_APPS.find(app => app.id === readStoredValue('koda-home-app', ''))?.name[it ? 'it' : 'en']) || (it ? 'nessuna' : 'none'))}</b></span>
+                            </button>
                             <p class="koda-launcher-hint">${it ? 'Le app funzionano nel browser: i tuoi file restano sul dispositivo.' : 'Apps run in the browser: your files stay on the device.'}</p>
                         </section>`;
                     el.mainContent.appendChild(contentArea);
-                    clearInterval(window.kodaLauncherClock);
-                    window.kodaLauncherClock = setInterval(() => {
-                        const clock = document.getElementById('koda-launcher-time');
-                        if (!clock) { clearInterval(window.kodaLauncherClock); return; }
-                        clock.textContent = new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-                    }, 15000);
                 } else if (currentView === 'news') {
                     // Inizializza tab e filtro temporale corrente per le news
                     window.currentNewsTab = window.currentNewsTab || 'feed';
@@ -17315,328 +16068,133 @@ ${filtersHTML}
 
             // --- SETTINGS MODAL FUNCTIONS (Copied from index.html and adapted) ---
 
-            let settingsModelStatusListener = null;
-
-            window.openSettingsModal = () => {
+            // Impostazioni: un elenco di voci; ogni voce apre la sua schermata (con "indietro").
+            window.openSettingsModal = (section = '') => {
                 const t = translations[currentLanguage];
-                const localAIService = window.kodaLocalAI;
-                const isGuest = !currentUser.uid;
-                const emailDisplay = isGuest ? (currentLanguage === 'it' ? 'Profilo Locale' : 'Local Profile') : currentUser.name;
+                const it = currentLanguage === 'it';
                 const defaultAvatar = currentTheme === 'light'
                     ? 'https://i.postimg.cc/15Fy64s4/LOGO-KODA.png'
                     : 'https://i.postimg.cc/d03sh61v/LOGO-KODA-Copia-1.png';
                 const settingsAvatar = safeImageSrc(readStoredValue('guest-avatar', defaultAvatar)) || safeImageSrc(defaultAvatar);
+                const icon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+                const ICONS = {
+                    profile: icon('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'),
+                    language: icon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
+                    theme: icon('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
+                    homeApp: icon('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
+                    appearance: icon('<circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 22a10 10 0 1 1 10-10c0 2.5-2 3.5-4 3.5h-2a2 2 0 0 0-1.5 3.3A2 2 0 0 1 12 22z"/>'),
+                    customize: icon('<path d="M4 6h16M4 12h10M4 18h16"/><circle cx="18" cy="12" r="2"/>'),
+                    tutorial: icon('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>'),
+                    policy: icon('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/>')
+                };
+                const languageName = it ? 'Italiano' : 'English';
+                const themeName = currentTheme === 'light' ? (it ? 'Chiaro' : 'Light') : (it ? 'Scuro' : 'Dark');
+                const profileName = currentUser.nickname || (it ? 'Ospite' : 'Guest');
+                const SECTIONS = {
+                    profile: it ? 'Profilo' : 'Profile',
+                    language: it ? 'Lingua' : 'Language',
+                    theme: it ? 'Tema' : 'Theme',
+                    homeApp: it ? 'App nella Home' : 'Home app'
+                };
+                const homeAppId = readStoredValue('koda-home-app', '');
+                const homeAppEntry = KODA_MINI_APPS.find(app => app.id === homeAppId);
+                const homeAppName = homeAppEntry ? homeAppEntry.name[it ? 'it' : 'en'] : (it ? 'Nessuna' : 'None');
+                const row = (id, action, label, value = '') => `
+                    <button type="button" class="settings-menu-row" data-action="${action}" ${action === 'settings-section' ? `data-section="${id}"` : ''}>
+                        <span class="settings-menu-icon">${ICONS[id]}</span>
+                        <span class="settings-menu-label">${escapeHTML(label)}</span>
+                        ${value ? `<span class="settings-menu-value">${escapeHTML(value)}</span>` : ''}
+                        <span class="settings-menu-chevron" aria-hidden="true">›</span>
+                    </button>`;
+                const option = (action, key, value, current, label) => `
+                    <button type="button" class="settings-choice" data-action="${action}" data-${key}="${value}" aria-pressed="${current === value}">
+                        <span>${label}</span><span class="settings-choice-check" aria-hidden="true">✓</span>
+                    </button>`;
 
-                // Layout full screen immersivo e centrato
-                const modalHTML = `
-                <div id="settings-modal" class="modal-overlay visible" role="dialog" aria-modal="true" aria-label="${escapeHTML(t.settingsTitle)}" style="background: var(--Koda-bg); z-index: 10006; overflow-y: auto; padding: 0;">
-                    
-                    <div class="settings-screen">
-                        
-                        <!-- Header centrato con X a destra -->
-                        <div class="settings-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; padding-top: 12px;">
-                            <h2 style="font-size: 28px; font-weight: 900; margin: 0; letter-spacing: -1px;">${t.settingsTitle}</h2>
-                            <button data-action="close-modal" aria-label="${currentLanguage === 'it' ? 'Chiudi' : 'Close'}" style="background: none; border: none; color: var(--Koda-text); font-size: 36px; cursor: pointer; line-height: 1;">&times;</button>
-                        </div>
-
-                        <p class="settings-profile-label" style="font-size: 14px; color: var(--Koda-text-secondary); margin-bottom: 32px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;">${escapeHTML(emailDisplay)}</p>
-                        
-                        <!-- Box Profilo Centrato -->
+                let title = t.settingsTitle;
+                let body = '';
+                if (section === 'profile') {
+                    title = SECTIONS.profile;
+                    body = `
                         <div class="settings-profile">
                             <div class="settings-avatar-control" onclick="document.getElementById('settings-avatar-upload').click()">
-                                <img id="settings-avatar-preview" src="${settingsAvatar}" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 2px solid var(--Koda-text-secondary); transition: transform 0.2s;">
+                                <img id="settings-avatar-preview" src="${settingsAvatar}" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 2px solid var(--Koda-text-secondary);">
                                 <input type="file" id="settings-avatar-upload" accept="image/jpeg,image/png,image/webp" style="display: none;">
-                                <div style="position: absolute; right: 4px; bottom: 4px; background: var(--Koda-accent); border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.5); border: 2px solid var(--Koda-bg);">
+                                <div style="position: absolute; right: 4px; bottom: 4px; background: var(--Koda-accent); border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--Koda-bg);">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="black"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
                                 </div>
                             </div>
-                            
-                            <div style="width: 100%; max-width: 350px;">
-                                <label for="profile-nickname" style="display: block; font-size: 11px; font-weight: 800; color: var(--Koda-text-secondary); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 12px; text-align: left;">Nickname</label>
-                                <input type="text" id="profile-nickname" maxlength="40" placeholder="${t.registerNicknamePlaceholder}" value="${escapeHTML(currentUser.nickname || '')}" style="width: 100%; padding: 16px; font-size: 16px; background-color: var(--Koda-bg-light); border: 1px solid transparent; border-radius: 8px; color: var(--Koda-text); outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='var(--Koda-text)'" onblur="this.style.borderColor='transparent'">
+                            <div style="width: 100%;">
+                                <label for="profile-nickname" class="settings-field-label">Nickname</label>
+                                <input type="text" id="profile-nickname" class="settings-input" maxlength="40" placeholder="${t.registerNicknamePlaceholder}" value="${escapeHTML(currentUser.nickname || '')}">
                             </div>
-
                         </div>
+                        <button id="update-profile-btn" class="settings-save-button">${it ? 'Salva Profilo' : 'Save Profile'}</button>`;
+                } else if (section === 'language') {
+                    title = SECTIONS.language;
+                    body = `<div class="settings-choices" role="group" aria-label="${SECTIONS.language}">
+                        ${option('set-lang', 'lang', 'it', currentLanguage, '🇮🇹 Italiano')}
+                        ${option('set-lang', 'lang', 'en', currentLanguage, '🇬🇧 English')}
+                    </div>`;
+                } else if (section === 'homeApp') {
+                    title = SECTIONS.homeApp;
+                    body = `<p class="settings-hint">${it
+                        ? 'Scegli un\'app da aprire sempre nella schermata Home. Con "Nessuna" la Home mostra lo sfondo e la barra del tutorial.'
+                        : 'Choose an app to always open on the Home screen. With "None" the Home shows the background and the tutorial bar.'}</p>
+                        <div class="settings-choices" role="group" aria-label="${SECTIONS.homeApp}">
+                        ${option('set-home-app', 'app', '', homeAppEntry ? homeAppId : '', it ? 'Nessuna (sfondo e tutorial)' : 'None (background and tutorial)')}
+                        ${KODA_MINI_APPS.map(app => option('set-home-app', 'app', app.id, homeAppEntry ? homeAppId : '', `<img src="${app.iconUrl}" alt="" style="width:26px;height:26px;border-radius:7px;vertical-align:middle;margin-right:10px;">${escapeHTML(app.name[it ? 'it' : 'en'])}`)).join('')}
+                    </div>`;
+                } else if (section === 'theme') {
+                    title = SECTIONS.theme;
+                    body = `<div class="settings-choices" role="group" aria-label="${SECTIONS.theme}">
+                        ${option('set-theme', 'theme', 'dark', currentTheme, `🌙 ${it ? 'Scuro' : 'Dark'}`)}
+                        ${option('set-theme', 'theme', 'light', currentTheme, `☀️ ${it ? 'Chiaro' : 'Light'}`)}
+                    </div>`;
+                } else {
+                    section = '';
+                    body = `
+                        <div class="settings-menu-group">
+                            ${row('profile', 'settings-section', SECTIONS.profile, profileName)}
+                            ${row('language', 'settings-section', SECTIONS.language, languageName)}
+                            ${row('theme', 'settings-section', SECTIONS.theme, themeName)}
+                            ${row('homeApp', 'settings-section', SECTIONS.homeApp, homeAppName)}
+                        </div>
+                        <div class="settings-menu-group">
+                            ${row('appearance', 'open-appearance', it ? 'Aspetto' : 'Appearance')}
+                            ${row('customize', 'open-menu-customization', it ? 'Personalizza barra' : 'Customize bar')}
+                        </div>
+                        <div class="settings-menu-group">
+                            ${row('tutorial', 'replay-tutorial', it ? 'Rivedi il tutorial' : 'Replay tutorial')}
+                            ${row('policy', 'open-cinema-policy', 'Privacy e Policy')}
+                        </div>`;
+                }
 
-                        <button id="update-profile-btn" class="settings-save-button">
-                            ${currentLanguage === 'it' ? 'Salva Profilo' : 'Save Profile'}
-                        </button>
-
-                        <section aria-labelledby="settings-lang-title" style="width:100%;max-width:350px;margin:0 auto 32px;">
-                            <h3 id="settings-lang-title" style="font-size: 20px; font-weight: 900; margin: 0 0 14px; text-align: left;">${currentLanguage === 'it' ? 'Lingua' : 'Language'}</h3>
-                            <div class="settings-lang-options" role="group">
-                                <button type="button" class="settings-lang-option" data-action="set-lang" data-lang="it" aria-pressed="${currentLanguage === 'it'}">🇮🇹 Italiano</button>
-                                <button type="button" class="settings-lang-option" data-action="set-lang" data-lang="en" aria-pressed="${currentLanguage === 'en'}">🇬🇧 English</button>
-                            </div>
-                        </section>
-
-                        <section aria-labelledby="settings-theme-title" style="width:100%;max-width:350px;margin:0 auto 32px;">
-                            <h3 id="settings-theme-title" style="font-size: 20px; font-weight: 900; margin: 0 0 14px; text-align: left;">${currentLanguage === 'it' ? 'Tema' : 'Theme'}</h3>
-                            <div class="settings-lang-options" role="group">
-                                <button type="button" class="settings-lang-option" data-action="set-theme" data-theme="dark" aria-pressed="${currentTheme === 'dark'}">🌙 ${currentLanguage === 'it' ? 'Scuro' : 'Dark'}</button>
-                                <button type="button" class="settings-lang-option" data-action="set-theme" data-theme="light" aria-pressed="${currentTheme === 'light'}">☀️ ${currentLanguage === 'it' ? 'Chiaro' : 'Light'}</button>
-                            </div>
-                        </section>
-
-                        <section id="local-ai-model-settings" style="width:100%;max-width:420px;margin:0 auto 40px;"></section>
-
-                         <!-- Sezione Info Legali Centrata -->
-                         <div style="margin-top: 40px; width: 100%; max-width: 350px; margin-left: auto; margin-right: auto;">
-                             <h3 style="font-size: 20px; font-weight: 900; margin-bottom: 20px; text-align: left;">${currentLanguage === 'it' ? 'Informazioni' : 'About'}</h3>
-                             <div style="display: flex; flex-direction: column; gap: 8px;">
-                                <button data-action="replay-tutorial" style="padding: 18px 0; text-align: left; background: none; border: none; border-top: 1px solid rgba(128,128,128,0.1); border-bottom: 1px solid rgba(128,128,128,0.1); color: var(--Koda-text); font-size: 16px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
-                                    <span style="display:inline-flex;align-items:center;gap:8px;">${kodaIcon('compass')} ${currentLanguage === 'it' ? 'Rivedi il tutorial' : 'Replay tutorial'}</span> <span style="pointer-events: none; color: var(--Koda-text-secondary); font-size: 20px;">›</span>
-                                </button>
-                                <button data-action="open-cinema-policy" style="padding: 18px 0; text-align: left; background: none; border: none; border-top: 1px solid rgba(128,128,128,0.1); border-bottom: 1px solid rgba(128,128,128,0.1); color: var(--Koda-text); font-size: 16px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
-                                    Policy <span style="pointer-events: none; color: var(--Koda-text-secondary); font-size: 20px;">›</span>
-                                </button>
-                             </div>
-                         </div>
-
+                el.modalContainer.innerHTML = `
+                <div id="settings-modal" class="modal-overlay visible" role="dialog" aria-modal="true" aria-label="${escapeHTML(title)}" style="background: var(--Koda-bg); z-index: 10006; overflow-y: auto; padding: 0;">
+                    <div class="settings-screen settings-page" data-section="${section || 'menu'}">
+                        <div class="settings-header">
+                            ${section
+                                ? `<button type="button" class="settings-back" data-action="settings-section" data-section="" aria-label="${it ? 'Indietro' : 'Back'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>`
+                                : `<button type="button" class="settings-back" data-action="close-modal" aria-label="${it ? 'Indietro' : 'Back'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>`}
+                            <h2>${escapeHTML(title)}</h2>
+                        </div>
+                        ${body}
                     </div>
                 </div>`;
-                el.modalContainer.innerHTML = modalHTML;
 
-                const formatLocalAIModelSize = bytes => {
-                    if (bytes >= 1000000000) {
-                        return `~${(bytes / 1000000000).toLocaleString(currentLanguage === 'it' ? 'it-IT' : 'en-US', {
-                            minimumFractionDigits: 1,
-                            maximumFractionDigits: 1
-                        })} GB`;
-                    }
-                    return `~${Math.round(bytes / 1000000)} MB`;
-                };
-
-                const localAIErrorMessage = error => {
-                    const code = error instanceof Error ? error.message : String(error || '');
-                    if (code === 'WEBGPU_REQUIRED') {
-                        return currentLanguage === 'it'
-                            ? 'Questo modello richiede un browser e un dispositivo con WebGPU.'
-                            : 'This model requires a browser and device with WebGPU.';
-                    }
-                    if (code === 'MODEL_DOWNLOAD_IN_PROGRESS') {
-                        return currentLanguage === 'it'
-                            ? 'Attendi il completamento del download in corso.'
-                            : 'Wait for the current download to finish.';
-                    }
-                    if (code === 'MODEL_CACHE_WRITE_FAILED' || code === 'MODEL_CACHE_UNAVAILABLE') {
-                        return currentLanguage === 'it'
-                            ? 'Impossibile salvare il modello. Libera spazio nell’archivio del browser e riprova.'
-                            : 'The model could not be saved. Free browser storage and try again.';
-                    }
-                            if (code === 'MODEL_REMOVE_FAILED') {
-                            return currentLanguage === 'it'
-                                ? 'Impossibile rimuovere completamente il modello. Chiudi le altre schede di Koda e riprova.'
-                                : 'The model could not be fully removed. Close other Koda tabs and try again.';
-                            }
-                    return currentLanguage === 'it' ? 'Download del modello non riuscito.' : 'Model download failed.';
-                };
-
-                let renderedDownloadPhase = '';
-                const getDownloadPhase = aiStatus => `${aiStatus.operation || ''}:${aiStatus.state || ''}:${aiStatus.modelKey || ''}`;
-                const getLocalAIStatusMessage = (aiStatus, models) => {
-                    const progress = Number.isFinite(aiStatus.progress) ? Math.round(aiStatus.progress) : null;
-                    const activeDownloadModel = models.find(model => model.key === aiStatus.modelKey);
-                    const isDownloading = aiStatus.operation === 'download' && aiStatus.state === 'loading';
-                    if (isDownloading && activeDownloadModel) {
-                        return `${currentLanguage === 'it' ? 'Download' : 'Downloading'} ${activeDownloadModel.name}${progress === null ? '' : `: ${progress}%`}`;
-                    }
-                    if (aiStatus.operation === 'download' && aiStatus.state === 'download-error') {
-                        return localAIErrorMessage(new Error(aiStatus.reason || 'LOCAL_MODEL_DOWNLOAD_ERROR'));
-                    }
-                    if (aiStatus.operation === 'download' && aiStatus.state === 'downloaded' && activeDownloadModel) {
-                        return currentLanguage === 'it'
-                            ? `${activeDownloadModel.name} è stato scaricato.`
-                            : `${activeDownloadModel.name} has been downloaded.`;
-                    }
-                    if (aiStatus.operation === 'remove' && aiStatus.state === 'idle') {
-                        return currentLanguage === 'it' ? 'Modello rimosso dal dispositivo.' : 'Model removed from device.';
-                    }
-                    return currentLanguage === 'it'
-                        ? 'I modelli scaricati restano nell’archivio locale di questo browser.'
-                        : 'Downloaded models remain in this browser’s local storage.';
-                };
-
-                const updateLocalAIDownloadProgress = aiStatus => {
-                    const statusElement = document.getElementById('local-ai-download-status');
-                    const progressElement = document.getElementById('local-ai-download-progress');
-                    const progressFill = document.getElementById('local-ai-download-progress-fill');
-                    if (!statusElement || !progressElement || !progressFill) return;
-
-                    const models = localAIService.getModels();
-                    const isDownloading = aiStatus.operation === 'download' && aiStatus.state === 'loading';
-                    const progress = Number.isFinite(aiStatus.progress)
-                        ? Math.max(0, Math.min(100, aiStatus.progress))
-                        : null;
-                    statusElement.textContent = getLocalAIStatusMessage(aiStatus, models);
-                    progressElement.hidden = !isDownloading;
-                    if (!isDownloading) return;
-
-                    progressElement.classList.toggle('is-indeterminate', progress === null);
-                    if (progress === null) {
-                        progressElement.removeAttribute('aria-valuenow');
-                        progressFill.style.removeProperty('transform');
-                    } else {
-                        progressElement.setAttribute('aria-valuenow', String(Math.round(progress)));
-                        progressFill.style.transform = `scaleX(${progress / 100})`;
-                    }
-                };
-
-                const renderLocalAIModelSettings = () => {
-                    const container = document.getElementById('local-ai-model-settings');
-                    if (!container) return;
-
-                    const models = localAIService.getModels();
-                    const selectedModel = localAIService.getSelectedModel();
-                    const downloadedModels = new Set(localAIService.getDownloadedModels());
-                    const aiStatus = localAIService.getStatus();
-                    const webGPUAvailable = !!globalThis.navigator?.gpu;
-                    const isDownloading = aiStatus.operation === 'download' && aiStatus.state === 'loading';
-                    const progress = Number.isFinite(aiStatus.progress) ? Math.round(aiStatus.progress) : null;
-                    const activeDownloadModel = models.find(model => model.key === aiStatus.modelKey);
-                    const allDownloaded = models.every(model => downloadedModels.has(model.key));
-
-                    const statusMessage = getLocalAIStatusMessage(aiStatus, models);
-
-                    container.innerHTML = `
-                        <h3 style="display:flex;align-items:center;gap:9px;font-size:20px;font-weight:900;margin:0 0 8px 0;">${kodaIcon('agente', 21)} ${currentLanguage === 'it' ? 'Modello AI locale' : 'Local AI model'}</h3>
-                        <p style="font-size:13px;line-height:1.5;color:var(--Koda-text-secondary);margin:0 0 16px 0;">${currentLanguage === 'it' ? 'Scegli il modello usato dalla chat e gestisci i download locali.' : 'Choose the chat model and manage local downloads.'}</p>
-                        <div style="display:flex;flex-direction:column;gap:10px;">
-                            ${models.map(model => {
-                                const isSelected = model.key === selectedModel.key;
-                                const isDownloaded = downloadedModels.has(model.key);
-                                const isUnsupported = typeof localAIService.canRunModel === 'function'
-                                    ? !localAIService.canRunModel(model.key)
-                                    : model.requiresWebGPU && !webGPUAvailable;
-                                const unsupportedReason = typeof localAIService.unsupportedReason === 'function' ? localAIService.unsupportedReason(model.key) : '';
-                                const isCrashed = typeof localAIService.isModelCrashed === 'function' && localAIService.isModelCrashed();
-                                const isThisDownload = isDownloading && aiStatus.modelKey === model.key;
-                                const borderColor = isSelected ? 'var(--Koda-accent)' : 'rgba(128,128,128,0.22)';
-                                const backendLabel = aiStatus.backend
-                                    ? `${currentLanguage === 'it' ? 'Backend attivo' : 'Active backend'}: ${String(aiStatus.backend).toUpperCase()}`
-                                    : `${currentLanguage === 'it' ? 'Backend previsto' : 'Expected backend'}: ${webGPUAvailable ? 'WebGPU / WASM' : 'WASM'}`;
-                                return `
-                                    <div style="border:1px solid ${borderColor};border-radius:8px;padding:14px;background:rgba(128,128,128,0.06);">
-                                        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px;">
-                                            <div style="min-width:0;">
-                                                <div style="font-size:16px;font-weight:800;color:var(--Koda-text);">${escapeHTML(model.name)}</div>
-                                                ${model.description ? `<div style="font-size:13px;line-height:1.4;color:var(--Koda-text);margin-top:3px;">${escapeHTML(model.description[currentLanguage] || model.description.en || '')}</div>` : ''}
-                                                <div style="font-size:12px;color:var(--Koda-text-secondary);margin-top:3px;">${formatLocalAIModelSize(model.downloadBytes)}${model.requiresWebGPU ? ' · WebGPU' : ' · WebGPU / WASM'}</div>
-                                                ${model.license ? `<div style="font-size:12px;color:var(--Koda-text-secondary);margin-top:3px;">${currentLanguage === 'it' ? 'Licenza' : 'License'}: <a href="${safeHref(model.license.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--Koda-accent);">${escapeHTML(model.license.name)}</a></div>` : ''}
-                                                <div style="font-size:12px;color:var(--Koda-text-secondary);margin-top:3px;">${backendLabel}</div>
-                                            </div>
-                                            <span style="flex:0 0 auto;font-size:11px;font-weight:800;color:${isDownloaded ? 'var(--Koda-accent)' : 'var(--Koda-text-secondary)'};text-transform:uppercase;">${isDownloaded ? (currentLanguage === 'it' ? 'Scaricato' : 'Downloaded') : (currentLanguage === 'it' ? 'Non scaricato' : 'Not downloaded')}</span>
-                                        </div>
-                                        ${isUnsupported ? `<div style="font-size:12px;line-height:1.4;color:#e0a23a;margin-bottom:10px;">${unsupportedReason === 'DEVICE_MEMORY_TOO_LOW'
-                                            ? (currentLanguage === 'it' ? 'Questo dispositivo ha poca memoria per il modello: Koda usa le risposte verificate.' : 'This device has too little memory for the model: Koda uses verified answers.')
-                                            : (currentLanguage === 'it' ? 'WebGPU non disponibile su questo dispositivo: Koda usa le risposte verificate.' : 'WebGPU is unavailable on this device: Koda uses verified answers.')}</div>` : ''}
-                                        ${isCrashed && isDownloaded ? `<div style="font-size:12px;line-height:1.45;color:#e0a23a;margin-bottom:10px;">${currentLanguage === 'it'
-                                            ? "L'app si è chiusa mentre il modello lavorava, probabilmente per memoria insufficiente. Per evitarlo di nuovo il modello è in pausa: Koda usa le risposte verificate."
-                                            : 'The app closed while the model was working, probably because memory ran out. To avoid it happening again the model is paused: Koda uses verified answers.'}</div>
-                                        <button type="button" data-local-ai-retry style="width:100%;min-height:42px;margin-bottom:8px;padding:9px 10px;border-radius:7px;border:1px solid var(--Koda-accent);background:transparent;color:var(--Koda-text);font-size:13px;font-weight:800;cursor:pointer;">${currentLanguage === 'it' ? 'Riprova il modello' : 'Retry the model'}</button>` : ''}
-                                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                                            <button type="button" data-local-ai-select="${escapeHTML(model.key)}" ${isSelected || isUnsupported || isDownloading ? 'disabled' : ''} style="min-height:42px;padding:9px 10px;border-radius:7px;border:1px solid ${isSelected ? 'var(--Koda-accent)' : 'rgba(128,128,128,0.28)'};background:${isSelected ? 'rgba(29,185,84,0.12)' : 'transparent'};color:var(--Koda-text);font-size:13px;font-weight:800;cursor:${isSelected || isUnsupported || isDownloading ? 'default' : 'pointer'};opacity:${isUnsupported ? '.5' : '1'};display:flex;align-items:center;justify-content:center;gap:6px;">${isSelected ? `${kodaIcon('free', 16)} ${currentLanguage === 'it' ? 'Selezionato' : 'Selected'}` : (currentLanguage === 'it' ? 'Seleziona' : 'Select')}</button>
-                                            <button type="button" data-local-ai-download="${escapeHTML(model.key)}" ${isDownloaded || isUnsupported || isDownloading ? 'disabled' : ''} style="min-height:42px;padding:9px 10px;border-radius:7px;border:none;background:${isDownloaded ? 'rgba(128,128,128,0.12)' : 'var(--Koda-accent)'};color:${isDownloaded ? 'var(--Koda-text-secondary)' : '#000'};font-size:13px;font-weight:800;cursor:${isDownloaded || isUnsupported || isDownloading ? 'default' : 'pointer'};opacity:${isUnsupported ? '.5' : '1'};display:flex;align-items:center;justify-content:center;gap:6px;">${isDownloaded ? `${kodaIcon('free', 16)} ${currentLanguage === 'it' ? 'Scaricato' : 'Downloaded'}` : `${kodaIcon('download', 16)} ${isThisDownload ? (currentLanguage === 'it' ? 'Download…' : 'Downloading…') : (currentLanguage === 'it' ? 'Scarica' : 'Download')}`}</button>
-                                        </div>
-                                        ${isDownloaded ? `<button type="button" data-local-ai-remove="${escapeHTML(model.key)}" ${isDownloading ? 'disabled' : ''} style="width:100%;min-height:42px;margin-top:8px;padding:9px 10px;border-radius:7px;border:1px solid #d45b68;background:transparent;color:#d45b68;font-size:13px;font-weight:800;cursor:pointer;">${currentLanguage === 'it' ? 'Rimuovi dal dispositivo' : 'Remove from device'}</button>` : ''}
-                                    </div>`;
-                            }).join('')}
-                        </div>
-                        ${models.length > 1 ? `<button type="button" id="download-all-local-ai-models" ${allDownloaded || isDownloading ? 'disabled' : ''} style="width:100%;min-height:44px;margin-top:12px;padding:10px 14px;border-radius:7px;border:1px solid rgba(128,128,128,0.3);background:transparent;color:var(--Koda-text);font-size:14px;font-weight:800;cursor:${allDownloaded || isDownloading ? 'default' : 'pointer'};opacity:${allDownloaded ? '.5' : '1'};display:flex;align-items:center;justify-content:center;gap:7px;">${kodaIcon(allDownloaded ? 'free' : 'download', 17)} ${allDownloaded ? (currentLanguage === 'it' ? 'Tutti scaricati' : 'All downloaded') : (currentLanguage === 'it' ? 'Scarica tutti' : 'Download all')}</button>` : ''}
-                        <div aria-live="polite" style="min-height:38px;margin-top:11px;font-size:12px;line-height:1.45;color:var(--Koda-text-secondary);">
-                            <div id="local-ai-download-status">${escapeHTML(statusMessage)}</div>
-                            <div id="local-ai-download-progress" class="local-ai-download-progress${progress === null ? ' is-indeterminate' : ''}" role="progressbar" aria-label="${currentLanguage === 'it' ? 'Avanzamento download modello' : 'Model download progress'}" aria-valuemin="0" aria-valuemax="100" ${progress === null ? '' : `aria-valuenow="${progress}"`} ${isDownloading ? '' : 'hidden'}>
-                                <div class="local-ai-download-progress-track"><div id="local-ai-download-progress-fill" class="local-ai-download-progress-fill" ${progress === null ? '' : `style="transform:scaleX(${progress / 100})"`}></div></div>
-                            </div>
-                        </div>`;
-                    renderedDownloadPhase = getDownloadPhase(aiStatus);
-
-                    container.querySelectorAll('[data-local-ai-select]').forEach(button => {
-                        button.addEventListener('click', () => {
-                            try {
-                                const model = localAIService.selectModel(button.dataset.localAiSelect);
-                                showToast(currentLanguage === 'it' ? `${model.name} selezionato` : `${model.name} selected`);
-                                renderLocalAIModelSettings();
-                            } catch (error) {
-                                showToast(localAIErrorMessage(error));
-                            }
-                        });
-                    });
-                    container.querySelectorAll('[data-local-ai-download]').forEach(button => {
-                        button.addEventListener('click', async () => {
-                            try {
-                                const model = await localAIService.downloadModel(button.dataset.localAiDownload);
-                                showToast(currentLanguage === 'it' ? `${model.name} scaricato` : `${model.name} downloaded`);
-                            } catch (error) {
-                                showToast(localAIErrorMessage(error));
-                            }
-                            renderLocalAIModelSettings();
-                        });
-                    });
-                    container.querySelectorAll('[data-local-ai-retry]').forEach(button => {
-                        button.addEventListener('click', () => {
-                            localAIService.resetCrashGuard?.();
-                            renderLocalAIModelSettings();
-                        });
-                    });
-                    container.querySelectorAll('[data-local-ai-remove]').forEach(button => {
-                        button.addEventListener('click', async () => {
-                            button.disabled = true;
-                            try {
-                                const model = await localAIService.removeModel(button.dataset.localAiRemove);
-                                showToast(currentLanguage === 'it' ? `${model.name} rimosso dal dispositivo` : `${model.name} removed from device`);
-                            } catch (error) {
-                                showToast(localAIErrorMessage(error));
-                            }
-                            renderLocalAIModelSettings();
-                        });
-                    });
-                    document.getElementById('download-all-local-ai-models')?.addEventListener('click', async () => {
-                        try {
-                            await localAIService.downloadAllModels();
-                            showToast(currentLanguage === 'it' ? 'Entrambi i modelli sono stati scaricati' : 'Both models have been downloaded');
-                        } catch (error) {
-                            showToast(localAIErrorMessage(error));
-                        }
-                        renderLocalAIModelSettings();
-                    });
-                };
-
-                if (settingsModelStatusListener) {
-                    window.removeEventListener(localAIService.statusEvent, settingsModelStatusListener);
-                }
-                settingsModelStatusListener = event => {
-                    if (!document.getElementById('local-ai-model-settings')) {
-                        window.removeEventListener(localAIService.statusEvent, settingsModelStatusListener);
-                        settingsModelStatusListener = null;
-                        return;
-                    }
-                    const nextStatus = event.detail || localAIService.getStatus();
-                    if (getDownloadPhase(nextStatus) !== renderedDownloadPhase) {
-                        renderLocalAIModelSettings();
-                    } else {
-                        updateLocalAIDownloadProgress(nextStatus);
-                    }
-                };
-                window.addEventListener(localAIService.statusEvent, settingsModelStatusListener);
-                renderLocalAIModelSettings();
-
-                // Attach listener to the update profile (nickname + avatar) button
-                document.getElementById('update-profile-btn')?.addEventListener('click', handleNicknameUpdate);
-
-                // Attach listener for avatar preview in settings
-                const settingsAvatarInput = document.getElementById('settings-avatar-upload');
-                const settingsAvatarPreview = document.getElementById('settings-avatar-preview');
-                if (settingsAvatarInput && settingsAvatarPreview) {
-                    settingsAvatarInput.addEventListener('change', async (event) => {
+                if (section === 'profile') {
+                    document.getElementById('update-profile-btn')?.addEventListener('click', handleNicknameUpdate);
+                    const settingsAvatarInput = document.getElementById('settings-avatar-upload');
+                    const settingsAvatarPreview = document.getElementById('settings-avatar-preview');
+                    settingsAvatarInput?.addEventListener('change', async event => {
                         const file = event.target.files[0];
-                        if (file) {
-                            try {
-                                settingsAvatarPreview.src = await prepareImageForStorage(file, 512);
-                            } catch (error) {
-                                showFileLimitToast(currentLanguage === 'it');
-                                event.target.value = '';
-                            }
+                        if (!file) return;
+                        try {
+                            settingsAvatarPreview.src = await prepareImageForStorage(file, 512);
+                        } catch (error) {
+                            showFileLimitToast(it);
+                            event.target.value = '';
                         }
                     });
                 }
@@ -17804,8 +16362,10 @@ ${filtersHTML}
                 const modalHTML = `
                 <div id="appearance-modal" class="modal-overlay visible" style="background: var(--Koda-bg); z-index: 10006; align-items: flex-start; padding: 0; overflow-y: auto;">
                     <div class="modal-content" style="text-align: left; width: 100%; max-width: 500px; min-height: 100vh; border-radius: 0; margin: 0 auto; padding: 40px 24px;">
-                        <button class="modal-close-btn" data-action="close-modal" style="top: 20px; right: 24px; font-size: 36px;">×</button>
-                        <h2 style="margin-bottom: 32px;">${currentLanguage === 'it' ? 'Aspetto' : 'Appearance'}</h2>
+                        <div class="settings-header settings-subheader">
+                            <button type="button" class="settings-back" data-action="settings-section" data-section="" aria-label="${currentLanguage === 'it' ? 'Indietro' : 'Back'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+                            <h2>${currentLanguage === 'it' ? 'Aspetto' : 'Appearance'}</h2>
+                        </div>
                         
                         <label style="display: block; font-size: 12px; font-weight: 800; color: var(--Koda-text-secondary); text-transform: uppercase; margin-bottom: 12px;">${currentLanguage === 'it' ? 'Colore App' : 'App Color'}</label>
                         <div style="display: flex; gap: 12px; justify-content: space-between; margin-bottom: 24px; padding: 0 8px;">
@@ -17871,8 +16431,10 @@ ${filtersHTML}
                 const modalHTML = `
                 <div id="menu-customization-modal" class="modal-overlay visible" style="background: var(--Koda-bg); z-index: 10006; align-items: flex-start; padding: 0; overflow-y: auto;">
                     <div class="modal-content" style="text-align: left; width: 100%; max-width: 500px; min-height: 100vh; border-radius: 0; margin: 0 auto; padding: 40px 24px;">
-                        <button class="modal-close-btn" data-action="close-modal" style="top: 20px; right: 24px; font-size: 36px;">×</button>
-                        <h2 style="margin-bottom: 12px;">${currentLanguage === 'it' ? 'Personalizza' : 'Customization'}</h2>
+                        <div class="settings-header settings-subheader">
+                            <button type="button" class="settings-back" data-action="settings-section" data-section="" aria-label="${currentLanguage === 'it' ? 'Indietro' : 'Back'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+                            <h2>${currentLanguage === 'it' ? 'Personalizza barra' : 'Customize bar'}</h2>
+                        </div>
                         <p style="font-size: 13px; color: var(--Koda-text-secondary); margin-bottom: 24px; line-height: 1.4;">${currentLanguage === 'it' ? 'Riordina (▲/▼) o nascondi le sezioni in basso.' : 'Reorder (▲/▼) or hide bottom sections.'}</p>
                         
                         <div id="nav-customization-list" style="display: flex; flex-direction: column; gap: 8px;">
@@ -18154,9 +16716,9 @@ ${filtersHTML}
                 const modalHTML = `
                     <div class="modal-overlay visible" style="background: var(--Koda-bg); z-index: 10007; align-items: center; justify-content: center;">
                         <div style="width: 100%; max-width: 600px; height: 100vh; overflow-y: auto; text-align: left; padding: 24px 24px 80px 24px;">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; position: sticky; top: 0; background: var(--Koda-bg); padding: 10px 0; z-index: 2;">
-                                <h2 style="font-size: 28px; font-weight: 900; margin: 0; letter-spacing: -1px;">${currentLanguage === 'it' ? 'Policy' : 'Cinema Policy'}</h2>
-                                <button onclick="document.getElementById('modal-container').innerHTML = ''; window.openSettingsModal();" style="background: none; border: none; color: var(--Koda-text); font-size: 36px; cursor: pointer; line-height: 1;">&times;</button>
+                            <div class="settings-header settings-subheader" style="position: sticky; top: 0; background: var(--Koda-bg); padding: 10px 0; z-index: 2;">
+                                <button type="button" class="settings-back" data-action="settings-section" data-section="" aria-label="${currentLanguage === 'it' ? 'Indietro' : 'Back'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+                                <h2>${currentLanguage === 'it' ? 'Privacy e Policy' : 'Privacy and Policy'}</h2>
                             </div>
                             <div style="font-size: 15px; line-height: 1.7; color: var(--Koda-text-secondary); font-weight: 500;">
                                 ${policyContent}
@@ -19871,8 +18433,8 @@ ${filtersHTML}
                             target: '#bottom-nav .nav-btn[data-page="home"]',
                             title: isIT ? 'Home' : 'Home',
                             text: isIT
-                                ? 'Chatta con Koda: scrivi liberamente, ottimizza i prompt con ✨ o traduci i testi.'
-                                : 'Chat with Koda: write freely, optimize prompts with ✨ or translate texts.'
+                                ? 'La schermata iniziale. Tocca la barra al centro quando vuoi rivedere questo tour.'
+                                : 'Your starting screen. Tap the bar in the middle whenever you want to see this tour again.'
                         },
                         {
                             target: '#bottom-nav .nav-btn[data-page="top-ai"]',
@@ -19915,13 +18477,6 @@ ${filtersHTML}
                             text: isIT
                                 ? 'Guarda video e contenuti formativi sull\'AI. Salva i tuoi preferiti e organizzali in playlist personali.'
                                 : 'Watch videos and learning content about AI. Save your favorites and organize them into personal playlists.'
-                        },
-                        {
-                            target: '#menu-toggle-btn',
-                            title: isIT ? 'Menu e cronologia' : 'Menu & history',
-                            text: isIT
-                                ? 'Apri il menu per ritrovare la cronologia delle chat, personalizzare l\'app e raggiungere gli strumenti.'
-                                : 'Open the menu to find your chat history, personalize the app and reach the tools.'
                         },
                         
                     ];
@@ -21571,6 +20126,7 @@ ${filtersHTML}
                             document.querySelectorAll('[data-action="set-theme"]').forEach(button => {
                                 button.setAttribute('aria-pressed', String(button.dataset.theme !== currentTheme));
                             });
+                            setTimeout(() => { if (document.getElementById('settings-modal')) window.openSettingsModal('theme'); }, 0);
                             // continua come 'toggle-theme' (i temi sono solo due)
                         case 'toggle-theme':
                             // Cambia il tema
@@ -21715,6 +20271,19 @@ ${filtersHTML}
                         }
                         // ---------------------------------------
 
+                        case 'settings-section':
+                            window.openSettingsModal(actionTarget.dataset.section || '');
+                            break;
+                        case 'set-home-app': {
+                            const appId = actionTarget.dataset.app || '';
+                            if (appId) writeStoredValue('koda-home-app', appId); else removeStoredValue('koda-home-app');
+                            if (currentView === 'home') renderView();
+                            window.openSettingsModal('homeApp');
+                            showToast(appId
+                                ? (currentLanguage === 'it' ? 'App impostata nella Home' : 'App set on Home')
+                                : (currentLanguage === 'it' ? 'Home ripristinata' : 'Home restored'));
+                            break;
+                        }
                         case 'set-lang':
                             // Scelta della lingua dalle Impostazioni: se è già quella attiva non fa nulla.
                             if (actionTarget.dataset.lang === currentLanguage) break;
@@ -21759,7 +20328,7 @@ ${filtersHTML}
                                 renderView();
                             }
                             // Riapre le Impostazioni nella nuova lingua
-                            if (action === 'set-lang' && window.openSettingsModal) window.openSettingsModal();
+                            if (action === 'set-lang' && window.openSettingsModal) window.openSettingsModal('language');
                             break;
                         case 'toggle-menu':
                             toggleSideMenu(true);
@@ -21839,6 +20408,9 @@ ${filtersHTML}
                             break;
                         case 'open-koda-app':
                             openKodaApp(actionTarget.dataset.app, actionTarget.querySelector('.koda-launcher-icon') || actionTarget);
+                            break;
+                        case 'open-home-app-settings':
+                            window.openSettingsModal('homeApp');
                             break;
                         case 'close-koda-app':
                             closeKodaApp();
