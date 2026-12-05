@@ -288,3 +288,33 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* ===== App nella Home di Koda: una sola barra in basso (quella di Koda) =====
+   La barra del titolo è nascosta (il nome è nella barra di Koda) e la navigazione
+   dell'app diventa una fila di schede in alto. */
+@media (max-width: 959px) {
+  html.in-home #topbar { display: none; }
+  html.in-home #tabbar {
+    order: -1;
+    position: sticky; top: 0; bottom: auto; left: auto; right: auto; transform: none;
+    width: 100%; max-width: none; height: auto;
+    padding: 8px 8px; gap: 4px;
+    border: 0; border-bottom: 1px solid var(--border); border-radius: 0; box-shadow: none;
+    background: var(--bg);
+    flex-direction: row; justify-content: space-between;
+  }
+  html.in-home #tabbar a {
+    flex: 1 1 0; min-width: 0;
+    flex-direction: row; gap: 5px;
+    padding: 8px 4px; border-radius: 999px;
+    font-size: .72rem;
+  }
+  html.in-home #tabbar a .ico-svg { width: 17px; height: 17px; margin: 0; }
+  html.in-home #tabbar a.active { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  html.in-home #tabbar a.active .ico-svg { transform: none; }
+  html.in-home #view { padding-bottom: calc(24px + var(--safe-bottom)); }
+}
+@media (max-width: 400px) {
+  html.in-home #tabbar a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.in-home #tabbar a .ico-svg { display: none; }
+}

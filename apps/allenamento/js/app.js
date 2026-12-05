@@ -19,6 +19,8 @@ window.addEventListener('message', e => { if (e.origin === location.origin && e.
 // Nella Home di Koda (app predefinita) non c'è nulla da chiudere.
 const IN_KODA = window.parent !== window;
 const IN_HOME = new URLSearchParams(location.search).has('home');
+// Nella Home di Koda: niente barra del titolo e schede in alto (in basso c'è già la barra di Koda).
+if (IN_HOME) document.documentElement.classList.add('in-home');
 let currentDepth = 0;
 let lastHash = '';
 const closeApp = () => { try { window.parent.postMessage({ type: 'koda-close-app', depth: currentDepth }, location.origin); } catch {} };

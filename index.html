@@ -15044,9 +15044,12 @@
                     // In alto restano Cinema e l'ingranaggio delle impostazioni (servono anche al tour).
                     const globalControls = getGlobalControlsHTML();
                     const it = currentLanguage === 'it';
+                    // Con un'app nella Home il titolo è il nome dell'app (la sua barra del titolo è nascosta).
+                    const homeAppForTitle = KODA_MINI_APPS.find(app => app.id === readStoredValue('koda-home-app', ''));
+                    const homeTitle = homeAppForTitle ? homeAppForTitle.name[it ? 'it' : 'en'] : (pageTitles.home || 'Home');
                     el.mainContent.insertAdjacentHTML('beforeend', `<div class="user-chat-header">
                     <div id="profile-avatar-menu" style="margin-left: 8px;">${globalControls.avatar}</div>
-                    <div class="user-chat-info" style="flex-grow: 1;"><span style="font-weight: 600; font-size: 18px;">${escapeHTML(pageTitles.home || 'Home')}</span></div>
+                    <div class="user-chat-info" style="flex-grow: 1;"><span style="font-weight: 600; font-size: 18px;">${escapeHTML(homeTitle)}</span></div>
                     <div id="global-controls">${globalControls.otherControls}</div>
                 </div>`);
                     const home = document.createElement('div');
