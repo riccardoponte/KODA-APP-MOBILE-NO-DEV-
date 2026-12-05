@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Allenamento">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8a3d"/>
+      <stop offset="1" stop-color="#e5484d"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <!-- Manubrio -->
+  <g fill="#ffffff">
+    <rect x="22" y="29" width="20" height="6" rx="3"/>
+    <rect x="14" y="20" width="8" height="24" rx="3"/>
+    <rect x="42" y="20" width="8" height="24" rx="3"/>
+    <rect x="8" y="25" width="6" height="14" rx="2.5"/>
+    <rect x="50" y="25" width="6" height="14" rx="2.5"/>
+  </g>
+  <!-- Battito: andamento dell'allenamento -->
+  <path d="M10 52h12l3-5 4 8 3-6h22" fill="none" stroke="#ffffff" stroke-opacity=".75" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,88 @@
+/* ===== Reset & base ===== */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+button { font-family: inherit; cursor: pointer; }
+input, select, textarea { font-family: inherit; }
+a { color: var(--accent); text-decoration: none; }
+h1, h2, h3, h4 { margin: 0; font-weight: 800; letter-spacing: -.5px; }
+h1 { font-size: 1.1rem; }
+h2 { font-size: 1.4rem; }
+h3 { font-size: 1.1rem; }
+p { margin: 0 0 .5rem; line-height: 1.4; }
+
+/* ===== Palette Koda (scuro) ===== */
+:root {
+  --bg: #121212;
+  --bg-2: #181818;
+  --bg-3: #1c1c1e;
+  --surface: #1c1c1e;
+  --surface-2: #2a2a2d;
+  --border: rgba(255,255,255,.09);
+  --text: #f3f3f3;
+  --text-dim: #a0a0a0;
+  --text-faint: #6a6a6a;
+  --accent: #1DB954;
+  --accent-2: #3ddc97;
+  --accent-dim: #0f4d29;
+  --success: #2ecc71;
+  --warning: #f39c12;
+  --danger: #e74c3c;
+  --info: #3498db;
+  --topbar-bg: #121212;
+  --tabbar-bg: #121212;
+  --shadow: 0 4px 16px rgba(0,0,0,.5);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-lg: 18px;
+  --tabbar-h: 64px;
+  --topbar-h: 56px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+/* ===== Light theme ===== */
+:root[data-theme="light"] {
+  --bg: #f5f5f7;
+  --bg-2: #ffffff;
+  --bg-3: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #ebebef;
+  --border: #dcdce0;
+  --text: #111114;
+  --text-dim: #5a5a64;
+  --text-faint: #9a9aa4;
+  --accent: #14833b;
+  --accent-2: #1DB954;
+  --accent-dim: #d7f5e2;
+  --success: #1f9e54;
+  --warning: #c97a00;
+  --danger: #c0392b;
+  --info: #1f6fbf;
+  --topbar-bg: #ffffff;
+  --tabbar-bg: #ffffff;
+  --shadow: 0 2px 8px rgba(0,0,0,.08);
+}
+
+/* ===== Typography utilities ===== */
+.muted { color: var(--text-dim); }
+.faint { color: var(--text-faint); }
+.accent { color: var(--accent); }
+.center { text-align: center; }
+.upper { text-transform: uppercase; letter-spacing: 1px; }
+.mono { font-family: 'SF Mono', Menlo, Consolas, monospace; }
+.small { font-size: .85rem; }
+.tiny { font-size: .75rem; }
+.big { font-size: 2.2rem; font-weight: 900; }
+.huge { font-size: 4rem; font-weight: 900; letter-spacing: -3px; }
+
+/* ===== Scrollbar ===== */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surface-2); border-radius: 3px; }

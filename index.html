@@ -9982,6 +9982,7 @@
         }
         .koda-app-back svg { width: 22px; height: 22px; }
         .koda-app-frame { flex: 1 1 auto; width: 100%; border: 0; background: var(--Koda-bg); }
+        #koda-app-window { padding-top: 0; }
         @media (prefers-reduced-motion: reduce) {
             .koda-launcher::before, .koda-launcher-app { animation: none; }
             #koda-app-window { transition: none; }
@@ -11220,12 +11221,12 @@
                     icon: '<img src="apps/markitdown-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
                 }
                 ,{
-                    id: 'image-studio',
-                    url: 'apps/image-studio.html',
-                    iconUrl: 'apps/image-studio-icon.svg',
-                    name: { it: 'Immagini', en: 'Images' },
+                    id: 'allenamento',
+                    url: 'apps/allenamento/index.html',
+                    iconUrl: 'apps/allenamento-icon.svg',
+                    name: { it: 'Allenamento', en: 'Workout' },
                     background: 'transparent',
-                    icon: '<img src="apps/image-studio-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
+                    icon: '<img src="apps/allenamento-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
                 }
             ];
             const closeKodaApp = (fromHistory = false) => {
@@ -11247,22 +11248,17 @@
                 // L'app "esce" dall'icona toccata.
                 const rect = sourceEl?.getBoundingClientRect?.();
                 if (rect) windowEl.style.transformOrigin = `${rect.left + rect.width / 2}px ${rect.top + rect.height / 2}px`;
-                windowEl.innerHTML = `
-                    <div class="koda-app-bar">
-                        <button type="button" class="koda-app-back" data-action="close-koda-app">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-                            <span>Apps</span>
-                        </button>
-                        <b>${escapeHTML(app.name[it ? 'it' : 'en'])}</b>
-                        <span class="koda-app-bar-spacer"></span>
-                    </div>
-                    <iframe class="koda-app-frame" src="${app.url}" title="${escapeHTML(app.name[it ? 'it' : 'en'])}" allow="clipboard-write"></iframe>`;
+                // Ogni app ha la sua barra in alto: il suo pulsante "indietro" chiede a Koda di chiuderla.
+                windowEl.innerHTML = `<iframe class="koda-app-frame" src="${app.url}" title="${escapeHTML(app.name[it ? 'it' : 'en'])}" allow="clipboard-write; camera"></iframe>`;
                 document.body.appendChild(windowEl);
                 history.pushState({ ...(history.state || {}), kodaApp: app.id }, '', location.hash || '#apps');
                 requestAnimationFrame(() => requestAnimationFrame(() => windowEl.classList.add('is-open')));
                 if (window.triggerHaptic) window.triggerHaptic('light');
             };
             window.openKodaApp = openKodaApp;
+            window.addEventListener('message', event => {
+                if (event.origin === location.origin && event.data?.type === 'koda-close-app') closeKodaApp();
+            });
             window.addEventListener('popstate', event => {
                 if (!event.state?.kodaApp) closeKodaApp(true);
             });
@@ -15087,10 +15083,9 @@
                     // In alto restano Cinema e l'ingranaggio delle impostazioni (servono anche al tour).
                     const globalControls = getGlobalControlsHTML();
                     const it = currentLanguage === 'it';
-                    const hasHomeApp = KODA_MINI_APPS.some(app => app.id === readStoredValue('koda-home-app', ''));
-                    el.mainContent.insertAdjacentHTML('beforeend', `<div class="user-chat-header home-chat-header ${hasHomeApp ? '' : 'koda-home-header'}">
+                    el.mainContent.insertAdjacentHTML('beforeend', `<div class="user-chat-header home-chat-header">
                     <div id="profile-avatar-menu">${globalControls.avatar}</div>
-                    <div style="flex-grow: 1;"></div>
+                    <div class="user-chat-info" style="flex-grow: 1;"><span style="font-weight: 600; font-size: 18px;">${escapeHTML(pageTitles.home || 'Home')}</span></div>
                     <div id="global-controls">${globalControls.otherControls}</div>
                 </div>`);
                     const home = document.createElement('div');
@@ -15100,7 +15095,7 @@
                     if (homeApp) {
                         // App predefinita (Impostazioni > App nella Home): occupa la schermata Home.
                         home.classList.add('has-app');
-                        home.innerHTML = `<iframe class="koda-app-frame koda-home-app-frame" src="${homeApp.url}" title="${escapeHTML(homeApp.name[it ? 'it' : 'en'])}" allow="clipboard-write"></iframe>`;
+                        home.innerHTML = `<iframe class="koda-app-frame koda-home-app-frame" src="${homeApp.url}?home=1" title="${escapeHTML(homeApp.name[it ? 'it' : 'en'])}" allow="clipboard-write; camera"></iframe>`;
                         el.mainContent.appendChild(home);
                     } else {
                     home.innerHTML = `

@@ -7,7 +7,7 @@
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v47';
+const CACHE_VERSION = 'koda-v48';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const PREFS_CACHE = 'koda-prefs'; // non versionato: conserva preferenze/stato tra gli aggiornamenti
@@ -19,8 +19,8 @@ const APP_SHELL = [
     './index.html',
     './apps/markdown.html',
     './apps/markitdown-icon.svg',
-    './apps/image-studio.html',
-    './apps/image-studio-icon.svg',
+    './apps/allenamento/index.html',
+    './apps/allenamento-icon.svg',
     './manifest.json',
     './icons/icon-144x144.png',
     './icons/icon-192x192.png',

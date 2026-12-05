@@ -28,7 +28,41 @@
         -webkit-font-smoothing: antialiased; overflow-x: hidden;
     }
     button { font: inherit; color: inherit; }
-    .wrap { max-width: 720px; margin: 0 auto; padding: 18px 16px calc(28px + env(safe-area-inset-bottom, 0px)); }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 14px 16px calc(96px + env(safe-area-inset-bottom, 0px)); }
+    /* Barra in alto (come Koda) */
+    .topbar { position: sticky; top: 0; z-index: 8; display: flex; align-items: center; gap: 4px; min-height: 60px; padding: env(safe-area-inset-top, 0px) 8px 0; background: var(--bg); }
+    .topbar h1 { flex: 1; margin: 0; padding-left: 8px; font-size: 22px; font-weight: 800; letter-spacing: -.3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .icon-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; display: grid; place-items: center; cursor: pointer; color: var(--text); }
+    .icon-btn svg { width: 23px; height: 23px; }
+    #appBack { color: var(--accent); }
+    .icon-btn:active { background: var(--card-2); }
+    /* Barra di navigazione (come Koda) */
+    .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: flex; height: calc(66px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--bg); border-top: 1px solid var(--line); }
+    .tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; color: var(--muted); font-size: 11.5px; font-weight: 700; cursor: pointer; transition: color .2s; }
+    .tabbar button svg { width: 24px; height: 24px; transition: transform .2s; }
+    .tabbar button.active { color: var(--accent); }
+    .tabbar button.active svg { transform: translateY(-1px) scale(1.08); }
+    .tab-icon { position: relative; display: inline-flex; }
+    .badge { position: absolute; top: -5px; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 800; display: grid; place-items: center; }
+    .view { animation: in .25s ease both; }
+    .hero h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.3px; }
+    .section-title { margin: 18px 4px 10px; font-size: 12px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+    .section-title:first-child { margin-top: 4px; }
+    .info-card { padding: 14px 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .empty { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 48px 20px; color: var(--muted); }
+    .empty svg { width: 56px; height: 56px; color: var(--accent); opacity: .8; }
+    .empty strong { color: var(--text); font-size: 17px; }
+    .empty .btn { margin-top: 8px; }
+    /* Animazione di apertura */
+    #splash { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(80% 60% at 50% 40%, color-mix(in srgb, var(--accent) 20%, var(--bg)), var(--bg) 70%); transition: opacity .35s ease; }
+    #splash.out { opacity: 0; pointer-events: none; }
+    .splash-doc { position: relative; width: 96px; height: 96px; animation: doc-in .7s cubic-bezier(.2,1.3,.4,1) both; }
+    .splash-doc img { width: 100%; height: 100%; border-radius: 24px; box-shadow: 0 16px 40px color-mix(in srgb, var(--accent) 40%, transparent); }
+    .splash-arrow { position: absolute; left: 50%; top: -34px; transform: translateX(-50%); font-size: 34px; font-weight: 900; color: var(--accent); animation: arrow-drop .9s .25s ease-in both; }
+    .splash-name { font-size: 24px; font-weight: 900; letter-spacing: -.5px; animation: name-in .5s .45s ease both; }
+    @keyframes doc-in { from { opacity: 0; transform: translateY(30px) scale(.7) rotate(-8deg); } to { opacity: 1; transform: none; } }
+    @keyframes arrow-drop { 0% { opacity: 0; transform: translate(-50%, -10px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, 90px); } }
+    @keyframes name-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     .hero { display: flex; align-items: center; gap: 14px; margin: 4px 0 18px; }
     .hero-icon { width: 56px; height: 56px; flex: 0 0 auto; border-radius: 15px; box-shadow: 0 8px 22px rgba(0, 0, 0, .3); }
     .hero h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.3px; }
@@ -135,37 +169,79 @@
 </style>
 </head>
 <body>
-<div class="wrap">
-    <header class="hero">
-        <img class="hero-icon" src="markitdown-icon.svg" alt="" aria-hidden="true">
-        <div>
-            <h1 data-t="title">MarkitDown</h1>
-            <p data-t="subtitle">Converti documenti in Markdown. I file restano sul tuo dispositivo.</p>
-        </div>
-    </header>
+<!-- Barra in alto, come in Koda -->
+<header class="topbar">
+    <button type="button" class="icon-btn" id="appBack" aria-label="Indietro" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 id="viewTitle">MarkitDown</h1>
+    <button type="button" class="icon-btn" id="appSettings" aria-label="Opzioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+</header>
 
-    <section class="drop" id="drop">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>
-        <strong data-t="dropTitle">Scegli o trascina i file</strong>
-        <small data-t="dropText">PDF (anche scansionati), Word, PowerPoint, Excel, EPUB, HTML, CSV, testo e immagini con OCR.</small>
-        <input type="file" id="file" class="file-input" multiple>
-        <label for="file" class="btn primary pick" id="pick" role="button" tabindex="0">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            <span data-t="pick">Scegli file</span>
-        </label>
+<main class="wrap">
+    <!-- Converti -->
+    <section class="view" data-view="convert">
+        <header class="hero">
+            <img class="hero-icon" src="markitdown-icon.svg" alt="" aria-hidden="true">
+            <div>
+                <h2 data-t="title">MarkitDown</h2>
+                <p data-t="subtitle">Converti documenti in Markdown. I file restano sul tuo dispositivo.</p>
+            </div>
+        </header>
+        <section class="drop" id="drop">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>
+            <strong data-t="dropTitle">Scegli o trascina i file</strong>
+            <small data-t="dropText">PDF (anche scansionati), Word, PowerPoint, Excel, EPUB, HTML, CSV, testo e immagini con OCR.</small>
+            <input type="file" id="file" class="file-input" multiple>
+            <label for="file" class="btn primary pick" id="pick" role="button" tabindex="0">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                <span data-t="pick">Scegli file</span>
+            </label>
+        </section>
+        <p class="note" data-t="privacy">La conversione avviene nel browser: i documenti non vengono caricati su nessun server. Al primo uso vengono scaricati i lettori PDF e OCR.</p>
     </section>
 
-    <div class="options">
-        <label class="switch"><input type="checkbox" id="ocr" checked><i></i><span data-t="ocr">OCR su immagini e PDF scansionati</span></label>
-        <label class="switch"><input type="checkbox" id="merge"><i></i><span data-t="merge">Unisci in un unico file</span></label>
-    </div>
+    <!-- Documenti convertiti -->
+    <section class="view" data-view="docs" hidden>
+        <div class="empty" id="emptyDocs">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
+            <strong data-t="emptyTitle">Nessun documento</strong>
+            <span data-t="emptyText">I file convertiti compariranno qui.</span>
+            <button type="button" class="btn primary" id="goConvert"><span data-t="goConvert">Converti un file</span></button>
+        </div>
+        <div class="list" id="list"></div>
+        <div class="footer-actions" id="footer" hidden>
+            <button type="button" class="btn small" id="downloadAll"></button>
+            <button type="button" class="btn small" id="clear"></button>
+        </div>
+    </section>
 
-    <div class="list" id="list"></div>
-    <div class="footer-actions" id="footer" hidden>
-        <button type="button" class="btn small" id="downloadAll"></button>
-        <button type="button" class="btn small" id="clear"></button>
+    <!-- Opzioni -->
+    <section class="view" data-view="options" hidden>
+        <div class="section-title" data-t="conversion">Conversione</div>
+        <div class="options">
+            <label class="switch"><input type="checkbox" id="ocr" checked><i></i><span data-t="ocr">OCR su immagini e PDF scansionati</span></label>
+            <label class="switch"><input type="checkbox" id="merge"><i></i><span data-t="merge">Unisci in un unico file</span></label>
+        </div>
+        <div class="section-title" data-t="formats">Formati supportati</div>
+        <div class="info-card" data-t="formatsText">PDF (anche scansionati, con OCR), Word (.docx), PowerPoint (.pptx), Excel (.xlsx), EPUB, HTML, CSV/TSV, Markdown, testo, JSON/XML/YAML e codice, immagini PNG/JPG/WebP/BMP/GIF.</div>
+        <div class="section-title">Privacy</div>
+        <div class="info-card" data-t="privacy">La conversione avviene nel browser: i documenti non vengono caricati su nessun server. Al primo uso vengono scaricati i lettori PDF e OCR.</div>
+    </section>
+</main>
+
+<!-- Barra di navigazione, come in Koda -->
+<nav class="tabbar" role="tablist">
+    <button type="button" data-tab="convert" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg><span data-t="tabConvert">Converti</span></button>
+    <button type="button" data-tab="docs"><span class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h9a2 2 0 0 1 2 2v12"/><rect x="4" y="7" width="12" height="14" rx="2"/></svg><b class="badge" id="docsBadge" hidden>0</b></span><span data-t="tabDocs">Documenti</span></button>
+    <button type="button" data-tab="options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-t="tabOptions">Opzioni</span></button>
+</nav>
+
+<!-- Animazione di apertura: il foglio entra, la freccia M↓ scende -->
+<div id="splash" aria-hidden="true">
+    <div class="splash-doc">
+        <img src="markitdown-icon.svg" alt="">
+        <span class="splash-arrow">↓</span>
     </div>
-    <p class="note" data-t="privacy">La conversione avviene nel browser: i documenti non vengono caricati su nessun server. Al primo uso vengono scaricati i lettori PDF e OCR.</p>
+    <div class="splash-name">MarkitDown</div>
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
@@ -210,7 +286,9 @@ const TEXT = {
         copied: 'Copiato negli appunti', saved: 'File salvato', page: (p, t) => `pagina ${p}/${t}`, slide: (p, t) => `slide ${p}/${t}`,
         ocrLoading: 'preparazione OCR…', ocrRunning: p => `OCR ${p}%`, ocrFailed: 'OCR non riuscito: controlla la connessione e riprova', empty: '_Nessun testo trovato._', mergedTitle: 'Documenti uniti',
         unsupported: 'Formato non supportato', close: 'Chiudi', pageLabel: 'Pagina', slideLabel: 'Slide', sheetLabel: 'Foglio',
-        ocrImages: 'Testo OCR da immagini incorporate', ocrSlide: 'Testo OCR da immagini nella slide', imageMeta: 'Metadati immagine'
+        ocrImages: 'Testo OCR da immagini incorporate', ocrSlide: 'Testo OCR da immagini nella slide', imageMeta: 'Metadati immagine',
+        emptyTitle: 'Nessun documento', emptyText: 'I file convertiti compariranno qui.', goConvert: 'Converti un file',
+        conversion: 'Conversione', formats: 'Formati supportati', tabConvert: 'Converti', tabDocs: 'Documenti', tabOptions: 'Opzioni'
     },
     en: {
         title: 'MarkitDown', subtitle: 'Convert documents to Markdown. Files stay on your device.',
@@ -223,7 +301,10 @@ const TEXT = {
         copied: 'Copied to clipboard', saved: 'File saved', page: (p, t) => `page ${p}/${t}`, slide: (p, t) => `slide ${p}/${t}`,
         ocrLoading: 'preparing OCR…', ocrRunning: p => `OCR ${p}%`, ocrFailed: 'OCR failed: check your connection and try again', empty: '_No text found._', mergedTitle: 'Merged documents',
         unsupported: 'Unsupported format', close: 'Close', pageLabel: 'Page', slideLabel: 'Slide', sheetLabel: 'Sheet',
-        ocrImages: 'OCR text from embedded images', ocrSlide: 'OCR text from images in the slide', imageMeta: 'Image metadata'
+        ocrImages: 'OCR text from embedded images', ocrSlide: 'OCR text from images in the slide', imageMeta: 'Image metadata',
+        emptyTitle: 'No documents', emptyText: 'Converted files will appear here.', goConvert: 'Convert a file',
+        conversion: 'Conversion', formats: 'Supported formats', tabConvert: 'Convert', tabDocs: 'Documents', tabOptions: 'Options',
+        formatsText: 'PDF (scanned too, with OCR), Word (.docx), PowerPoint (.pptx), Excel (.xlsx), EPUB, HTML, CSV/TSV, Markdown, text, JSON/XML/YAML and code, PNG/JPG/WebP/BMP/GIF images.'
     }
 }[LANG];
 document.querySelectorAll('[data-t]').forEach(el => { const v = TEXT[el.dataset.t]; if (typeof v === 'string') el.textContent = v; });
@@ -882,6 +963,9 @@ function render() {
         list.appendChild(el);
     }
     const done = items.filter(i => i.state === 'done');
+    const badge = document.getElementById('docsBadge');
+    badge.hidden = !items.length; badge.textContent = String(items.length);
+    document.getElementById('emptyDocs').hidden = items.length > 0;
     const footer = document.getElementById('footer');
     footer.hidden = !items.length;
     const merge = document.getElementById('merge').checked;
@@ -928,6 +1012,7 @@ function addFiles(files) {
         items.push({ id: ++seq, file, state: 'queued', markdown: '', ocrUsed: false });
     }
     render();
+    showView('docs');
     void processQueue();
 }
 
@@ -994,6 +1079,36 @@ document.getElementById('downloadAll').addEventListener('click', () => {
     }
 });
 document.getElementById('clear').addEventListener('click', () => { if (!running) { items.length = 0; render(); } });
+// ---------------------------------------------------------------------------
+// Navigazione come in Koda: barra in alto + barra in basso.
+// ---------------------------------------------------------------------------
+const IN_KODA = window.parent !== window;
+const IN_HOME = new URLSearchParams(location.search).has('home');
+const VIEW_TITLES = { convert: 'MarkitDown', docs: LANG === 'it' ? 'Documenti' : 'Documents', options: LANG === 'it' ? 'Opzioni' : 'Options' };
+let currentView = 'convert';
+function showView(view) {
+    currentView = view;
+    document.querySelectorAll('.view').forEach(v => { v.hidden = v.dataset.view !== view; });
+    document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === view));
+    document.getElementById('viewTitle').textContent = VIEW_TITLES[view];
+    // Indietro: dalle altre viste torna a "Converti"; da "Converti" chiude l'app (dentro Koda).
+    document.getElementById('appBack').hidden = view === 'convert' && (!IN_KODA || IN_HOME);
+    window.scrollTo(0, 0);
+}
+document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('click', () => showView(b.dataset.tab)));
+document.getElementById('appSettings').addEventListener('click', () => showView('options'));
+document.getElementById('goConvert').addEventListener('click', () => showView('convert'));
+document.getElementById('appBack').addEventListener('click', () => {
+    if (currentView !== 'convert') { showView('convert'); return; }
+    try { window.parent.postMessage({ type: 'koda-close-app' }, location.origin); } catch (error) { /* noop */ }
+});
+showView('convert');
+setTimeout(() => {
+    const splash = document.getElementById('splash');
+    splash.classList.add('out');
+    setTimeout(() => splash.remove(), 400);
+}, window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 150 : 1200);
+
 render();
 
 // Per i test automatici.

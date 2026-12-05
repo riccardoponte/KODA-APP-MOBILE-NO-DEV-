@@ -1,0 +1,97 @@
+// Bootstrap + router hash-based
+import { $, clear } from './utils.js';
+import { renderHome } from './views/home.js';
+import { renderSchede, renderWeek, renderDay } from './views/schede.js';
+import { renderWorkout } from './views/workout.js';
+import { renderStorico, renderWorkoutDetail } from './views/storico.js';
+import { renderFood } from './views/food.js';
+import { renderSettings, renderLegend, applyTheme } from './views/settings.js';
+import { settings } from './storage.js';
+
+// Tema: lo stesso scelto in Koda (Impostazioni > Tema)
+const kodaTheme = () => { try { return localStorage.getItem('koda-theme') === 'light' ? 'light' : 'dark'; } catch { return 'dark'; } };
+applyTheme(kodaTheme());
+window.addEventListener('storage', e => { if (e.key === 'koda-theme') applyTheme(kodaTheme()); });
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.type === 'koda-theme') applyTheme(kodaTheme()); });
+
+// Dentro Koda: dalla schermata principale "indietro" torna alla sezione Apps.
+// Nella Home di Koda (app predefinita) non c'è nulla da chiudere.
+const IN_KODA = window.parent !== window;
+const IN_HOME = new URLSearchParams(location.search).has('home');
+const closeApp = () => { try { window.parent.postMessage({ type: 'koda-close-app' }, location.origin); } catch {} };
+
+const routes = [
+  { match: /^#\/home$/, render: renderHome, tab: 'home', title: 'Allenamento', back: false },
+  { match: /^#\/schede$/, render: renderSchede, tab: 'schede', title: 'Schede', back: false },
+  { match: /^#\/schede\/([^/]+)$/, render: (m) => renderWeek(m[1]), tab: 'schede', title: 'Settimane', back: '#/schede' },
+  { match: /^#\/schede\/([^/]+)\/(\d+)$/, render: (m) => renderWeek(m[1], parseInt(m[2],10)), tab: 'schede', title: 'Giorni', back: (m) => `#/schede/${m[1]}` },
+  { match: /^#\/schede\/([^/]+)\/(\d+)\/(\d+)$/, render: (m) => renderDay(m[1], +m[2], +m[3]), tab: 'schede', title: 'Giorno', back: (m) => `#/schede/${m[1]}/${m[2]}` },
+  { match: /^#\/workout\/([^/]+)\/(\d+)\/(\d+)$/, render: (m) => renderWorkout(m[1], +m[2], +m[3]), tab: null, title: 'Allenamento', back: '#/home' },
+  { match: /^#\/workout\/resume$/, render: () => renderWorkout('__resume__'), tab: null, title: 'Allenamento', back: '#/home' },
+  { match: /^#\/storico$/, render: renderStorico, tab: 'storico', title: 'Storico', back: false },
+  { match: /^#\/storico\/([^/]+)$/, render: (m) => renderWorkoutDetail(m[1]), tab: 'storico', title: 'Dettaglio', back: '#/storico' },
+  { match: /^#\/food$/, render: renderFood, tab: 'food', title: 'Cibo', back: false },
+  { match: /^#\/settings$/, render: renderSettings, tab: 'settings', title: 'Impostazioni', back: false },
+  { match: /^#\/legenda$/, render: renderLegend, tab: 'settings', title: 'Legenda tecniche', back: '#/settings' }
+];
+
+function route() {
+  const hash = location.hash || '#/home';
+  for (const r of routes) {
+    const m = hash.match(r.match);
+    if (m) {
+      const view = $('#view');
+      clear(view);
+      const node = r.render(m);
+      if (node) view.appendChild(node);
+      // top bar
+      const title = $('#page-title');
+      title.textContent = typeof r.title === 'function' ? r.title(m) : r.title;
+      // back
+      const back = $('#back-btn');
+      const b = typeof r.back === 'function' ? r.back(m) : r.back;
+      if (b === false) {
+        // Pagina principale: dentro Koda l'indietro torna alle app.
+        back.hidden = !IN_KODA || IN_HOME;
+        back.onclick = closeApp;
+      }
+      else { back.hidden = false; back.onclick = () => { location.hash = b; }; }
+      // active tab
+      document.querySelectorAll('#tabbar a').forEach(a => {
+        a.classList.toggle('active', a.dataset.tab === r.tab);
+      });
+      // scroll top
+      window.scrollTo(0, 0);
+      return;
+    }
+  }
+  location.hash = '#/home';
+}
+
+window.addEventListener('hashchange', route);
+window.addEventListener('DOMContentLoaded', () => {
+  if (!location.hash) location.hash = '#/home';
+  else route();
+  // menu btn → settings
+  $('#menu-btn').onclick = () => { location.hash = '#/settings'; };
+});
+
+// Il service worker è quello di Koda (offline per tutto il sito).
+
+// Indicatore stato offline
+function updateOnlineBadge() {
+  let badge = document.getElementById('offline-badge');
+  if (!navigator.onLine) {
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.id = 'offline-badge';
+      badge.textContent = 'Offline';
+      document.body.appendChild(badge);
+    }
+  } else if (badge) {
+    badge.remove();
+  }
+}
+window.addEventListener('online', updateOnlineBadge);
+window.addEventListener('offline', updateOnlineBadge);
+window.addEventListener('DOMContentLoaded', updateOnlineBadge);
