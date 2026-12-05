@@ -3395,6 +3395,9 @@
             font-weight: 700;
             color: var(--Koda-text-secondary);
             width: 20px;
+            /* Larghezza fissa: con testi lunghi la colonna non si stringe,
+               così numeri e loghi restano incolonnati. */
+            flex: 0 0 20px;
             text-align: center;
         }
 
@@ -3410,7 +3413,13 @@
         }
 
         .ranking-item-info {
-            flex-grow: 1;
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .ranking-item-logo {
+            flex: 0 0 32px;
+            display: block;
         }
 
         .ranking-item-info .tool-name {
@@ -9776,6 +9785,87 @@
         }
     </style>
 
+    <style id="koda-fullscreen-modals">
+        /* Tutti i modali occupano lo schermo intero (su telefono e computer).
+           Sui computer il contenuto resta in una colonna centrale leggibile.
+           Restano piccole solo le conferme Si'/No (.confirm-modal). */
+        .modal-overlay:not(#first-launch-modal),
+        .review-modal,
+        .privacy-modal,
+        .ai-link-modal-overlay,
+        .playlist-modal,
+        .category-modal,
+        .add-to-collection-modal {
+            padding: 0 !important;
+            align-items: stretch !important;
+            justify-content: stretch !important;
+            background: var(--Koda-bg) !important;
+            backdrop-filter: none !important;
+        }
+
+        .modal-overlay:not(#first-launch-modal) > .modal-content,
+        .modal-overlay > .local-ai-consent-panel,
+        .review-modal-content,
+        .privacy-modal-content,
+        .ai-link-modal-content,
+        .playlist-modal-content,
+        .category-modal-content,
+        .add-to-collection-content {
+            box-sizing: border-box !important;
+            width: 100% !important;
+            max-width: none !important;
+            height: 100dvh !important;
+            min-height: 100dvh !important;
+            max-height: none !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            border: none !important;
+            box-shadow: none !important;
+            background: var(--Koda-bg) !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            padding-top: calc(env(safe-area-inset-top, 0px) + 60px) !important;
+            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 32px) !important;
+            padding-left: max(20px, calc((100% - 760px) / 2)) !important;
+            padding-right: max(20px, calc((100% - 760px) / 2)) !important;
+            animation: koda-modal-sheet-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        /* Il pulsante di chiusura resta fisso in alto anche scorrendo. */
+        .modal-overlay:not(#first-launch-modal) > .modal-content > .modal-close-btn,
+        .review-modal-close,
+        .privacy-modal-close,
+        .playlist-modal-close,
+        .category-modal-close {
+            position: fixed !important;
+            top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+            right: 12px !important;
+            z-index: 5;
+            width: 44px;
+            height: 44px;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: var(--Koda-bg-light) !important;
+        }
+
+        @keyframes koda-modal-sheet-in {
+            from { opacity: 0; transform: translateY(24px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .modal-overlay > .modal-content,
+            .modal-overlay > .local-ai-consent-panel,
+            .review-modal-content, .privacy-modal-content, .ai-link-modal-content,
+            .playlist-modal-content, .category-modal-content, .add-to-collection-content {
+                animation: none;
+            }
+        }
+    </style>
 </head>
 
 <body>
@@ -16942,9 +17032,6 @@ ${filtersHTML}
                              <div style="display: flex; flex-direction: column; gap: 8px;">
                                 <button data-action="replay-tutorial" style="padding: 18px 0; text-align: left; background: none; border: none; border-top: 1px solid rgba(128,128,128,0.1); border-bottom: 1px solid rgba(128,128,128,0.1); color: var(--Koda-text); font-size: 16px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
                                     <span style="display:inline-flex;align-items:center;gap:8px;">${kodaIcon('compass')} ${currentLanguage === 'it' ? 'Rivedi il tutorial' : 'Replay tutorial'}</span> <span style="pointer-events: none; color: var(--Koda-text-secondary); font-size: 20px;">›</span>
-                                </button>
-                                <button data-action="open-notifications-modal" style="padding: 18px 0; text-align: left; background: none; border: none; border-top: 1px solid rgba(128,128,128,0.1); border-bottom: 1px solid rgba(128,128,128,0.1); color: var(--Koda-text); font-size: 16px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
-                                    <span style="display:inline-flex;align-items:center;gap:8px;">${kodaIcon('bell')} ${currentLanguage === 'it' ? 'Notifiche' : 'Notifications'}</span> <span style="pointer-events: none; color: var(--Koda-text-secondary); font-size: 20px;">›</span>
                                 </button>
                                 <button data-action="open-cinema-policy" style="padding: 18px 0; text-align: left; background: none; border: none; border-top: 1px solid rgba(128,128,128,0.1); border-bottom: 1px solid rgba(128,128,128,0.1); color: var(--Koda-text); font-size: 16px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
                                     Policy <span style="pointer-events: none; color: var(--Koda-text-secondary); font-size: 20px;">›</span>

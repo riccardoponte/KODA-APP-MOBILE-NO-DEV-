@@ -1,4 +1,4 @@
-import { env, pipeline, TextStreamer } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0/dist/transformers.min.js';
+import { env, pipeline, TextStreamer, InterruptableStoppingCriteria } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0/dist/transformers.min.js';
 
 const DEFAULT_MODEL_KEY = 'gemma3-1b';
 // Il modello ha la sua cartella nell'archivio del browser (OPFS).
@@ -24,7 +24,8 @@ const DEFAULT_MAX_NEW_TOKENS = 120;
 const RETIRED_OPFS_CACHE_DIRECTORIES = [
     'koda-transformers-cache-v1',
     'koda-transformers-cache-smollm2-v1',
-    'koda-transformers-cache-gemma3-270m-v1'
+    'koda-transformers-cache-gemma3-270m-v1',
+    'koda-transformers-cache-gemma3-270m-v2'
 ];
 
 class OPFSModelCache {
@@ -41,7 +42,7 @@ class OPFSModelCache {
             : caches.open('transformers-cache').then(async cache => {
                 const requests = await cache.keys();
                 await Promise.all(requests
-                    .filter(request => /\/gemma-[34]-/i.test(request.url) && !/gemma-3-1b/i.test(request.url))
+                    .filter(request => (/\/gemma-[34]-/i.test(request.url) && !/gemma-3-1b/i.test(request.url)) || /smollm/i.test(request.url))
                     .map(request => cache.delete(request)));
                 return cache;
             }).catch(() => null);
@@ -177,9 +178,11 @@ const getModelDefinition = modelKey => {
     return { key: normalizedKey, ...definition };
 };
 
-const selectExecution = async modelDefinition => {
+const selectExecution = async (modelDefinition, preferWasm = false) => {
     let storageBindingLimit = 0;
-    if (self.navigator?.gpu) {
+    // Dentro le app Android (WebView) la scheda grafica gira nello stesso processo
+    // dell'app: un errore del driver chiuderebbe l'app. Lì si usa il processore.
+    if (self.navigator?.gpu && !preferWasm) {
         try {
             const adapter = await self.navigator.gpu.requestAdapter();
             storageBindingLimit = Number(adapter?.limits?.maxStorageBufferBindingSize || 0);
@@ -214,7 +217,7 @@ const selectExecution = async modelDefinition => {
     };
 };
 
-const loadRuntime = async requestedModelKey => {
+const loadRuntime = async (requestedModelKey, preferWasm = false) => {
     const modelDefinition = getModelDefinition(requestedModelKey);
     if (activeModelKey && activeModelKey !== modelDefinition.key) {
         throw new Error('MODEL_SWITCH_REQUIRES_WORKER_RESTART');
@@ -227,7 +230,7 @@ const loadRuntime = async requestedModelKey => {
             env.customCache = modelCache;
         }
         modelCache.resetWriteError();
-        runtimePromise = selectExecution(modelDefinition).then(async execution => {
+        runtimePromise = selectExecution(modelDefinition, preferWasm).then(async execution => {
             const modelDetail = { modelKey: modelDefinition.key, model: modelDefinition.id };
             postStatus('loading', { progress: 0, ...modelDetail, ...execution });
             const loadedBytesByFile = new Map();
@@ -290,18 +293,19 @@ const normalizeTokenLimit = (value, maximum) => Number.isFinite(value)
     ? Math.max(32, Math.min(maximum, Math.round(value)))
     : Math.min(DEFAULT_MAX_NEW_TOKENS, maximum);
 
-const generate = async (requestId, messages, requestedTokens, requestedModelKey) => {
+const generate = async (requestId, input, requestedTokens, requestedModelKey, options = {}) => {
     try {
-        const runtime = await loadRuntime(requestedModelKey);
+        const runtime = await loadRuntime(requestedModelKey, options.preferWasm === true);
         const { execution, modelDefinition } = runtime;
         const maximum = execution.backend === 'wasm' ? modelDefinition.maxWasmTokens : modelDefinition.maxRequestTokens;
         const tokenLimit = normalizeTokenLimit(requestedTokens, maximum);
         const modelDetail = { modelKey: modelDefinition.key, model: modelDefinition.id };
         postStatus('generating', { progress: null, generatedWords: 0, ...modelDetail, ...execution });
 
-        // Avanzamento durante la scrittura: tiene vivo il timeout e permette alla
-        // pagina di mostrare "sta scrivendo…". Il testo parziale NON viene mostrato:
-        // la risposta compare solo dopo i controlli in local-ai.js.
+        // Il testo arriva alla pagina mentre viene scritto ("partial").
+        // stopAtBlankLine ferma la scrittura alla prima riga vuota dopo del testo:
+        // serve quando si chiede un solo paragrafo.
+        const stopper = new InterruptableStoppingCriteria();
         let streamedText = '';
         let lastPartialAt = 0;
         const streamer = runtime.generator.tokenizer ? new TextStreamer(runtime.generator.tokenizer, {
@@ -309,21 +313,27 @@ const generate = async (requestId, messages, requestedTokens, requestedModelKey)
             skip_special_tokens: true,
             callback_function: chunk => {
                 streamedText += chunk;
+                if (options.stopAtBlankLine && /\S[^\n]*\n\s*\n/.test(streamedText)) stopper.interrupt();
                 const now = Date.now();
-                if (now - lastPartialAt < 400) return;
+                if (now - lastPartialAt < 120) return;
                 lastPartialAt = now;
                 const generatedWords = streamedText.trim() ? streamedText.trim().split(/\s+/).length : 0;
                 postStatus('generating', { progress: null, generatedWords, ...modelDetail, ...execution });
+                self.postMessage({ type: 'partial', requestId, text: streamedText });
             }
         }) : undefined;
 
-        const text = getGeneratedText(await runtime.generator(messages, {
+        const output = await runtime.generator(input, {
             max_new_tokens: tokenLimit,
             do_sample: false,
             repetition_penalty: modelDefinition.repetitionPenalty,
             return_full_text: false,
+            stopping_criteria: stopper,
             ...(streamer ? { streamer } : {})
-        }));
+        });
+        const text = (typeof input === 'string'
+            ? String(output?.[0]?.generated_text || '').trim()
+            : getGeneratedText(output)) || streamedText.trim();
         if (!text) throw new Error('EMPTY_MODEL_RESPONSE');
         postStatus('ready', { progress: null, ...modelDetail, ...execution });
         self.postMessage({ type: 'result', requestId, text });
@@ -336,7 +346,7 @@ const generate = async (requestId, messages, requestedTokens, requestedModelKey)
 self.addEventListener('message', event => {
     const data = event.data || {};
     if (data.type === 'preload') {
-        void loadRuntime(data.modelKey).then(runtime => {
+        void loadRuntime(data.modelKey, data.preferWasm === true).then(runtime => {
             if (modelCache?.writeError) throw new Error('MODEL_CACHE_WRITE_FAILED');
             const modelDetail = { modelKey: runtime.modelDefinition.key, model: runtime.modelDefinition.id };
             postStatus('ready', { ...modelDetail, ...runtime.execution });
@@ -344,7 +354,11 @@ self.addEventListener('message', event => {
             const message = error instanceof Error ? error.message : String(error);
             self.postMessage({ type: 'preload-error', modelKey: data.modelKey, message });
         });
-    } else if (data.type === 'generate' && typeof data.requestId === 'string' && Array.isArray(data.messages)) {
-        void generate(data.requestId, data.messages, data.maxNewTokens, data.modelKey);
+    } else if (data.type === 'generate' && typeof data.requestId === 'string' && (Array.isArray(data.messages) || typeof data.prompt === 'string')) {
+        const input = typeof data.prompt === 'string' ? data.prompt : data.messages;
+        void generate(data.requestId, input, data.maxNewTokens, data.modelKey, {
+            preferWasm: data.preferWasm === true,
+            stopAtBlankLine: data.stopAtBlankLine === true
+        });
     }
 });
