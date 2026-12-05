@@ -1,4 +1,5 @@
 // Bootstrap + router hash-based
+import { initSkin } from './koda-skin.js';
 import { $, clear } from './utils.js';
 import { renderHome } from './views/home.js';
 import { renderSchede, renderWeek, renderDay } from './views/schede.js';
@@ -21,7 +22,7 @@ const IN_HOME = new URLSearchParams(location.search).has('home');
 const closeApp = () => { try { window.parent.postMessage({ type: 'koda-close-app' }, location.origin); } catch {} };
 
 const routes = [
-  { match: /^#\/home$/, render: renderHome, tab: 'home', title: 'Allenamento', back: false },
+  { match: /^#\/home$/, render: renderHome, tab: 'home', title: 'Allen.AI', back: false },
   { match: /^#\/schede$/, render: renderSchede, tab: 'schede', title: 'Schede', back: false },
   { match: /^#\/schede\/([^/]+)$/, render: (m) => renderWeek(m[1]), tab: 'schede', title: 'Settimane', back: '#/schede' },
   { match: /^#\/schede\/([^/]+)\/(\d+)$/, render: (m) => renderWeek(m[1], parseInt(m[2],10)), tab: 'schede', title: 'Giorni', back: (m) => `#/schede/${m[1]}` },
@@ -70,6 +71,7 @@ function route() {
 
 window.addEventListener('hashchange', route);
 window.addEventListener('DOMContentLoaded', () => {
+  initSkin();
   if (!location.hash) location.hash = '#/home';
   else route();
   // menu btn → settings

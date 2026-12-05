@@ -93,8 +93,8 @@ export function renderFood() {
 
 function formatDay(key) {
   const d = new Date(key + 'T12:00:00');
-  if (key === todayKey()) return 'Oggi · ' + d.toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: 'short' });
-  return d.toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: 'short' });
+  if (key === todayKey()) return 'Oggi · ' + d.toLocaleDateString((window.KODA_LOCALE || 'it-IT'), { weekday: 'long', day: '2-digit', month: 'short' });
+  return d.toLocaleDateString((window.KODA_LOCALE || 'it-IT'), { weekday: 'long', day: '2-digit', month: 'short' });
 }
 function shiftDate(key, n) {
   const d = new Date(key + 'T12:00:00');
@@ -143,7 +143,7 @@ function renderWeeklySummary() {
   const start = startOfWeek();
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = addDays(start, i);
-    return { date: d.toISOString().slice(0,10), label: ['L','M','M','G','V','S','D'][i] };
+    return { date: d.toISOString().slice(0,10), label: (window.KODA_LOCALE && window.KODA_LOCALE.startsWith('en') ? ['M','T','W','T','F','S','S'] : ['L','M','M','G','V','S','D'])[i] };
   });
   const goals = foodGoals.get();
   const max = Math.max(goals.kcal, ...days.map(d => sumMacros(food.byDate(d.date)).kcal)) || 1;

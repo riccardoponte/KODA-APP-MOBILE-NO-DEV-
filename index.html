@@ -10023,6 +10023,7 @@
         .settings-choice-icon svg { width: 19px; height: 19px; }
         .settings-choice-icon.is-dark { color: #c7d2fe; background: #1e1b4b; }
         .settings-choice-icon.is-light { color: #b45309; background: #fef3c7; }
+        .settings-choice-icon.is-lang { color: var(--Koda-accent); background: color-mix(in srgb, var(--Koda-accent) 15%, transparent); font-size: 12.5px; font-weight: 900; letter-spacing: .5px; }
         .settings-choice-check { color: var(--Koda-accent); font-weight: 900; opacity: 0; }
         .settings-choice[aria-pressed="true"] .settings-choice-check { opacity: 1; }
         .settings-field-label { display: block; font-size: 11px; font-weight: 800; color: var(--Koda-text-secondary); text-transform: uppercase; letter-spacing: 1.5px; margin: 0 0 10px; }
@@ -11224,7 +11225,7 @@
                     id: 'allenamento',
                     url: 'apps/allenamento/index.html',
                     iconUrl: 'apps/allenamento-icon.svg',
-                    name: { it: 'Allenamento', en: 'Workout' },
+                    name: { it: 'Allen.AI', en: 'Allen.AI' },
                     background: 'transparent',
                     icon: '<img src="apps/allenamento-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
                 }
@@ -16142,8 +16143,8 @@ ${filtersHTML}
                 } else if (section === 'language') {
                     title = SECTIONS.language;
                     body = `<div class="settings-choices" role="group" aria-label="${SECTIONS.language}">
-                        ${option('set-lang', 'lang', 'it', currentLanguage, '🇮🇹 Italiano')}
-                        ${option('set-lang', 'lang', 'en', currentLanguage, '🇬🇧 English')}
+                        ${option('set-lang', 'lang', 'it', currentLanguage, '<span class="settings-choice-icon is-lang">IT</span>Italiano')}
+                        ${option('set-lang', 'lang', 'en', currentLanguage, '<span class="settings-choice-icon is-lang">EN</span>English')}
                     </div>`;
                 } else if (section === 'homeApp') {
                     title = SECTIONS.homeApp;
@@ -18510,8 +18511,8 @@ ${filtersHTML}
                         <h3 id="onboarding-title"></h3>
                         <p id="onboarding-text"></p>
                         <div class="koda-onboarding-lang" id="onboarding-lang" style="display:none;">
-                            <button type="button" class="koda-onboarding-lang-btn" data-lang="it">🇮🇹 Italiano</button>
-                            <button type="button" class="koda-onboarding-lang-btn" data-lang="en">🇬🇧 English</button>
+                            <button type="button" class="koda-onboarding-lang-btn" data-lang="it">Italiano</button>
+                            <button type="button" class="koda-onboarding-lang-btn" data-lang="en">English</button>
                         </div>
                         <div class="koda-onboarding-footer">
                             <div class="koda-onboarding-dots" id="onboarding-dots"></div>

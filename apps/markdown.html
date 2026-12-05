@@ -270,7 +270,21 @@ const store = key => { try { return localStorage.getItem(key); } catch (e) { ret
 const LANG = store('koda-lang') === 'en' ? 'en' : 'it';
 const applyTheme = () => document.documentElement.classList.toggle('light', store('koda-theme') === 'light');
 applyTheme();
-window.addEventListener('storage', event => { if (event.key === 'koda-theme') applyTheme(); });
+// Colore principale scelto in Koda (Impostazioni > Aspetto)
+const applyAccent = () => {
+    const color = store('koda-accent-color') || '#1DB954';
+    const full = color.replace('#', '').replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3');
+    const [r, g, b] = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16) / 255);
+    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    document.documentElement.style.setProperty('--accent', color);
+    document.documentElement.style.setProperty('--accent-ink', lum > 0.55 ? '#0b0b0b' : '#ffffff');
+};
+applyAccent();
+window.addEventListener('storage', event => {
+    if (event.key === 'koda-theme') applyTheme();
+    if (event.key === 'koda-accent-color') applyAccent();
+    if (event.key === 'koda-lang') location.reload();
+});
 window.addEventListener('message', event => { if (event.origin === location.origin && event.data?.type === 'koda-theme') applyTheme(); });
 document.documentElement.lang = LANG;
 

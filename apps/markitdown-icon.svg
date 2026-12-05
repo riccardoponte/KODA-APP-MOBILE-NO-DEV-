@@ -1,19 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="MarkitDown">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2be37a"/>
-      <stop offset="1" stop-color="#0d7a3b"/>
-    </linearGradient>
-    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="1" stop-color="#e9f7ef"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
-  <!-- Foglio con l'angolo piegato -->
-  <path d="M19 10h18l12 12v29a3 3 0 0 1-3 3H19a3 3 0 0 1-3-3V13a3 3 0 0 1 3-3z" fill="url(#paper)"/>
-  <path d="M37 10v9a3 3 0 0 0 3 3h9z" fill="#bfe9d0"/>
-  <!-- "M" e freccia verso il basso: il simbolo del Markdown -->
-  <path d="M22 45V32l5.5 6.5L33 32v13" fill="none" stroke="#0d7a3b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M41.5 32v12.5M37 40l4.5 4.5L46 40" fill="none" stroke="#0d7a3b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Stile del logo Koda: lettera geometrica bianca, tagli obliqui, su fondo scuro -->
+  <rect width="64" height="64" rx="15" fill="#0d0d0d"/>
+  <g fill="#ffffff">
+    <!-- M -->
+    <polygon points="11,46 15.5,18 21.5,18 17,46"/>
+    <polygon points="15.5,18 21.5,18 27.5,31 24.5,37"/>
+    <polygon points="24.5,37 27.5,31 33.5,18 39.5,18"/>
+    <polygon points="33.5,18 39.5,18 35,46 29,46"/>
+    <!-- freccia giù -->
+    <polygon points="45,18 51,18 51,35 45,35"/>
+    <polygon points="40.5,33 55.5,33 48,44"/>
+  </g>
 </svg>

@@ -39,7 +39,7 @@
 .btn:active { transform: scale(.97); }
 .btn.primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent, #fff);
 }
 .btn.primary:active { background: var(--accent-2); }
 .btn.ghost {
@@ -192,7 +192,7 @@
   font-weight: 800;
   padding: 0;
 }
-.btn-play:active { background: var(--accent); color: #fff; }
+.btn-play:active { background: var(--accent); color: var(--on-accent, #fff); }
 .btn-play.done { border-color: var(--success); color: var(--success); }
 
 /* ===== Superset rows ===== */
@@ -436,3 +436,8 @@ canvas.chart {
   display: flex; gap: 8px;
   padding-bottom: calc(16px + var(--safe-bottom));
 }
+
+/* ===== Icone a tema (sostituiscono le emoji) ===== */
+.koda-ico { width: 1.15em; height: 1.15em; vertical-align: -.2em; margin-right: .35em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+.koda-ico.is-fill { fill: currentColor; stroke: none; }
+.btn .koda-ico { margin-right: .4em; }

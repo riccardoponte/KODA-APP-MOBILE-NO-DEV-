@@ -71,7 +71,7 @@ export function renderSettings() {
 
   // App info
   root.appendChild(el('div', { class: 'empty', style: { marginTop: '24px' } },
-    el('div', { class: 'small muted' }, 'Allenamento — schede e alimentazione'),
+    el('div', { class: 'small muted' }, 'Allen.AI — schede e alimentazione'),
     el('div', { class: 'tiny faint' }, 'v1.0 · dati salvati solo sul tuo dispositivo')
   ));
 
@@ -100,7 +100,7 @@ function exportData() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `allenamento-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.download = `allen-ai-backup-${new Date().toISOString().slice(0,10)}.json`;
   a.click();
   URL.revokeObjectURL(url);
   toast('Backup esportato', 'success');

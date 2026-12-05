@@ -24,14 +24,14 @@ export function clear(node) { while (node.firstChild) node.removeChild(node.firs
 
 export function fmtDate(ts) {
   const d = new Date(ts);
-  return d.toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString((window.KODA_LOCALE || 'it-IT'), { day: '2-digit', month: 'short', year: 'numeric' });
 }
 export function fmtDateShort(ts) {
   const d = new Date(ts);
-  return d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' });
+  return d.toLocaleDateString((window.KODA_LOCALE || 'it-IT'), { day: '2-digit', month: '2-digit' });
 }
 export function fmtTime(ts) {
-  return new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  return new Date(ts).toLocaleTimeString((window.KODA_LOCALE || 'it-IT'), { hour: '2-digit', minute: '2-digit' });
 }
 export function fmtDuration(sec) {
   sec = Math.max(0, Math.round(sec));

@@ -25,7 +25,7 @@ export function renderStorico() {
   const byMonth = {};
   list.forEach(w => {
     const d = new Date(w.endedAt || w.startedAt);
-    const key = d.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+    const key = d.toLocaleDateString((window.KODA_LOCALE || 'it-IT'), { month: 'long', year: 'numeric' });
     (byMonth[key] = byMonth[key] || []).push(w);
   });
   Object.entries(byMonth).forEach(([month, ws]) => {
@@ -66,7 +66,7 @@ function renderStats(list) {
   grid.append(
     stat(total, 'Workout'),
     stat(streak, 'Streak (gg)'),
-    stat(Math.round(totalVol).toLocaleString('it-IT') + ' kg', 'Volume tot.'),
+    stat(Math.round(totalVol).toLocaleString((window.KODA_LOCALE || 'it-IT')) + ' kg', 'Volume tot.'),
     stat(fmtDuration(totalTime), 'Tempo tot.')
   );
   card.appendChild(grid);
