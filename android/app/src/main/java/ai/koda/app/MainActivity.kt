@@ -280,7 +280,10 @@ class MainActivity : ComponentActivity() {
             settings.javaScriptEnabled = false // l'animazione è solo CSS
             setOnTouchListener { _, _ -> true } // blocca i tocchi finché è visibile
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-            loadUrl("file:///android_asset/splash.html")
+            // Inserisce nell'animazione il colore principale scelto in Koda.
+            val html = assets.open("splash.html").bufferedReader().use { it.readText() }
+                .replace("--accent: #1DB954;", "--accent: ${NativeBridge.savedAccent(this@MainActivity)};")
+            loadDataWithBaseURL("file:///android_asset/", html, "text/html", "utf-8", null)
         }
         root.addView(splashView, matchParent())
         handler.postDelayed({ removeSplash() }, AppConfig.SPLASH_MAX_MS)

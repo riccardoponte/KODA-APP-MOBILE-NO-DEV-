@@ -71,8 +71,24 @@ object NativeBridge {
         when (msg.optString("type")) {
             "share" -> share(context, msg.optString("text"), msg.optString("url"), msg.optString("title"))
             "copy" -> copy(context, msg.optString("text"))
+            "accent" -> saveAccent(context, msg.optString("color"))
         }
     }
+
+    // ---- Colore principale (per la K dell'animazione di apertura)
+    private const val PREFS = "koda"
+    private const val KEY_ACCENT = "accent"
+    private val COLOR_RE = Regex("^#[0-9a-fA-F]{6}$")
+
+    private fun saveAccent(context: Context, color: String) {
+        if (!COLOR_RE.matches(color)) return
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_ACCENT, color).apply()
+    }
+
+    /** Colore principale salvato dall'ultima apertura del sito (verde Koda se non c'è). */
+    fun savedAccent(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_ACCENT, null)
+            ?.takeIf { COLOR_RE.matches(it) } ?: "#1DB954"
 
     private fun share(context: Context, text: String, url: String, title: String) {
         val body = listOf(text, url).filter { it.isNotBlank() }.joinToString("\n")

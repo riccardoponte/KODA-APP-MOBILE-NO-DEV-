@@ -38,9 +38,10 @@
             width: min(42vw, 180px);
             height: auto;
             overflow: visible;
-            filter: drop-shadow(0 0 16px rgba(29, 185, 84, 0.35));
+            filter: drop-shadow(0 0 16px color-mix(in srgb, var(--accent) 35%, transparent));
         }
         /* 1) Contorni che si disegnano */
+        /* La K usa il colore principale di Koda (MainActivity sostituisce --accent con quello salvato) */
         .k-line {
             fill: var(--accent);
             fill-opacity: 0;
