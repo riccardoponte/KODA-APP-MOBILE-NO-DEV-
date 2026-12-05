@@ -9892,7 +9892,7 @@
         body.light-mode .koda-home::before { background-image: linear-gradient(rgba(255, 255, 255, .25), rgba(255, 255, 255, .45)), url('https://i.postimg.cc/bN4DrwdT/Sfondo-website-koda.png'); }
         .koda-home-bar {
             display: flex; align-items: center; gap: 12px; width: min(560px, 100%);
-            padding: 10px 10px 10px 14px; border-radius: 999px; cursor: pointer; text-align: left;
+            padding: 10px 10px 10px 22px; border-radius: 999px; cursor: pointer; text-align: left;
             background: color-mix(in srgb, var(--Koda-card) 82%, transparent); color: var(--Koda-text);
             border: 1px solid rgba(255, 255, 255, .14); font: inherit;
             backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -9903,8 +9903,6 @@
         .koda-home-bar:hover { border-color: var(--Koda-accent); }
         .koda-home-bar:active { transform: scale(.98); }
         .koda-home-bar:focus-visible { outline: 2px solid var(--Koda-accent); outline-offset: 3px; }
-        .koda-home-bar-icon { width: 38px; height: 38px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; color: var(--Koda-accent); border: 1px solid color-mix(in srgb, var(--Koda-accent) 55%, transparent); }
-        .koda-home-bar-icon svg { width: 19px; height: 19px; }
         .koda-home-bar-text { flex: 1 1 auto; min-width: 0; font-size: 16px; color: var(--Koda-text-secondary); }
         .koda-home-bar-go { width: 42px; height: 42px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; background: var(--Koda-accent); color: #000; }
         .koda-home-bar-go svg { width: 20px; height: 20px; }
@@ -15102,7 +15100,6 @@
                     home.innerHTML = `
                         <div class="koda-home-logo" aria-hidden="true"><span>Koda</span> <span class="koda-home-logo-ai">AI</span></div>
                         <button type="button" class="koda-home-bar" data-action="replay-tutorial" aria-label="${it ? 'Avvia il tutorial di Koda' : 'Start the Koda tutorial'}">
-                            <span class="koda-home-bar-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/></svg></span>
                             <span class="koda-home-bar-text">${it ? 'Tocca qui per scoprire Koda' : 'Tap here to discover Koda'}</span>
                             <span class="koda-home-bar-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
                         </button>`;
