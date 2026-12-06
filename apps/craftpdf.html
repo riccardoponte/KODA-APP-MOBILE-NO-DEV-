@@ -192,7 +192,7 @@
             <svg class="big i" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>
             <strong data-t="dropTitle">Aggiungi PDF e immagini</strong>
             <small data-t="dropText">PDF, JPG, PNG, WebP. Le immagini diventano pagine A4.</small>
-            <label for="file" class="btn primary" role="button" tabindex="0" id="pick"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-t="pick">Scegli file</span></label>
+            <label for="file" class="btn primary" role="button" tabindex="0" id="pick"><span data-t="pick">Scegli file</span></label>
         </section>
         <div class="section-title"><span data-t="filesTitle">File caricati</span><span id="pageCount"></span></div>
         <div class="files" id="files"></div>
@@ -369,6 +369,7 @@ const EN = {
     sigPick: 'Choose the photo of your signature', removeBg: 'Remove white background', noImage: 'No image', sigSave: 'Save and put on the page'
 };
 if (LANG === 'en') document.querySelectorAll('[data-t]').forEach(el => { if (EN[el.dataset.t]) el.textContent = EN[el.dataset.t]; });
+if (LANG === 'en') { document.getElementById('appBack')?.setAttribute('aria-label', 'Back'); document.getElementById('sigClose')?.setAttribute('aria-label', 'Close'); }
 const T = (it, en) => (LANG === 'en' ? en : it);
 const TITLES = { files: 'CraftPDF', pages: T('Pagine', 'Pages'), edit: T('Modifica', 'Edit'), export: T('Esporta', 'Export') };
 
