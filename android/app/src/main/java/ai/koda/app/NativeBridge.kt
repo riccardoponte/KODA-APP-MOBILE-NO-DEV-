@@ -46,6 +46,17 @@ object NativeBridge {
                 encoding: o.encoding === 'base64' ? 'base64' : 'utf8'
               });
               return Promise.resolve();
+            },
+            // Condivide un file (es. PDF) con le app del telefono: contenuto in base64.
+            shareFile: function (o) {
+              o = o || {};
+              post({
+                type: 'shareFile',
+                filename: String(o.filename || 'koda-file'),
+                mimeType: String(o.mimeType || 'application/octet-stream'),
+                content: String(o.content || '')
+              });
+              return Promise.resolve();
             }
           };
           // Compatibilità con il codice scritto per Median
@@ -103,11 +114,15 @@ object NativeBridge {
             "share" -> share(context, msg.optString("text"), msg.optString("url"), msg.optString("title"))
             "copy" -> copy(context, msg.optString("text"))
             "accent" -> saveAccent(context, msg.optString("color"))
+            "shareFile" -> {
+                val bytes = runCatching {
+                    android.util.Base64.decode(msg.optString("content"), android.util.Base64.DEFAULT)
+                }.getOrNull() ?: return
+                shareFile(context, safeFileName(msg.optString("filename"), "koda-file"),
+                    msg.optString("mimeType").trim().ifBlank { "application/octet-stream" }, bytes)
+            }
             "saveFile" -> {
-                val safeName = msg.optString("filename")
-                    .replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_")
-                    .trim()
-                    .ifBlank { "koda-file.txt" }
+                val safeName = safeFileName(msg.optString("filename"), "koda-file.txt")
                 val mime = msg.optString("mimeType").trim().ifBlank { "text/plain" }
                 // I file binari (es. PDF di CraftPDF) arrivano in base64.
                 val raw = msg.optString("content")
@@ -141,6 +156,26 @@ object NativeBridge {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, body)
             if (title.isNotBlank()) putExtra(Intent.EXTRA_SUBJECT, title)
+        }
+        context.startActivity(Intent.createChooser(send, context.getString(R.string.share_chooser_title)))
+    }
+
+    private fun safeFileName(name: String, fallback: String): String =
+        name.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trim().take(120).ifBlank { fallback }
+
+    /** Scrive il file nella cache e lo condivide tramite FileProvider. */
+    private fun shareFile(context: Context, filename: String, mimeType: String, bytes: ByteArray) {
+        val dir = java.io.File(context.cacheDir, "shared").apply { mkdirs() }
+        // Tiene pulita la cartella: solo i file condivisi di recente
+        dir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 60 * 60 * 1000 }?.forEach { it.delete() }
+        val file = java.io.File(dir, filename)
+        runCatching { file.writeBytes(bytes) }.onFailure { return }
+        val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file)
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = mimeType
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newRawUri(filename, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(Intent.createChooser(send, context.getString(R.string.share_chooser_title)))
     }
