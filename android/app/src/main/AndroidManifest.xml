@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Il sito usa navigator.vibrate() per i feedback al tocco -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Necessario per lo scanner codici a barre di Allen.AI -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- Permette di aprire i link esterni nelle "schede personalizzate" del browser -->
     <queries>

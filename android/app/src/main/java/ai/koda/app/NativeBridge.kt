@@ -15,11 +15,13 @@ import androidx.webkit.WebViewFeature
 import org.json.JSONObject
 
 /**
- * Funzioni native che il sito può chiamare: condividi e copia negli appunti.
+ * Funzioni native che il sito (e le sue mini-app same-origin) possono chiamare:
+ * condividi, copia negli appunti, salvataggio file e salvataggio colore accento.
  *
  * Il sito (index.html, shareViaMedian / copyViaMedian) cerca già `window.median.share.sharePage`
  * e `window.median.clipboard.set`: questo file ricrea quei due comandi, così il sito
- * funziona senza modifiche. Aggiunge anche navigator.share, che la WebView di Android non ha.
+ * funziona senza modifiche. Aggiunge anche navigator.share (che la WebView di Android non ha)
+ * e window.KodaApp.saveFile per salvare file generati in locale (es. .md di MarkitDown o .json di Allen.AI).
  *
  * I comandi sono disponibili solo per le pagine di AppConfig.SITE_ORIGIN.
  */
@@ -31,7 +33,20 @@ object NativeBridge {
           if (window.__kodaBridge) return;
           window.__kodaBridge = true;
           var post = function (msg) { window.$OBJECT_NAME.postMessage(JSON.stringify(msg)); };
-          window.KodaApp = { platform: 'android', version: '${BuildConfig.VERSION_NAME}' };
+          window.KodaApp = {
+            platform: 'android',
+            version: '${BuildConfig.VERSION_NAME}',
+            saveFile: function (o) {
+              o = o || {};
+              post({
+                type: 'saveFile',
+                filename: String(o.filename || 'koda-file.txt'),
+                mimeType: String(o.mimeType || 'text/plain'),
+                content: String(o.content || '')
+              });
+              return Promise.resolve();
+            }
+          };
           // Compatibilità con il codice scritto per Median
           window.median = window.median || {};
           window.median.share = {
@@ -46,32 +61,55 @@ object NativeBridge {
               post({ type: 'share', url: d.url || '', text: d.text || '', title: d.title || '' });
               return Promise.resolve();
             };
-            navigator.canShare = function () { return true; };
+            // Condividiamo testo/link tramite ACTION_SEND: segnaliamo false per file binari
+            // così le mini-app (es. MarkitDown) usano il fallback testuale nativo.
+            navigator.canShare = function (d) {
+              return !(d && d.files && d.files.length);
+            };
           }
         })();
     """.trimIndent()
 
     /** Restituisce true se il ponte è stato installato. */
-    fun install(webView: WebView, context: Context): Boolean {
+    fun install(
+        webView: WebView,
+        context: Context,
+        onSaveFile: (filename: String, mimeType: String, content: String) -> Unit = { _, _, _ -> },
+    ): Boolean {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
             !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
         ) return false
 
         val origins = setOf(AppConfig.SITE_ORIGIN)
         WebViewCompat.addWebMessageListener(webView, OBJECT_NAME, origins) {
-                _: WebView, message: WebMessageCompat, _: Uri, isMainFrame: Boolean, _: JavaScriptReplyProxy ->
-            if (isMainFrame) handle(context, message.data)
+                _: WebView, message: WebMessageCompat, sourceOrigin: Uri, _: Boolean, _: JavaScriptReplyProxy ->
+            // Consente sia il frame principale sia gli iframe same-origin (mini-app in apps/).
+            if (sourceOrigin.toString() == AppConfig.SITE_ORIGIN) {
+                handle(context, message.data, onSaveFile)
+            }
         }
         WebViewCompat.addDocumentStartJavaScript(webView, SHIM_JS, origins)
         return true
     }
 
-    private fun handle(context: Context, raw: String?) {
+    private fun handle(
+        context: Context,
+        raw: String?,
+        onSaveFile: (filename: String, mimeType: String, content: String) -> Unit,
+    ) {
         val msg = runCatching { JSONObject(raw ?: return) }.getOrNull() ?: return
         when (msg.optString("type")) {
             "share" -> share(context, msg.optString("text"), msg.optString("url"), msg.optString("title"))
             "copy" -> copy(context, msg.optString("text"))
             "accent" -> saveAccent(context, msg.optString("color"))
+            "saveFile" -> {
+                val safeName = msg.optString("filename")
+                    .replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_")
+                    .trim()
+                    .ifBlank { "koda-file.txt" }
+                val mime = msg.optString("mimeType").trim().ifBlank { "text/plain" }
+                onSaveFile(safeName, mime, msg.optString("content"))
+            }
         }
     }
 

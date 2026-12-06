@@ -5,4 +5,6 @@
     <string name="copied">Copiato negli appunti</string>
     <string name="no_app_for_link">Nessuna app disponibile per aprire questo link</string>
     <string name="file_chooser_title">Scegli un file</string>
+    <string name="file_saved">File salvato</string>
+    <string name="file_save_error">Impossibile salvare il file</string>
 </resources>

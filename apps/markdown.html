@@ -915,6 +915,10 @@ const mdName = name => name.replace(/\.[^.]+$/, '') + '.md';
 const wordCount = text => (String(text).match(/[\p{L}\p{N}]+/gu) || []).length;
 
 async function copyText(text) {
+    const medianClip = window.median?.clipboard?.set ? window.median.clipboard : window.parent?.median?.clipboard;
+    if (medianClip?.set) {
+        try { await medianClip.set({ data: text }); toast(TEXT.copied); return; } catch (error) { /* fallback */ }
+    }
     try {
         if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); toast(TEXT.copied); return; }
     } catch (error) { /* si prova il metodo classico */ }
@@ -925,6 +929,11 @@ async function copyText(text) {
     ta.remove();
 }
 function saveMarkdown(name, text) {
+    const nativeSave = window.KodaApp?.saveFile || window.parent?.KodaApp?.saveFile;
+    if (typeof nativeSave === 'function') {
+        nativeSave({ filename: name, mimeType: 'text/markdown', content: text });
+        return;
+    }
     const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

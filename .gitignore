@@ -1,6 +1,12 @@
-# File locali da non pubblicare
+# File locali, build e segreti: MAI su GitHub
 *.apk
 *.aab
 *.jks
 *.keystore
+*.pem
+keystore.properties
+chiave-vecchia-non-usata/
+play-store-assets/
 .claude/
+.DS_Store
+Thumbs.db

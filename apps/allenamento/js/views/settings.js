@@ -98,13 +98,22 @@ export function applyTheme(theme) {
 
 function exportData() {
   const data = exportAll();
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const filename = `allen-ai-backup-${new Date().toISOString().slice(0,10)}.json`;
+  const json = JSON.stringify(data, null, 2);
+  const nativeSave = window.KodaApp?.saveFile || window.parent?.KodaApp?.saveFile;
+  if (typeof nativeSave === 'function') {
+    nativeSave({ filename, mimeType: 'application/json', content: json });
+    return;
+  }
+  const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `allen-ai-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.download = filename;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
   toast('Backup esportato', 'success');
 }
 

@@ -7,7 +7,7 @@
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v61';
+const CACHE_VERSION = 'koda-v62';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const PREFS_CACHE = 'koda-prefs'; // non versionato: conserva preferenze/stato tra gli aggiornamenti
@@ -19,9 +19,25 @@ const APP_SHELL = [
     './index.html',
     './apps/markdown.html',
     './apps/markitdown-icon.svg',
-    './apps/allenamento/index.html',
     './apps/allenamento-icon.svg',
+    './apps/allenamento/index.html',
+    './apps/allenamento/css/theme.css',
+    './apps/allenamento/css/layout.css',
+    './apps/allenamento/css/components.css',
+    './apps/allenamento/js/app.js',
     './apps/allenamento/js/koda-skin.js',
+    './apps/allenamento/js/state.js',
+    './apps/allenamento/js/storage.js',
+    './apps/allenamento/js/utils.js',
+    './apps/allenamento/js/data/addome.js',
+    './apps/allenamento/js/data/exercises.js',
+    './apps/allenamento/js/data/forza.js',
+    './apps/allenamento/js/views/food.js',
+    './apps/allenamento/js/views/home.js',
+    './apps/allenamento/js/views/schede.js',
+    './apps/allenamento/js/views/settings.js',
+    './apps/allenamento/js/views/storico.js',
+    './apps/allenamento/js/views/workout.js',
     './manifest.json',
     './icons/icon-144x144.png',
     './icons/icon-192x192.png',
@@ -98,11 +114,14 @@ self.addEventListener('fetch', (event) => {
 
     // I moduli core devono aggiornarsi insieme al service worker. La cache resta
     // disponibile come fallback offline, ma non deve eseguire codice obsoleto.
-    const isCoreModule = url.origin === self.location.origin && [
-        '/index.html',
-        '/apps/markdown.html',
-        '/manifest.json'
-    ].some(path => url.pathname.endsWith(path));
+    const isCoreModule = url.origin === self.location.origin && (
+        [
+            '/index.html',
+            '/apps/markdown.html',
+            '/manifest.json'
+        ].some(path => url.pathname.endsWith(path)) ||
+        url.pathname.includes('/apps/allenamento/')
+    );
     if (isCoreModule) {
         event.respondWith((async () => {
             try {

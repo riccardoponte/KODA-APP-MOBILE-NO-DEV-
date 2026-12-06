@@ -1,8 +1,10 @@
 package ai.koda.app
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -14,6 +16,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.MimeTypeMap
+import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -31,6 +34,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -61,6 +65,32 @@ class MainActivity : ComponentActivity() {
             }
             fileCallback?.onReceiveValue(uris)
             fileCallback = null
+        }
+
+    // Salvataggio file locali (MarkitDown .md, backup JSON di Allen.AI, ecc.)
+    private var pendingSaveContent: String? = null
+    private val fileSaver =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val content = pendingSaveContent
+            pendingSaveContent = null
+            val uri = result.data?.data
+            if (result.resultCode != RESULT_OK || uri == null || content == null) return@registerForActivityResult
+            val ok = runCatching {
+                contentResolver.openOutputStream(uri, "wt")?.use { out ->
+                    out.write(content.toByteArray(Charsets.UTF_8))
+                } ?: error("OutputStream null")
+            }.isSuccess
+            Toast.makeText(this, if (ok) R.string.file_saved else R.string.file_save_error, Toast.LENGTH_SHORT).show()
+        }
+
+    // Permesso fotocamera per lo scanner di Allen.AI (solo pagine interne)
+    private var pendingPermissionRequest: PermissionRequest? = null
+    private val cameraPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            val req = pendingPermissionRequest
+            pendingPermissionRequest = null
+            if (req == null) return@registerForActivityResult
+            if (granted) req.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) else req.deny()
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -129,7 +159,9 @@ class MainActivity : ComponentActivity() {
         }
         CookieManager.getInstance().setAcceptCookie(true)
 
-        NativeBridge.install(this, this@MainActivity)
+        NativeBridge.install(this, this@MainActivity) { filename, mimeType, content ->
+            launchSaveFile(filename, mimeType, content)
+        }
 
         webViewClient = MainClient()
         webChromeClient = MainChromeClient()
@@ -207,6 +239,31 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        override fun onPermissionRequest(request: PermissionRequest) {
+            val origin = request.origin?.let { uri ->
+                val port = if (uri.port != -1) ":${uri.port}" else ""
+                "${uri.scheme}://${uri.host}$port"
+            }
+            val wantsCamera = PermissionRequest.RESOURCE_VIDEO_CAPTURE in request.resources
+            if (origin != AppConfig.SITE_ORIGIN || !wantsCamera) {
+                request.deny()
+                return
+            }
+            if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
+            } else {
+                pendingPermissionRequest?.deny()
+                pendingPermissionRequest = request
+                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+            }
+        }
+
+        override fun onPermissionRequestCanceled(request: PermissionRequest) {
+            if (pendingPermissionRequest == request) pendingPermissionRequest = null
+        }
+
         /** window.open / target="_blank": il sito resta nell'app, il resto va nel browser. */
         override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
             val catcher = WebView(this@MainActivity)
@@ -231,6 +288,23 @@ class MainActivity : ComponentActivity() {
             (resultMsg.obj as WebView.WebViewTransport).webView = catcher
             resultMsg.sendToTarget()
             return true
+        }
+    }
+
+    // ---------------------------------------------------------------- Salvataggio file nativo
+
+    private fun launchSaveFile(filename: String, mimeType: String, content: String) {
+        pendingSaveContent = content
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = mimeType
+            putExtra(Intent.EXTRA_TITLE, filename)
+        }
+        try {
+            fileSaver.launch(intent)
+        } catch (e: ActivityNotFoundException) {
+            pendingSaveContent = null
+            Toast.makeText(this, R.string.file_save_error, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -364,6 +438,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        pendingPermissionRequest?.deny()
+        pendingPermissionRequest = null
+        pendingSaveContent = null
         splashView?.destroy()
         offlineView?.destroy()
         webView.destroy()
