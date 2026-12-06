@@ -94,7 +94,8 @@
     .pg .acts { display: flex; gap: 4px; }
     .pg .acts button { width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--card-2); display: grid; place-items: center; cursor: pointer; color: var(--text); }
     .pg .acts button svg { width: 16px; height: 16px; }
-    .pg .acts button.del { color: var(--danger); }
+    .pg .pg-x { top: -6px; right: -6px; width: 28px; height: 28px; z-index: 2; background: var(--card-2); color: var(--text); border: 2px solid var(--bg); box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+    .pg .pg-x svg { width: 14px; height: 14px; stroke-width: 2.6; }
     .pg .check { position: absolute; top: 12px; left: 12px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; background: rgba(0,0,0,.35); display: grid; place-items: center; color: var(--accent-ink); }
     .pg.sel .check { background: var(--accent); border-color: var(--accent); }
     .pg .check svg { width: 14px; height: 14px; stroke-width: 3; opacity: 0; }
@@ -599,8 +600,8 @@ function renderPages() {
             <div class="acts">
                 <button type="button" data-a="rot" aria-label="${T('Ruota', 'Rotate')}">${ICON.rot}</button>
                 <button type="button" data-a="edit" aria-label="${T('Modifica', 'Edit')}">${ICON.edit}</button>
-                <button type="button" data-a="del" class="del" aria-label="${T('Elimina', 'Delete')}">${ICON.del}</button>
-            </div>`;
+            </div>
+            ${state.selecting ? '' : `<button type="button" data-a="del" class="x pg-x" aria-label="${T('Elimina pagina', 'Delete page')}"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`}`;
         el.addEventListener('click', e => {
             const a = e.target.closest('button')?.dataset.a;
             if (a === 'rot') { p.rotate = (p.rotate + 90) % 360; renderPages(); void renderThumbs(); return; }
