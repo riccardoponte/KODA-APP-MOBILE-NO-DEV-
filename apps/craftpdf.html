@@ -283,7 +283,6 @@
         <div class="stack" style="margin-top:16px">
             <button type="button" class="btn primary block" id="doSave"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-t="save">Crea e scarica PDF</span></button>
             <button type="button" class="btn block" id="doShare" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span data-t="share">Condividi PDF</span></button>
-            <button type="button" class="btn block danger" id="doReset"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><span data-t="reset">Ricomincia da capo</span></button>
         </div>
         <p class="note" data-t="exportNote">La firma inserita è un'immagine della tua firma (come una firma scansionata), non una firma digitale con certificato.</p>
     </section>
@@ -944,7 +943,7 @@ function renderExport() {
 $('outName').addEventListener('input', e => { state.outName = e.target.value; });
 $('doSave').addEventListener('click', () => exportPdf());
 $('doShare').addEventListener('click', () => exportPdf({ share: true }));
-$('doReset').addEventListener('click', () => {
+$('doReset')?.addEventListener('click', () => {
     if (!confirm(T('Togliere tutti i file e le modifiche?', 'Remove all files and changes?'))) return;
     state.sources.forEach(s => s.doc?.destroy?.());
     Object.assign(state, { sources: [], pages: [], selected: new Set(), current: null, sigs: {}, outName: '' });
