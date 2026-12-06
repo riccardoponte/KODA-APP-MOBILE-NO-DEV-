@@ -567,8 +567,8 @@ body[data-screen="tab"] #view .action-row > * { flex: 1 1 0; min-width: 0; }
   height: 38px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg);
   color: var(--text); font: inherit; font-size: .74rem; font-weight: 900; cursor: pointer; padding: 0 4px;
 }
-.mwp-type-btn.warmup { background: color-mix(in srgb, #3498db 18%, transparent); border-color: #3498db; color: #3498db; }
-.mwp-type-btn.drop { background: color-mix(in srgb, #e67e22 18%, transparent); border-color: #e67e22; color: #e67e22; }
+.mwp-type-btn.WU, .mwp-type-btn.warmup { background: color-mix(in srgb, #3498db 18%, transparent); border-color: #3498db; color: #3498db; }
+.mwp-type-btn.F, .mwp-type-btn.drop { background: color-mix(in srgb, #f59e0b 18%, transparent); border-color: #f59e0b; color: #f59e0b; }
 .mwp-set-row .input { padding: 9px 6px; font-weight: 700; min-width: 0; width: 100%; }
 .mwp-type-legend { font-size: .74rem; color: var(--text-faint); text-align: center; }
 
@@ -703,7 +703,7 @@ body[data-screen="workout"] #view .wp-head-actions .btn.small { min-height: 30px
   color: var(--text); font: inherit; font-size: .74rem; font-weight: 900; padding: 0 4px; cursor: pointer;
 }
 .wp-set-badge.warmup { background: color-mix(in srgb, #3498db 20%, transparent); border-color: #3498db; color: #3498db; }
-.wp-set-badge.drop { background: color-mix(in srgb, #e67e22 20%, transparent); border-color: #e67e22; color: #e67e22; }
+.wp-set-badge.feeder, .wp-set-badge.drop { background: color-mix(in srgb, #f59e0b 20%, transparent); border-color: #f59e0b; color: #f59e0b; }
 .wp-set-badge.special { background: color-mix(in srgb, var(--accent) 20%, transparent); border-color: var(--accent); color: var(--accent); }
 .wp-set-row.done .wp-set-badge { background: var(--success); border-color: var(--success); color: #fff; }
 .wp-set-row .btn-play {

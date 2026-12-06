@@ -61,8 +61,8 @@ function buildExerciseState(ex) {
 
 function makeSetState(superset, patternTag = null) {
   const base = { weight: '', reps: '', rpe: null, done: false, note: '' };
-  if (patternTag === 'WU') base.type = 'warmup';
-  else if (patternTag === 'DROP') base.type = 'drop';
+  if (patternTag === 'WU') base.type = 'WU';
+  else if (patternTag === 'F') base.type = 'F';
   if (superset) {
     base.subs = superset.map(() => ({ done: false, reps: '', weight: '' }));
   }
@@ -155,7 +155,7 @@ function computeStats() {
       totalSets++;
       if (!s.done) return;
       doneSets++;
-      const isWarmup = s.type === 'warmup' || ex.pattern?.[si] === 'WU';
+      const isWarmup = s.type === 'WU' || s.type === 'warmup' || ex.pattern?.[si] === 'WU';
       if (isWarmup) return;
       const w = parseFloat(String(s.weight || '').replace(',', '.')) || 0;
       const r = parseFloat(String(s.reps || '').replace(',', '.')) || 0;
@@ -167,24 +167,25 @@ function computeStats() {
 
 function setTagFor(ex, si) {
   const s = ex.sets[si];
-  if (s?.type === 'warmup') return 'WU';
-  if (s?.type === 'drop') return 'DROP';
+  if (s?.type === 'WU' || s?.type === 'warmup') return 'WU';
+  if (s?.type === 'F' || s?.type === 'feeder') return 'F';
   if (ex.pattern && ex.pattern[si]) return ex.pattern[si];
   return null;
 }
 
 function cycleSetType(ex, si) {
   const s = ex.sets[si];
-  const cur = s.type || (ex.pattern?.[si] === 'WU' ? 'warmup' : (ex.pattern?.[si] === 'DROP' ? 'drop' : 'normal'));
-  const order = ['normal', 'warmup', 'drop'];
+  const raw = s.type || ex.pattern?.[si] || 'W';
+  const cur = (raw === 'WU' || raw === 'warmup') ? 'WU' : ((raw === 'F' || raw === 'feeder') ? 'F' : 'W');
+  const order = ['W', 'WU', 'F'];
   const next = order[(order.indexOf(cur) + 1) % order.length];
-  s.type = next === 'normal' ? undefined : next;
+  s.type = next === 'W' ? undefined : next;
   if (!Array.isArray(ex.pattern)) {
-    if (next !== 'normal') {
-      ex.pattern = ex.sets.map((_, i) => (i === si ? (next === 'warmup' ? 'WU' : 'DROP') : 'W'));
+    if (next !== 'W') {
+      ex.pattern = ex.sets.map((_, i) => (i === si ? next : 'W'));
     }
   } else {
-    ex.pattern[si] = next === 'warmup' ? 'WU' : (next === 'drop' ? 'DROP' : 'W');
+    ex.pattern[si] = next;
     if (ex.pattern.every(t => t === 'W')) ex.pattern = null;
   }
 }
@@ -453,8 +454,8 @@ function renderSetRow(ex, si, root, exIdx, isCurrent, lastSet) {
     class: 'wp-set-row' + (ex.timed ? ' timed' : '') + (s.done ? ' done' : '') + (isCurrent ? ' current' : '')
   });
 
-  const isBuiltinTag = tag && !['W', 'WU', 'DROP'].includes(tag);
-  const badgeClass = 'wp-set-badge' + (tag === 'WU' ? ' warmup' : '') + (tag === 'DROP' ? ' drop' : '') + (isBuiltinTag ? ' special' : '');
+  const isBuiltinTag = tag && !['W', 'WU', 'F'].includes(tag);
+  const badgeClass = 'wp-set-badge' + (tag === 'WU' ? ' warmup' : '') + (tag === 'F' ? ' feeder' : '') + (isBuiltinTag ? ' special' : '');
   const badge = el('button', {
     type: 'button',
     class: badgeClass,

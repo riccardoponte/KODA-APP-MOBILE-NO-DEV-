@@ -180,10 +180,15 @@ const DAY_COLORS = ['#3498db', '#e67e22', '#9b59b6', '#1abc9c', '#e84393', '#f1c
 const SUPERSET_COLORS = ['#9b59b6', '#e67e22', '#1abc9c', '#e84393', '#3498db', '#f1c40f'];
 const REST_PRESETS = [0, 30, 60, 90, 120, 180];
 const SET_TYPES = [
-  { id: 'normal', code: 'N', pattern: 'W', label: 'Normale', desc: 'Serie allenante standard' },
-  { id: 'warmup', code: 'WU', pattern: 'WU', label: 'Warm Up', desc: 'Riscaldamento' },
-  { id: 'drop', code: 'DROP', pattern: 'DROP', label: 'Drop Set', desc: 'Serie a scalare senza recupero' }
+  { id: 'W', code: 'W', pattern: 'W', label: 'Working', desc: 'Serie allenante' },
+  { id: 'WU', code: 'WU', pattern: 'WU', label: 'Warm Up', desc: 'Riscaldamento' },
+  { id: 'F', code: 'F', pattern: 'F', label: 'Feeder', desc: 'Avvicinamento al carico' }
 ];
+function normalizeSetType(t) {
+  if (t === 'WU' || t === 'warmup') return 'WU';
+  if (t === 'F' || t === 'feeder') return 'F';
+  return 'W';
+}
 
 export const dayColor = n => DAY_COLORS[(Math.max(1, n) - 1) % DAY_COLORS.length];
 function supersetColor(n) { return SUPERSET_COLORS[(Math.max(1, n) - 1) % SUPERSET_COLORS.length]; }
@@ -207,26 +212,19 @@ function edSwitch(label, checked, onChange) {
 
 // ===== Normalizzazione esercizi tra formato compatto Allen.AI e serie dettagliate My Workout Plan =====
 function exerciseToDraft(ex) {
-  const isTimed = !!(ex.timed || ex.tracking === 'duration' || ex.tracking === 'distance');
   let setItems;
   if (Array.isArray(ex.setItems) && ex.setItems.length) {
     setItems = ex.setItems.map(s => ({
-      type: s.type || 'normal',
-      reps: s.reps != null ? String(s.reps) : (isTimed ? String(ex.timed || 45) : '10'),
+      type: normalizeSetType(s.type),
+      reps: s.reps != null ? String(s.reps) : '10',
       weight: s.weight != null ? String(s.weight) : ''
     }));
   } else {
     const count = Math.max(1, ex.sets || (Array.isArray(ex.setReps) ? ex.setReps.length : 3));
     setItems = Array.from({ length: count }, (_, i) => {
       const pTag = Array.isArray(ex.pattern) ? ex.pattern[i] : null;
-      const type = pTag === 'WU' ? 'warmup' : (pTag === 'DROP' ? 'drop' : 'normal');
-      let repVal;
-      if (isTimed) {
-        const raw = Array.isArray(ex.setReps) && ex.setReps[i] ? String(ex.setReps[i]).replace(/s$/i, '') : String(ex.timed || 45);
-        repVal = raw || '45';
-      } else {
-        repVal = Array.isArray(ex.setReps) && ex.setReps[i] ? String(ex.setReps[i]) : String(ex.reps || '10');
-      }
+      const type = normalizeSetType(pTag);
+      const repVal = Array.isArray(ex.setReps) && ex.setReps[i] ? String(ex.setReps[i]) : String(ex.reps || '10');
       const wVal = Array.isArray(ex.setWeights) && ex.setWeights[i] != null ? String(ex.setWeights[i]) : '';
       return { type, reps: repVal, weight: wVal };
     });
@@ -234,11 +232,7 @@ function exerciseToDraft(ex) {
 
   return {
     name: ex.name || '',
-    tracking: isTimed ? 'duration' : (ex.tracking || 'weight'),
-    bodyPart: ex.bodyPart || '',
-    equipment: ex.equipment || '',
-    muscles: Array.isArray(ex.muscles) ? ex.muscles.map(m => ({ name: m.name, score: m.score ?? 8 })) : [],
-    color: ex.color || COLORS[0],
+    timed: ex.timed || 0,
     rest: ex.rest != null ? ex.rest : 60,
     notes: ex.notes || '',
     instructions: ex.instructions || '',
@@ -248,50 +242,38 @@ function exerciseToDraft(ex) {
 }
 
 function draftToExercise(d) {
-  const isTimed = d.tracking === 'duration' || d.tracking === 'distance';
   const items = (d.setItems && d.setItems.length)
     ? d.setItems
-    : [{ type: 'normal', reps: isTimed ? '45' : '10', weight: '' }];
+    : [{ type: 'W', reps: '10', weight: '' }];
 
-  const setReps = items.map(s => {
-    const v = String(s.reps || '').trim();
-    if (isTimed) return (v || '45').replace(/s$/i, '') + 's';
-    return v || '10';
-  });
+  const setReps = items.map(s => String(s.reps || '').trim() || '10');
   const allSame = setReps.every(r => r === setReps[0]);
   const repsSummary = allSame ? setReps[0] : setReps.join('-');
 
-  const hasSpecialType = items.some(s => s.type && s.type !== 'normal');
+  const hasSpecialType = items.some(s => normalizeSetType(s.type) !== 'W');
   const pattern = hasSpecialType
-    ? items.map(s => (SET_TYPES.find(t => t.id === s.type) || SET_TYPES[0]).pattern)
+    ? items.map(s => normalizeSetType(s.type))
     : undefined;
 
-  const hasWeights = !isTimed && items.some(s => String(s.weight || '').trim() !== '');
+  const hasWeights = items.some(s => String(s.weight || '').trim() !== '');
   const setWeights = hasWeights ? items.map(s => String(s.weight || '').trim()) : undefined;
-
-  const firstSec = isTimed ? (parseInt(String(items[0].reps || '45'), 10) || 45) : 0;
 
   const out = {
     name: d.name.trim(),
     sets: items.length,
     reps: repsSummary,
     rest: Math.max(0, parseInt(d.rest, 10) || 0),
-    tracking: d.tracking || 'weight',
-    color: d.color || COLORS[0],
     setItems: items.map(s => ({
-      type: s.type || 'normal',
-      reps: String(s.reps || '').trim() || (isTimed ? '45' : '10'),
-      weight: isTimed ? '' : String(s.weight || '').trim()
+      type: normalizeSetType(s.type),
+      reps: String(s.reps || '').trim() || '10',
+      weight: String(s.weight || '').trim()
     }))
   };
 
-  if (isTimed) out.timed = firstSec;
-  if (!allSame || isTimed) out.setReps = setReps;
+  if (d.timed) out.timed = d.timed;
+  if (!allSame) out.setReps = setReps;
   if (pattern) out.pattern = pattern;
   if (setWeights) out.setWeights = setWeights;
-  if (d.bodyPart) out.bodyPart = d.bodyPart;
-  if (d.equipment) out.equipment = d.equipment;
-  if (d.muscles && d.muscles.length) out.muscles = d.muscles.map(m => ({ name: m.name, score: m.score }));
   if (d.notes && d.notes.trim()) out.notes = d.notes.trim();
   if (d.supersetGroup) out.supersetGroup = d.supersetGroup;
   return out;
@@ -838,16 +820,17 @@ function summarizeExerciseMeta(ex) {
   const items = Array.isArray(ex.setItems) && ex.setItems.length ? ex.setItems : null;
   let setsTxt = '';
   if (items) {
-    const allNormal = items.every(s => !s.type || s.type === 'normal');
+    const allWorking = items.every(s => normalizeSetType(s.type) === 'W');
     const sameReps = items.every(s => String(s.reps) === String(items[0].reps));
     const sameWeight = items.every(s => String(s.weight || '') === String(items[0].weight || ''));
-    if (allNormal && sameReps && sameWeight) {
+    if (allWorking && sameReps && sameWeight) {
       const r = isTimed ? `${String(items[0].reps).replace(/s$/i, '')}s` : items[0].reps;
       const w = !isTimed && items[0].weight ? ` · ${items[0].weight} kg` : '';
       setsTxt = `${items.length} × ${r}${w}`;
     } else {
       setsTxt = items.map(s => {
-        const pre = s.type === 'warmup' ? 'WU ' : (s.type === 'drop' ? 'D ' : '');
+        const nt = normalizeSetType(s.type);
+        const pre = nt === 'WU' ? 'WU ' : (nt === 'F' ? 'F ' : '');
         const r = isTimed ? `${String(s.reps).replace(/s$/i, '')}s` : s.reps;
         return pre + (!isTimed && s.weight ? `${s.weight}kg×${r}` : r);
       }).join(' · ');
@@ -918,82 +901,51 @@ export function openExerciseEditor({ exercise, isNew, onSave, onDelete, onParent
   nameInput.oninput = () => { draft.name = nameInput.value; };
   body.appendChild(nameInput);
 
-  // 2. Modalità tracciamento + Serie individuali + Recupero subito accessibili
+  // 2. Serie (W / WU / F) + Recupero
   const setsGroup = el('div', { class: 'ed-group' });
-  const trackSeg = el('div', { class: 'ed-seg ed-seg-2', role: 'tablist', 'aria-label': 'Tipo tracciamento' });
-  const trackBtns = [];
   const setsListWrap = el('div', { class: 'mwp-sets-wrap' });
-
-  const setTrackMode = next => {
-    if ((draft.tracking === 'duration') === (next === 'duration')) return;
-    draft.tracking = next;
-    draft.setItems.forEach(s => {
-      if (next === 'duration') {
-        s.weight = '';
-        if (!s.reps || /[^0-9]/.test(s.reps) || parseInt(s.reps, 10) < 15) s.reps = '45';
-      } else {
-        if (!s.reps || parseInt(s.reps, 10) >= 30) s.reps = '10';
-      }
-    });
-    trackBtns.forEach(([k, btn]) => btn.setAttribute('aria-pressed', String((draft.tracking === 'duration') === (k === 'duration'))));
-    renderSets();
-  };
-
-  [['weight', 'Pesi / Corpo libero'], ['duration', 'Tempo / Distanza']].forEach(([k, lbl]) => {
-    const b = el('button', {
-      type: 'button',
-      role: 'tab',
-      'aria-pressed': String((draft.tracking === 'duration') === (k === 'duration')),
-      onclick: () => setTrackMode(k)
-    }, lbl);
-    trackBtns.push([k, b]);
-    trackSeg.appendChild(b);
-  });
-  setsGroup.appendChild(trackSeg);
   setsGroup.appendChild(setsListWrap);
 
   function renderSets() {
     setsListWrap.innerHTML = '';
-    const isTimed = draft.tracking === 'duration' || draft.tracking === 'distance';
 
-    const hdr = el('div', { class: 'mwp-set-row head' + (isTimed ? ' timed' : '') },
+    const hdr = el('div', { class: 'mwp-set-row head' },
       el('span', {}, '#'),
       el('span', {}, 'Tipo'),
-      isTimed ? null : el('span', { class: 'center' }, 'kg'),
-      el('span', { class: 'center' }, isTimed ? 'Secondi' : 'Reps'),
+      el('span', { class: 'center' }, 'kg'),
+      el('span', { class: 'center' }, 'Rep'),
       el('span', {})
     );
     setsListWrap.appendChild(hdr);
 
     draft.setItems.forEach((s, si) => {
-      const row = el('div', { class: 'mwp-set-row' + (isTimed ? ' timed' : '') });
+      const row = el('div', { class: 'mwp-set-row' });
       row.appendChild(el('span', { class: 'mwp-set-num' }, String(si + 1)));
 
-      const tDef = SET_TYPES.find(t => t.id === s.type) || SET_TYPES[0];
+      const curType = normalizeSetType(s.type);
+      const tDef = SET_TYPES.find(t => t.id === curType) || SET_TYPES[0];
       const typeBtn = el('button', {
         type: 'button',
         class: 'mwp-type-btn ' + tDef.id,
         title: `${tDef.label}: ${tDef.desc}`,
         onclick: () => {
-          const nextIdx = (SET_TYPES.findIndex(t => t.id === s.type) + 1) % SET_TYPES.length;
+          const nextIdx = (SET_TYPES.findIndex(t => t.id === curType) + 1) % SET_TYPES.length;
           s.type = SET_TYPES[nextIdx].id;
           renderSets();
         }
       }, tDef.code);
       row.appendChild(typeBtn);
 
-      if (!isTimed) {
-        const wInp = el('input', { class: 'input center', type: 'number', inputmode: 'decimal', step: '0.5', placeholder: '—' });
-        wInp.value = s.weight || '';
-        wInp.oninput = () => { s.weight = wInp.value; };
-        row.appendChild(wInp);
-      }
+      const wInp = el('input', { class: 'input center', type: 'number', inputmode: 'decimal', step: '0.5', placeholder: '—' });
+      wInp.value = s.weight || '';
+      wInp.oninput = () => { s.weight = wInp.value; };
+      row.appendChild(wInp);
 
       const rInp = el('input', {
         class: 'input center',
-        type: isTimed ? 'number' : 'text',
-        inputmode: isTimed ? 'numeric' : 'text',
-        placeholder: isTimed ? '45' : '10'
+        type: 'text',
+        inputmode: 'text',
+        placeholder: '10'
       });
       rInp.value = s.reps || '';
       rInp.oninput = () => { s.reps = rInp.value; };
@@ -1010,13 +962,13 @@ export function openExerciseEditor({ exercise, isNew, onSave, onDelete, onParent
       setsListWrap.appendChild(row);
     });
 
-    setsListWrap.appendChild(el('div', { class: 'mwp-type-legend' }, 'Tocca N / WU / DROP per cambiare tipo serie'));
+    setsListWrap.appendChild(el('div', { class: 'mwp-type-legend' }, 'Tocca W / WU / F per cambiare tipo serie'));
     setsListWrap.appendChild(el('button', {
       type: 'button',
       class: 'ed-add small',
       onclick: () => {
-        const last = draft.setItems[draft.setItems.length - 1] || { type: 'normal', reps: isTimed ? '45' : '10', weight: '' };
-        draft.setItems.push({ type: last.type === 'warmup' ? 'normal' : last.type, reps: last.reps, weight: last.weight });
+        const last = draft.setItems[draft.setItems.length - 1] || { type: 'W', reps: '10', weight: '' };
+        draft.setItems.push({ type: 'W', reps: last.reps, weight: last.weight });
         renderSets();
       }
     }, 'Aggiungi serie'));
@@ -1058,22 +1010,8 @@ export function openExerciseEditor({ exercise, isNew, onSave, onDelete, onParent
   setsGroup.appendChild(restField);
   body.appendChild(setsGroup);
 
-  // 3. Dettagli opzionali (Colore, Note, Istruzioni)
+  // 3. Note opzionali
   const metaGroup = el('div', { class: 'ed-group' });
-
-  const swatches = el('div', { class: 'ed-swatches', role: 'radiogroup', 'aria-label': 'Colore esercizio' });
-  const paintSwatches = () => swatches.querySelectorAll('button').forEach(b =>
-    b.setAttribute('aria-checked', String(b.dataset.c.toLowerCase() === String(draft.color).toLowerCase()))
-  );
-  COLORS.forEach(c => {
-    swatches.appendChild(el('button', {
-      type: 'button', role: 'radio', 'data-c': c, 'aria-label': c,
-      style: { background: c },
-      onclick: () => { draft.color = c; paintSwatches(); }
-    }));
-  });
-  paintSwatches();
-  metaGroup.appendChild(el('div', { class: 'ed-field' }, el('span', { class: 'ed-label' }, 'Colore esercizio'), swatches));
 
   const notesArea = el('textarea', { class: 'textarea', placeholder: 'Aggiungi note...' });
   notesArea.value = draft.notes;
