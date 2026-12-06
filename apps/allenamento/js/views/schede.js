@@ -154,6 +154,18 @@ export function renderDay(programId, weekNum, dayNum) {
 }
 
 // ===== Editor scheda custom =====
+const X_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const COLORS = ['#1DB954', '#3498db', '#9b59b6', '#e74c3c', '#f39c12', '#1abc9c', '#e84393', '#95a5a6'];
+const xBtn = (label, onClick) => { const b = el('button', { type: 'button', class: 'ed-x', 'aria-label': label, onclick: onClick }); b.innerHTML = X_ICON; return b; };
+function field(label, input) { return el('label', { class: 'ed-field' }, el('span', { class: 'ed-label' }, label), input); }
+function edSwitch(label, checked, onChange) {
+  const row = el('label', { class: 'ed-switch' });
+  const c = el('input', { type: 'checkbox', class: 'opt-switch-input' });
+  c.checked = !!checked; c.onchange = () => onChange(c.checked);
+  row.append(el('span', {}, label), c, el('span', { class: 'opt-switch', 'aria-hidden': 'true' }));
+  return row;
+}
+
 function openProgramEditor(programId) {
   const existing = programId ? customPrograms.get(programId) : null;
   const draft = existing
@@ -163,49 +175,56 @@ function openProgramEditor(programId) {
         custom: true,
         name: '',
         description: '',
-        color: '#3498db',
+        color: COLORS[1],
         weeks: [{ number: 1, title: 'Settimana 1', days: [{ number: 1, title: 'Giorno 1', exercises: [] }] }]
       };
 
-  const body = el('div', { class: 'stack' });
-  body.appendChild(el('div', { class: 'label' }, 'Nome scheda'));
+  const body = el('div', { class: 'ed' });
+
+  // Dati della scheda
+  const info = el('div', { class: 'ed-group' });
   const nm = el('input', { class: 'input', placeholder: 'Es. Push Pull Legs' });
-  nm.value = draft.name;
-  nm.oninput = () => { draft.name = nm.value; };
-  body.appendChild(nm);
-
-  body.appendChild(el('div', { class: 'label' }, 'Descrizione'));
+  nm.value = draft.name; nm.oninput = () => { draft.name = nm.value; };
   const desc = el('input', { class: 'input', placeholder: 'Breve descrizione' });
-  desc.value = draft.description;
-  desc.oninput = () => { draft.description = desc.value; };
-  body.appendChild(desc);
+  desc.value = draft.description; desc.oninput = () => { draft.description = desc.value; };
+  info.append(field('Nome scheda', nm), field('Descrizione', desc));
 
-  const colorRow = el('div', { class: 'row' });
-  colorRow.appendChild(el('div', { class: 'label', style: { margin: 0 } }, 'Colore'));
-  const col = el('input', { type: 'color', style: { width: '50px', height: '34px', border: 'none', background: 'transparent' } });
-  col.value = draft.color;
-  col.oninput = () => { draft.color = col.value; };
-  colorRow.appendChild(col);
-  body.appendChild(colorRow);
+  const swatches = el('div', { class: 'ed-swatches', role: 'radiogroup', 'aria-label': 'Colore' });
+  const paint = () => swatches.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.c.toLowerCase() === String(draft.color).toLowerCase())));
+  const palette = COLORS.includes(draft.color) ? COLORS : [...COLORS, draft.color];
+  palette.forEach(c => {
+    const b = el('button', { type: 'button', role: 'radio', 'data-c': c, 'aria-label': c, style: { background: c }, onclick: () => { draft.color = c; paint(); } });
+    swatches.appendChild(b);
+  });
+  paint();
+  info.appendChild(el('div', { class: 'ed-field' }, el('span', { class: 'ed-label' }, 'Colore'), swatches));
+  body.appendChild(info);
 
-  const weeksWrap = el('div', { class: 'stack' });
+  const weeksWrap = el('div', { class: 'ed-weeks' });
   body.appendChild(weeksWrap);
   renderWeeksEditor(weeksWrap, draft);
 
-  const m = modal({
+  let saved = false;
+  modal({
     title: existing ? 'Modifica scheda' : 'Nuova scheda',
     body,
+    className: 'editor-full',
+    onAfterClose: () => {
+      if (!saved) return;
+      if (location.hash === '#/schede') window.dispatchEvent(new Event('allen-refresh'));
+      else location.hash = '#/schede';
+    },
     actions: [
       { label: 'Annulla', class: 'ghost' },
       { label: 'Salva', class: 'primary', onClick: () => {
-        if (!draft.name.trim()) { toast('Nome obbligatorio', 'error'); return false; }
+        if (!draft.name.trim()) { toast('Nome obbligatorio', 'error'); nm.focus(); return false; }
         // pulizia: rimuovi esercizi vuoti
         draft.weeks.forEach(w => w.days.forEach(d => {
           d.exercises = d.exercises.filter(ex => ex.name && ex.name.trim());
         }));
         customPrograms.save(draft);
         toast('Scheda salvata', 'success');
-        location.hash = '#/schede';
+        saved = true;
       }}
     ]
   });
@@ -213,75 +232,52 @@ function openProgramEditor(programId) {
 
 function renderWeeksEditor(wrap, draft) {
   wrap.innerHTML = '';
-  wrap.appendChild(el('div', { class: 'section-title', style: { margin: '8px 0 4px' } }, 'Settimane'));
+  wrap.appendChild(el('div', { class: 'section-title' }, 'Settimane'));
   draft.weeks.forEach((w, wi) => {
-    const wCard = el('div', { class: 'card stack' });
-    const wHead = el('div', { class: 'row between' },
-      el('strong', {}, w.title || `Settimana ${w.number}`),
-      el('button', { class: 'btn small danger', onclick: () => {
+    const wCard = el('div', { class: 'ed-week' });
+    const wt = el('input', { class: 'ed-title', placeholder: `Settimana ${w.number}`, 'aria-label': 'Titolo settimana' });
+    wt.value = w.title || ''; wt.oninput = () => { w.title = wt.value; };
+    wCard.appendChild(el('div', { class: 'ed-head' },
+      el('span', { class: 'ed-num' }, String(w.number)), wt,
+      xBtn('Elimina settimana', () => {
         if (draft.weeks.length === 1) { toast('Almeno una settimana', 'error'); return; }
         draft.weeks.splice(wi, 1);
         draft.weeks.forEach((x, i) => x.number = i + 1);
         renderWeeksEditor(wrap, draft);
-      }}, '✕')
-    );
-    wCard.appendChild(wHead);
-    const wt = el('input', { class: 'input', placeholder: `Titolo (Settimana ${w.number})` });
-    wt.value = w.title || '';
-    wt.oninput = () => { w.title = wt.value; };
-    wCard.appendChild(wt);
+      })));
 
     w.days.forEach((d, di) => {
-      const dCard = el('div', { class: 'card compact stack', style: { background: 'var(--bg-3)' } });
-      const dHead = el('div', { class: 'row between' },
-        el('strong', { class: 'small' }, d.title || `Giorno ${d.number}`),
-        el('div', { class: 'row' },
-          el('label', { class: 'small muted', style: { display: 'flex', gap: '4px', alignItems: 'center' } },
-            (() => { const c = el('input', { type: 'checkbox' }); c.checked = !!d.rest; c.onchange = () => { d.rest = c.checked; if (c.checked) d.exercises = []; renderWeeksEditor(wrap, draft); }; return c; })(),
-            'Riposo'
-          ),
-          el('button', { class: 'btn small danger', onclick: () => {
-            if (w.days.length === 1) { toast('Almeno un giorno', 'error'); return; }
-            w.days.splice(di, 1);
-            w.days.forEach((x, i) => x.number = i + 1);
-            renderWeeksEditor(wrap, draft);
-          }}, '✕')
-        )
-      );
-      dCard.appendChild(dHead);
-      const dt = el('input', { class: 'input', placeholder: `Titolo (Giorno ${d.number})` });
-      dt.value = d.title || '';
-      dt.oninput = () => { d.title = dt.value; };
-      dCard.appendChild(dt);
+      const dCard = el('div', { class: 'ed-day' + (d.rest ? ' rest' : '') });
+      const dt = el('input', { class: 'ed-title small', placeholder: `Giorno ${d.number}`, 'aria-label': 'Titolo giorno' });
+      dt.value = d.title || ''; dt.oninput = () => { d.title = dt.value; };
+      dCard.appendChild(el('div', { class: 'ed-head' }, dt,
+        edSwitch('Riposo', d.rest, v => { d.rest = v; if (v) d.exercises = []; renderWeeksEditor(wrap, draft); }),
+        xBtn('Elimina giorno', () => {
+          if (w.days.length === 1) { toast('Almeno un giorno', 'error'); return; }
+          w.days.splice(di, 1);
+          w.days.forEach((x, i) => x.number = i + 1);
+          renderWeeksEditor(wrap, draft);
+        })));
 
       if (!d.rest) {
         d.exercises.forEach((ex, ei) => {
-          const exRow = el('div', { class: 'stack', style: { padding: '6px', background: 'var(--surface)', borderRadius: '6px' } });
-          const nameRow = el('div', { class: 'row' });
-          const exName = el('input', { class: 'input', placeholder: 'Nome esercizio', style: { flex: 1 } });
-          exName.value = ex.name || '';
-          exName.oninput = () => { ex.name = exName.value; };
-          nameRow.appendChild(exName);
-          nameRow.appendChild(el('button', { class: 'btn small danger', onclick: () => { d.exercises.splice(ei, 1); renderWeeksEditor(wrap, draft); } }, '✕'));
-          exRow.appendChild(nameRow);
-
-          const meta = el('div', { class: 'row' });
-          const setsI = el('input', { class: 'input', type: 'number', placeholder: 'serie', min: '1' });
-          setsI.value = ex.sets || '';
-          setsI.oninput = () => { ex.sets = parseInt(setsI.value, 10) || 1; };
-          const repsI = el('input', { class: 'input', placeholder: 'reps (es. 8-10)' });
-          repsI.value = ex.reps || '';
-          repsI.oninput = () => { ex.reps = repsI.value; };
-          const restI = el('input', { class: 'input', type: 'number', placeholder: 'rec. sec' });
-          restI.value = ex.rest || '';
-          restI.oninput = () => { ex.rest = parseInt(restI.value, 10) || 0; };
-          meta.append(setsI, repsI, restI);
-          exRow.appendChild(meta);
+          const exRow = el('div', { class: 'ed-ex' });
+          const exName = el('input', { class: 'input', placeholder: 'Nome esercizio' });
+          exName.value = ex.name || ''; exName.oninput = () => { ex.name = exName.value; };
+          exRow.appendChild(el('div', { class: 'ed-ex-head' }, exName,
+            xBtn('Elimina esercizio', () => { d.exercises.splice(ei, 1); renderWeeksEditor(wrap, draft); })));
+          const setsI = el('input', { class: 'input', type: 'number', inputmode: 'numeric', min: '1' });
+          setsI.value = ex.sets || ''; setsI.oninput = () => { ex.sets = parseInt(setsI.value, 10) || 1; };
+          const repsI = el('input', { class: 'input', placeholder: '8-10' });
+          repsI.value = ex.reps || ''; repsI.oninput = () => { ex.reps = repsI.value; };
+          const restI = el('input', { class: 'input', type: 'number', inputmode: 'numeric', min: '0' });
+          restI.value = ex.rest || ''; restI.oninput = () => { ex.rest = parseInt(restI.value, 10) || 0; };
+          exRow.appendChild(el('div', { class: 'ed-ex-meta' },
+            field('Serie', setsI), field('Ripetizioni', repsI), field('Recupero (s)', restI)));
           dCard.appendChild(exRow);
         });
-
         dCard.appendChild(el('button', {
-          class: 'btn small ghost full',
+          type: 'button', class: 'ed-add',
           onclick: () => { d.exercises.push({ name: '', sets: 3, reps: '10', rest: 60 }); renderWeeksEditor(wrap, draft); }
         }, '+ Esercizio'));
       }
@@ -289,19 +285,18 @@ function renderWeeksEditor(wrap, draft) {
     });
 
     wCard.appendChild(el('button', {
-      class: 'btn small ghost full',
+      type: 'button', class: 'ed-add',
       onclick: () => {
         const n = w.days.length + 1;
         w.days.push({ number: n, title: `Giorno ${n}`, exercises: [] });
         renderWeeksEditor(wrap, draft);
       }
     }, '+ Giorno'));
-
     wrap.appendChild(wCard);
   });
 
   wrap.appendChild(el('button', {
-    class: 'btn ghost full',
+    type: 'button', class: 'ed-add big',
     onclick: () => {
       const n = draft.weeks.length + 1;
       draft.weeks.push({ number: n, title: `Settimana ${n}`, days: [{ number: 1, title: 'Giorno 1', exercises: [] }] });

@@ -138,6 +138,8 @@ function syncRouteFromBrowser(isPop = false) {
 
 window.addEventListener('popstate', () => syncRouteFromBrowser(true));
 window.addEventListener('hashchange', () => syncRouteFromBrowser(false));
+// Ridisegna la schermata attuale (es. dopo aver salvato una scheda)
+window.addEventListener('allen-refresh', () => route());
 window.addEventListener('DOMContentLoaded', () => {
   initSkin();
   const initialHash = location.hash || '#/home';

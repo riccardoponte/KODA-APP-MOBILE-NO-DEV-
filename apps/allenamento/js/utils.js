@@ -120,13 +120,13 @@ export function toast(msg, type = '') {
 
 // ===== Modal =====
 let modalSeq = 0;
-export function modal({ title, body, actions, onClose, onAfterClose }) {
+export function modal({ title, body, actions, onClose, onAfterClose, className = '' }) {
   const root = $('#modal-root');
   const modalId = ++modalSeq;
   let closed = false;
   history.pushState({ ...(history.state || {}), allenModal: modalId }, '');
 
-  const backdrop = el('div', { class: 'modal-backdrop', onclick: e => {
+  const backdrop = el('div', { class: 'modal-backdrop' + (className ? ' ' + className + '-backdrop' : ''), onclick: e => {
     if (e.target === backdrop) close(false);
   }});
   function onPop() {
@@ -158,7 +158,7 @@ export function modal({ title, body, actions, onClose, onAfterClose }) {
       onAfterClose();
     }
   }
-  const m = el('div', { class: 'modal' });
+  const m = el('div', { class: 'modal' + (className ? ' ' + className : '') });
   m.appendChild(el('div', { class: 'modal-handle' }));
   if (title) m.appendChild(el('h3', {}, title));
   if (body instanceof Node) m.appendChild(body);
