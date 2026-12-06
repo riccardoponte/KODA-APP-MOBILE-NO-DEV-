@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="CraftPDF">
+  <!-- Stile del logo Koda: forme geometriche bianche con tagli obliqui, su fondo scuro -->
+  <rect width="64" height="64" rx="15" fill="#0d0d0d"/>
+  <g fill="#ffffff">
+    <!-- C -->
+    <polygon points="20,13 42,13 38.5,19.5 17,19.5"/>
+    <polygon points="12,23 18.5,19.5 18.5,44.5 12,41"/>
+    <polygon points="17,44.5 38.5,44.5 42,51 20,51"/>
+    <!-- due fogli uniti dentro la C -->
+    <path d="M27 24h10l5 5v13H27z" fill-opacity=".55"/>
+    <path d="M31 28h10l5 5v13H31z"/>
+  </g>
+  <path d="M41 28v5h5" fill="none" stroke="#0d0d0d" stroke-width="1.6" stroke-linejoin="round"/>
+</svg>

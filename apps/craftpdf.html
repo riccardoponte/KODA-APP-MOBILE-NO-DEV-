@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CraftPDF · Koda</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="craftpdf-icon.svg" type="image/svg+xml">
+<!-- App "CraftPDF" di Koda: unisce PDF e immagini, riordina ed elimina pagine,
+     aggiunge filigrane, firme e numeri di pagina. Tutto nel browser: i file non
+     lasciano il dispositivo (si scaricano solo le librerie pdf-lib, PDF.js, SortableJS). -->
+<style>
+    :root {
+        --bg: #121212; --card: #1c1c1e; --card-2: #2a2a2d; --text: #f2f2f2; --muted: #a1a1a6;
+        --line: rgba(255, 255, 255, .09); --accent: #1DB954; --accent-ink: #04140a; --danger: #ef6b6b; --warn: #f5b942;
+        color-scheme: dark;
+    }
+    html.light { --bg: #f5f5f7; --card: #ffffff; --card-2: #ececef; --text: #1c1c1e; --muted: #6e6e73; --line: rgba(0, 0, 0, .08); color-scheme: light; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; min-height: 100%; }
+    body { background: var(--bg); color: var(--text); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+    button, input, select { font: inherit; color: inherit; }
+    svg.i { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Barra in alto e barra di navigazione, come Koda */
+    .topbar { position: sticky; top: 0; z-index: 8; display: flex; align-items: center; gap: 4px; min-height: 60px; padding: env(safe-area-inset-top, 0px) 8px 0; background: var(--bg); }
+    .topbar h1 { flex: 1; margin: 0; padding-left: 8px; font-size: 22px; font-weight: 800; letter-spacing: -.3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .icon-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; display: grid; place-items: center; cursor: pointer; color: var(--text); }
+    .icon-btn svg { width: 23px; height: 23px; }
+    #appBack { color: var(--accent); }
+    .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: flex; height: calc(66px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--bg); border-top: 1px solid var(--line); }
+    .tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; color: var(--muted); font-size: 11.5px; font-weight: 700; cursor: pointer; transition: color .2s; }
+    .tabbar button svg { width: 24px; height: 24px; transition: transform .2s; }
+    .tabbar button.active { color: var(--accent); }
+    .tabbar button.active svg { transform: translateY(-1px) scale(1.08); }
+    .tab-icon { position: relative; display: inline-flex; }
+    .badge { position: absolute; top: -5px; right: -11px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 800; display: grid; place-items: center; }
+
+    .wrap { max-width: 760px; margin: 0 auto; padding: 12px 16px calc(96px + env(safe-area-inset-bottom, 0px)); }
+    .view { animation: in .25s ease both; }
+    @keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .section-title { margin: 18px 4px 10px; font-size: 12px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .section-title:first-child { margin-top: 4px; }
+    .card { padding: 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+    .note { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-2); cursor: pointer; font-weight: 700; font-size: 14px; transition: transform .15s, background .2s; }
+    .btn:active { transform: scale(.97); }
+    .btn.primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+    .btn.danger { color: var(--danger); }
+    .btn.block { width: 100%; min-height: 48px; font-size: 15px; }
+    .btn.small { min-height: 36px; padding: 0 12px; font-size: 13px; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .row.between { justify-content: space-between; }
+    .grow { flex: 1; min-width: 0; }
+
+    /* File */
+    .drop { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 28px 18px; border-radius: 22px; border: 2px dashed color-mix(in srgb, var(--accent) 35%, var(--line)); background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 14%, var(--card)), var(--card) 70%); transition: border-color .2s, transform .2s; }
+    .drop.over { border-color: var(--accent); transform: scale(1.01); }
+    .drop .big { width: 44px; height: 44px; color: var(--accent); }
+    .drop strong { font-size: 16px; }
+    .drop small { color: var(--muted); font-size: 12.5px; }
+    .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); pointer-events: none; }
+    .files { display: flex; flex-direction: column; gap: 10px; }
+    .file { position: relative; display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; padding: 12px 44px 12px 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); animation: in .3s ease both; }
+    .file .ext { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 10.5px; font-weight: 900; color: #fff; background: #e5484d; text-transform: uppercase; }
+    .file .ext.img { background: #8e5bd8; }
+    .file b { display: block; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file span { color: var(--muted); font-size: 12.5px; }
+    .x { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--card-2); color: var(--muted); cursor: pointer; }
+    .x svg { width: 15px; height: 15px; }
+    .empty { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 40px 20px; color: var(--muted); }
+    .empty svg { width: 54px; height: 54px; color: var(--accent); opacity: .85; }
+    .empty strong { color: var(--text); font-size: 17px; }
+
+    /* Pagine */
+    .toolbar { position: sticky; top: 60px; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0 10px; background: var(--bg); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; }
+    .pg { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border-radius: 16px; background: var(--card); border: 2px solid transparent; touch-action: manipulation; user-select: none; }
+    .pg.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+    .pg .thumb { width: 100%; aspect-ratio: 3 / 4; display: grid; place-items: center; border-radius: 8px; overflow: hidden; background: var(--card-2); }
+    .pg .thumb img { max-width: 100%; max-height: 100%; box-shadow: 0 2px 8px rgba(0,0,0,.35); background: #fff; }
+    .pg .num { font-size: 12px; font-weight: 800; color: var(--muted); }
+    .pg .acts { display: flex; gap: 4px; }
+    .pg .acts button { width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--card-2); display: grid; place-items: center; cursor: pointer; color: var(--text); }
+    .pg .acts button svg { width: 16px; height: 16px; }
+    .pg .acts button.del { color: var(--danger); }
+    .pg .check { position: absolute; top: 12px; left: 12px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; background: rgba(0,0,0,.35); display: grid; place-items: center; color: var(--accent-ink); }
+    .pg.sel .check { background: var(--accent); border-color: var(--accent); }
+    .pg .check svg { width: 14px; height: 14px; stroke-width: 3; opacity: 0; }
+    .pg.sel .check svg { opacity: 1; }
+    .sortable-ghost { opacity: .35; }
+    .sortable-chosen { transform: scale(1.04); box-shadow: 0 10px 24px rgba(0,0,0,.4); }
+
+    /* Modifica */
+    .strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; scrollbar-width: none; }
+    .strip::-webkit-scrollbar { display: none; }
+    .strip button { flex: 0 0 auto; width: 58px; padding: 4px; border-radius: 10px; border: 2px solid transparent; background: var(--card); cursor: pointer; }
+    .strip button.active { border-color: var(--accent); }
+    .strip img { width: 100%; display: block; border-radius: 4px; background: #fff; }
+    .strip span { display: block; font-size: 11px; font-weight: 800; color: var(--muted); text-align: center; margin-top: 2px; }
+    .stage { position: relative; margin: 4px auto 14px; max-width: 520px; border-radius: 6px; box-shadow: 0 8px 28px rgba(0,0,0,.4); background: #fff; touch-action: none; user-select: none; }
+    .stage canvas { display: block; width: 100%; height: auto; border-radius: 6px; }
+    .overlay { position: absolute; inset: 0; overflow: hidden; border-radius: 6px; }
+    .wm-preview { position: absolute; left: 50%; top: 50%; white-space: nowrap; font-family: Helvetica, Arial, sans-serif; font-weight: 700; pointer-events: none; transform-origin: center; }
+    .wm-preview img { display: block; }
+    .num-preview { position: absolute; bottom: 2.6%; font: 11px Helvetica, Arial, sans-serif; color: #595959; pointer-events: none; }
+    .sig { position: absolute; border: 1.5px dashed var(--accent); border-radius: 4px; cursor: move; touch-action: none; }
+    .sig img { display: block; width: 100%; height: 100%; pointer-events: none; }
+    .sig .h { position: absolute; right: -11px; bottom: -11px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; touch-action: none; cursor: nwse-resize; }
+    .sig .d { position: absolute; right: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: var(--danger); border: 2px solid #fff; color: #fff; display: grid; place-items: center; cursor: pointer; padding: 0; }
+    .sig .d svg { width: 11px; height: 11px; stroke-width: 3; }
+    .opt { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+    .opt label { font-size: 12px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; }
+    .opt label b { color: var(--accent); }
+    .field { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-2); outline: none; font-size: 16px; }
+    .field:focus { border-color: var(--accent); }
+    .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--card-2); }
+    .seg button { border: 0; padding: 9px 6px; border-radius: 10px; background: none; color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; }
+    .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+    input[type=range] { width: 100%; accent-color: var(--accent); }
+    input[type=color] { width: 48px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: none; }
+    .switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; user-select: none; }
+    .switch input { position: absolute; opacity: 0; pointer-events: none; }
+    .switch i { width: 44px; height: 26px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line); position: relative; flex: 0 0 auto; transition: background .2s; }
+    .switch i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+    .switch input:checked + i { background: var(--accent); }
+    .switch input:checked + i::after { transform: translateX(18px); }
+    .switch b { font-size: 15px; }
+    .sigs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sigs .s { position: relative; width: 110px; height: 56px; border-radius: 12px; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; cursor: pointer; padding: 6px; }
+    .sigs .s img { max-width: 100%; max-height: 100%; }
+    .sigs .s .x { top: -8px; right: -8px; width: 24px; height: 24px; }
+
+    /* Finestra firma */
+    .sheet { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: flex; flex-direction: column; transform: translateY(100%); transition: transform .32s cubic-bezier(.2,.8,.2,1); }
+    .sheet.open { transform: none; }
+    .sheet .body { flex: 1; overflow: auto; padding: 14px 16px; }
+    .pad { width: 100%; height: 220px; border-radius: 16px; background: #fff; touch-action: none; display: block; }
+    .typed { width: 100%; min-height: 120px; border-radius: 16px; background: #fff; display: grid; place-items: center; font-family: 'Koda Signature', cursive; font-size: 46px; padding: 10px; overflow: hidden; }
+    .colors { display: flex; gap: 10px; }
+    .colors button { width: 34px; height: 34px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
+    .colors button[aria-pressed="true"] { border-color: var(--accent); }
+
+    /* Esporta */
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .summary div { padding: 12px; border-radius: 14px; background: var(--card-2); text-align: center; }
+    .summary b { display: block; font-size: 20px; }
+    .summary span { color: var(--muted); font-size: 12px; }
+
+    .busy { position: fixed; inset: 0; z-index: 25; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 70%, transparent); backdrop-filter: blur(4px); }
+    .busy div { display: flex; flex-direction: column; align-items: center; gap: 12px; font-weight: 700; }
+    .spinner { width: 40px; height: 40px; border-radius: 50%; border: 4px solid var(--card-2); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); opacity: 0; z-index: 30; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 700; transition: all .25s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Animazione di apertura: due fogli arrivano dai lati e si uniscono */
+    #splash { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: radial-gradient(80% 60% at 50% 40%, color-mix(in srgb, var(--accent) 20%, var(--bg)), var(--bg) 70%); transition: opacity .35s ease; }
+    #splash.out { opacity: 0; pointer-events: none; }
+    .sheets { position: relative; width: 120px; height: 120px; }
+    .sheets i { position: absolute; top: 14px; width: 66px; height: 88px; border-radius: 8px; background: #fff; box-shadow: 0 10px 26px rgba(0,0,0,.4); }
+    .sheets i::before { content: ''; position: absolute; left: 12px; right: 12px; top: 18px; height: 4px; border-radius: 2px; background: #d0d0d5; box-shadow: 0 12px 0 #d0d0d5, 0 24px 0 #d0d0d5, 0 36px 0 #d0d0d5; }
+    .sheets i:nth-child(1) { left: 27px; animation: left-in .75s cubic-bezier(.2,.9,.3,1.2) both; }
+    .sheets i:nth-child(2) { left: 27px; animation: right-in .75s .1s cubic-bezier(.2,.9,.3,1.2) both; }
+    .sheets b { position: absolute; left: 50%; bottom: 0; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; animation: pop .4s .75s cubic-bezier(.2,1.4,.4,1) both; }
+    .sheets b svg { width: 18px; height: 18px; stroke-width: 3; }
+    .splash-name { font-size: 26px; font-weight: 900; letter-spacing: -.5px; animation: name-in .5s .5s ease both; }
+    .splash-name span { color: var(--accent); }
+    @keyframes left-in { from { transform: translateX(-120px) rotate(-18deg); opacity: 0; } to { transform: rotate(-4deg); opacity: 1; } }
+    @keyframes right-in { from { transform: translateX(120px) rotate(18deg); opacity: 0; } to { transform: rotate(4deg); opacity: 1; } }
+    @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+    @keyframes name-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+    <button type="button" class="icon-btn" id="appBack" aria-label="Indietro" hidden><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 id="viewTitle">CraftPDF</h1>
+</header>
+
+<main class="wrap">
+    <!-- FILE -->
+    <section class="view" data-view="files">
+        <input type="file" id="file" class="file-input" multiple accept="application/pdf,image/*">
+        <section class="drop" id="drop">
+            <svg class="big i" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>
+            <strong data-t="dropTitle">Aggiungi PDF e immagini</strong>
+            <small data-t="dropText">PDF, JPG, PNG, WebP. Le immagini diventano pagine A4.</small>
+            <label for="file" class="btn primary" role="button" tabindex="0" id="pick"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-t="pick">Scegli file</span></label>
+        </section>
+        <div class="section-title"><span data-t="filesTitle">File caricati</span><span id="pageCount"></span></div>
+        <div class="files" id="files"></div>
+        <div class="empty" id="filesEmpty">
+            <svg class="i" viewBox="0 0 24 24"><path d="M8 3h9a2 2 0 0 1 2 2v12"/><rect x="4" y="7" width="12" height="14" rx="2"/></svg>
+            <strong data-t="noFiles">Nessun file</strong>
+            <span data-t="noFilesText">Aggiungi uno o più file: le pagine vengono unite nell'ordine in cui li carichi.</span>
+        </div>
+        <p class="note" data-t="privacy">Tutto avviene sul tuo dispositivo: i documenti non vengono caricati su nessun server.</p>
+    </section>
+
+    <!-- PAGINE -->
+    <section class="view" data-view="pages" hidden>
+        <div class="toolbar" id="pagesToolbar">
+            <button type="button" class="btn small" id="selectToggle"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span data-t="select">Seleziona</span></button>
+            <button type="button" class="btn small" id="selRotate" hidden><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span data-t="rotate">Ruota</span></button>
+            <button type="button" class="btn small danger" id="selDelete" hidden><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><span data-t="delete">Elimina</span></button>
+            <button type="button" class="btn small" id="selExtract" hidden><svg class="i" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14l3 3 3-3"/></svg><span data-t="extract">Estrai PDF</span></button>
+        </div>
+        <p class="note" data-t="reorderHint">Tieni premuta una pagina e trascinala per cambiarne la posizione.</p>
+        <div class="grid" id="grid"></div>
+        <div class="empty" id="pagesEmpty">
+            <svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg>
+            <strong data-t="noPages">Nessuna pagina</strong>
+            <button type="button" class="btn primary goFiles"><span data-t="addFiles">Aggiungi file</span></button>
+        </div>
+    </section>
+
+    <!-- MODIFICA -->
+    <section class="view" data-view="edit" hidden>
+        <div id="editBody">
+            <div class="strip" id="strip"></div>
+            <div class="stage" id="stage"><canvas id="pageCanvas"></canvas><div class="overlay" id="overlay"></div></div>
+
+            <div class="section-title"><span data-t="signature">Firma</span></div>
+            <div class="card">
+                <div class="sigs" id="sigList"></div>
+                <div class="stack" style="margin-top:12px">
+                    <button type="button" class="btn primary block" id="newSig"><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span data-t="newSig">Crea una firma</span></button>
+                </div>
+                <p class="note" data-t="sigHint">Tocca una firma salvata per metterla sulla pagina, poi trascinala e ridimensionala dall'angolo.</p>
+            </div>
+
+            <div class="section-title"><span data-t="watermark">Filigrana</span></div>
+            <div class="card">
+                <label class="switch"><b data-t="wmOn">Aggiungi filigrana</b><input type="checkbox" id="wmOn"><i></i></label>
+                <div id="wmBox" hidden>
+                    <div class="opt"><div class="seg" id="wmType"><button type="button" data-v="text" aria-pressed="true" data-t="wmText">Testo</button><button type="button" data-v="image" aria-pressed="false" data-t="wmImage">Immagine</button></div></div>
+                    <div class="opt" id="wmTextBox"><label data-t="wmTextLabel">Testo</label><input class="field" id="wmTextInput" maxlength="60"></div>
+                    <div class="opt" id="wmImageBox" hidden>
+                        <input type="file" id="wmFile" class="file-input" accept="image/png,image/jpeg,image/webp">
+                        <label for="wmFile" class="btn block" role="button" tabindex="0"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg><span data-t="wmPick">Scegli immagine (es. logo)</span></label>
+                    </div>
+                    <div class="opt" id="wmColorBox"><label data-t="color">Colore</label><div class="row"><input type="color" id="wmColor" value="#e5484d"><span class="note" data-t="colorHint">Tocca per scegliere</span></div></div>
+                    <div class="opt"><label><span data-t="size">Dimensione</span><b id="wmSizeVal"></b></label><input type="range" id="wmSize" min="4" max="60" value="14"></div>
+                    <div class="opt"><label><span data-t="opacity">Trasparenza</span><b id="wmOpVal"></b></label><input type="range" id="wmOp" min="5" max="100" value="25"></div>
+                    <div class="opt"><label><span data-t="angle">Inclinazione</span><b id="wmAngVal"></b></label><input type="range" id="wmAng" min="-90" max="90" value="45"></div>
+                    <div class="opt"><label data-t="applyTo">Applica a</label><div class="seg" id="wmScope"><button type="button" data-v="all" aria-pressed="true" data-t="allPages">Tutte le pagine</button><button type="button" data-v="some" aria-pressed="false" data-t="thisPage">Questa pagina</button></div></div>
+                </div>
+            </div>
+
+            <div class="section-title"><span data-t="numbers">Numeri di pagina</span></div>
+            <div class="card">
+                <label class="switch"><b data-t="numOn">Aggiungi numeri di pagina</b><input type="checkbox" id="numOn"><i></i></label>
+                <div id="numBox" hidden>
+                    <div class="opt"><label data-t="position">Posizione</label><div class="seg" id="numPos"><button type="button" data-v="left" aria-pressed="false" data-t="left">Sinistra</button><button type="button" data-v="center" aria-pressed="true" data-t="center">Centro</button><button type="button" data-v="right" aria-pressed="false" data-t="right">Destra</button></div></div>
+                    <div class="opt"><label data-t="format">Formato</label><div class="seg" id="numFmt"><button type="button" data-v="n" aria-pressed="true">1</button><button type="button" data-v="nt" aria-pressed="false">1 / 5</button><button type="button" data-v="pn" aria-pressed="false" data-t="pageN">Pag. 1</button></div></div>
+                </div>
+            </div>
+        </div>
+        <div class="empty" id="editEmpty">
+            <svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+            <strong data-t="noPages">Nessuna pagina</strong>
+            <button type="button" class="btn primary goFiles"><span data-t="addFiles">Aggiungi file</span></button>
+        </div>
+    </section>
+
+    <!-- ESPORTA -->
+    <section class="view" data-view="export" hidden>
+        <div class="section-title"><span data-t="summary">Riepilogo</span></div>
+        <div class="summary">
+            <div><b id="sumPages">0</b><span data-t="pagesLabel">pagine</span></div>
+            <div><b id="sumSigs">0</b><span data-t="sigsLabel">firme</span></div>
+            <div><b id="sumFiles">0</b><span data-t="filesLabel">file uniti</span></div>
+        </div>
+        <div class="section-title"><span data-t="fileName">Nome del file</span></div>
+        <input class="field" id="outName" maxlength="80">
+        <div class="stack" style="margin-top:16px">
+            <button type="button" class="btn primary block" id="doSave"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-t="save">Crea e scarica PDF</span></button>
+            <button type="button" class="btn block" id="doShare" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span data-t="share">Condividi PDF</span></button>
+            <button type="button" class="btn block danger" id="doReset"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><span data-t="reset">Ricomincia da capo</span></button>
+        </div>
+        <p class="note" data-t="exportNote">La firma inserita è un'immagine della tua firma (come una firma scansionata), non una firma digitale con certificato.</p>
+    </section>
+</main>
+
+<nav class="tabbar" role="tablist">
+    <button type="button" data-tab="files" class="active"><span class="tab-icon"><svg class="i" viewBox="0 0 24 24"><path d="M8 3h9a2 2 0 0 1 2 2v12"/><rect x="4" y="7" width="12" height="14" rx="2"/></svg><b class="badge" id="filesBadge" hidden>0</b></span><span data-t="tabFiles">File</span></button>
+    <button type="button" data-tab="pages"><span class="tab-icon"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg><b class="badge" id="pagesBadge" hidden>0</b></span><span data-t="tabPages">Pagine</span></button>
+    <button type="button" data-tab="edit"><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span data-t="tabEdit">Modifica</span></button>
+    <button type="button" data-tab="export"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-t="tabExport">Esporta</span></button>
+</nav>
+
+<!-- Creazione della firma -->
+<div class="sheet" id="sigSheet" role="dialog" aria-modal="true" aria-labelledby="sigTitle">
+    <header class="topbar">
+        <button type="button" class="icon-btn" id="sigClose" aria-label="Chiudi"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <h1 id="sigTitle" data-t="newSig">Crea una firma</h1>
+    </header>
+    <div class="body">
+        <div class="seg" id="sigMode"><button type="button" data-v="draw" aria-pressed="true" data-t="draw">Disegna</button><button type="button" data-v="type" aria-pressed="false" data-t="type">Scrivi</button><button type="button" data-v="image" aria-pressed="false" data-t="image">Immagine</button></div>
+        <div class="opt"><label data-t="color">Colore</label><div class="colors" id="sigColors"><button type="button" data-c="#111111" aria-pressed="true" style="background:#111111" aria-label="Nero"></button><button type="button" data-c="#1d3fbb" aria-pressed="false" style="background:#1d3fbb" aria-label="Blu"></button><button type="button" data-c="#b3261e" aria-pressed="false" style="background:#b3261e" aria-label="Rosso"></button></div></div>
+        <div id="modeDraw" class="opt">
+            <canvas class="pad" id="pad"></canvas>
+            <button type="button" class="btn small" id="padClear" style="align-self:flex-start"><span data-t="clear">Cancella</span></button>
+        </div>
+        <div id="modeType" class="opt" hidden>
+            <input class="field" id="typedInput" maxlength="40" placeholder="Mario Rossi">
+            <div class="typed" id="typedPreview">Mario Rossi</div>
+        </div>
+        <div id="modeImage" class="opt" hidden>
+            <input type="file" id="sigFile" class="file-input" accept="image/*">
+            <label for="sigFile" class="btn block" role="button" tabindex="0"><span data-t="sigPick">Scegli la foto della firma</span></label>
+            <label class="switch"><b data-t="removeBg">Togli lo sfondo bianco</b><input type="checkbox" id="removeBg" checked><i></i></label>
+            <div class="typed" id="sigImgPreview" style="font-size:14px;color:#888" data-t="noImage">Nessuna immagine</div>
+        </div>
+        <div class="stack" style="margin-top:18px"><button type="button" class="btn primary block" id="sigSave"><span data-t="sigSave">Salva e metti sulla pagina</span></button></div>
+    </div>
+</div>
+
+<div class="busy" id="busy" hidden><div><span class="spinner"></span><span id="busyText"></span></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div id="splash" aria-hidden="true">
+    <div class="sheets"><i></i><i></i><b><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></b></div>
+    <div class="splash-name">Craft<span>PDF</span></div>
+</div>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------------------
+// Tema, colore principale e lingua: quelli scelti nelle Impostazioni di Koda.
+// ---------------------------------------------------------------------------
+const store = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+const LANG = store('koda-lang') === 'en' ? 'en' : 'it';
+document.documentElement.lang = LANG;
+const applyTheme = () => document.documentElement.classList.toggle('light', store('koda-theme') === 'light');
+const applyAccent = () => {
+    const color = store('koda-accent-color') || '#1DB954';
+    const full = color.replace('#', '').replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3');
+    const [r, g, b] = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16) / 255);
+    document.documentElement.style.setProperty('--accent', color);
+    document.documentElement.style.setProperty('--accent-ink', (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.55 ? '#0b0b0b' : '#ffffff');
+};
+applyTheme(); applyAccent();
+window.addEventListener('storage', e => {
+    if (e.key === 'koda-theme') applyTheme();
+    if (e.key === 'koda-accent-color') applyAccent();
+    if (e.key === 'koda-lang') location.reload();
+});
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.type === 'koda-theme') applyTheme(); });
+
+const EN = {
+    dropTitle: 'Add PDFs and images', dropText: 'PDF, JPG, PNG, WebP. Images become A4 pages.', pick: 'Choose files', filesTitle: 'Loaded files',
+    noFiles: 'No files', noFilesText: 'Add one or more files: pages are merged in the order you load them.', privacy: 'Everything happens on your device: documents are never uploaded to any server.',
+    select: 'Select', rotate: 'Rotate', delete: 'Delete', extract: 'Extract PDF', reorderHint: 'Press and hold a page, then drag it to move it.', noPages: 'No pages', addFiles: 'Add files',
+    signature: 'Signature', newSig: 'Create a signature', sigHint: 'Tap a saved signature to put it on the page, then drag it and resize it from the corner.',
+    watermark: 'Watermark', wmOn: 'Add watermark', wmText: 'Text', wmImage: 'Image', wmTextLabel: 'Text', wmPick: 'Choose image (e.g. logo)', color: 'Color', colorHint: 'Tap to choose',
+    size: 'Size', opacity: 'Opacity', angle: 'Angle', applyTo: 'Apply to', allPages: 'All pages', thisPage: 'This page', numbers: 'Page numbers', numOn: 'Add page numbers',
+    position: 'Position', left: 'Left', center: 'Center', right: 'Right', format: 'Format', pageN: 'Page 1', summary: 'Summary', pagesLabel: 'pages', sigsLabel: 'signatures',
+    filesLabel: 'merged files', fileName: 'File name', save: 'Create and download PDF', share: 'Share PDF', reset: 'Start over',
+    exportNote: 'The signature is an image of your signature (like a scanned one), not a certificate-based digital signature.',
+    tabFiles: 'Files', tabPages: 'Pages', tabEdit: 'Edit', tabExport: 'Export', draw: 'Draw', type: 'Type', image: 'Image', clear: 'Clear',
+    sigPick: 'Choose the photo of your signature', removeBg: 'Remove white background', noImage: 'No image', sigSave: 'Save and put on the page'
+};
+if (LANG === 'en') document.querySelectorAll('[data-t]').forEach(el => { if (EN[el.dataset.t]) el.textContent = EN[el.dataset.t]; });
+const T = (it, en) => (LANG === 'en' ? en : it);
+const TITLES = { files: 'CraftPDF', pages: T('Pagine', 'Pages'), edit: T('Modifica', 'Edit'), export: T('Esporta', 'Export') };
+
+// ---------------------------------------------------------------------------
+// Utilità e librerie (caricate solo quando servono)
+// ---------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+const uid = () => Math.random().toString(36).slice(2, 10);
+const toast = msg => { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2000); };
+const busy = (on, text = '') => { $('busy').hidden = !on; $('busyText').textContent = text; };
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const loadScript = src => new Promise((resolve, reject) => {
+    const s = document.createElement('script'); s.src = src; s.async = true; s.crossOrigin = 'anonymous';
+    s.onload = resolve; s.onerror = () => reject(new Error('SCRIPT')); document.head.appendChild(s);
+});
+let pdfLibP = null, pdfjsP = null, sortableP = null, fontP = null;
+const ensurePdfLib = () => pdfLibP ||= loadScript('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js').then(() => window.PDFLib).catch(e => { pdfLibP = null; throw e; });
+const ensurePdfJs = () => pdfjsP ||= import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs').then(lib => {
+    lib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+    return lib;
+}).catch(e => { pdfjsP = null; throw e; });
+const ensureSortable = () => sortableP ||= loadScript('https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js').then(() => window.Sortable).catch(e => { sortableP = null; throw e; });
+const ensureSigFont = () => fontP ||= new FontFace('Koda Signature', 'url(https://cdn.jsdelivr.net/npm/@fontsource/dancing-script@5.1.1/files/dancing-script-latin-600-normal.woff2)')
+    .load().then(f => { document.fonts.add(f); return f; }).catch(() => null);
+const OFFLINE = T('Connessione assente: riprova quando sei online.', 'No connection: try again when online.');
+const dataUrlBytes = url => Uint8Array.from(atob(url.split(',')[1]), c => c.charCodeAt(0));
+const bytesToBase64 = bytes => { let s = ''; const chunk = 0x8000; for (let i = 0; i < bytes.length; i += chunk) s += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk)); return btoa(s); };
+
+// ---------------------------------------------------------------------------
+// Stato
+// ---------------------------------------------------------------------------
+const state = {
+    sources: [],   // { id, name, kind: 'pdf'|'image', bytes: Uint8Array (PDF), doc: PDFDocumentProxy, pageCount }
+    pages: [],     // { id, srcId, index, rotate (aggiunta), baseRotate, w, h, thumb, thumbKey }
+    selecting: false, selected: new Set(), current: null,
+    sigs: {},      // pageId -> [{ id, src (dataURL), x, y, w (frazioni della pagina vista), aspect }]
+    wm: { on: false, type: 'text', text: T('RISERVATO', 'CONFIDENTIAL'), color: '#e5484d', size: 14, opacity: 25, angle: 45, scope: 'all', pages: new Set(), image: null, imageAspect: 1 },
+    num: { on: false, pos: 'center', fmt: 'n' },
+    outName: ''
+};
+const totalRot = p => (((p.baseRotate + p.rotate) % 360) + 360) % 360;
+const srcOf = p => state.sources.find(s => s.id === p.srcId);
+
+// ---------------------------------------------------------------------------
+// Caricamento file: le immagini diventano PDF di una pagina A4
+// ---------------------------------------------------------------------------
+async function imageToPdf(file) {
+    const { PDFDocument } = await ensurePdfLib();
+    let bitmap;
+    try { bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { bitmap = await createImageBitmap(file); }
+    const max = 3000; const s = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bitmap.width * s); c.height = Math.round(bitmap.height * s);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bitmap, 0, 0, c.width, c.height);
+    bitmap.close?.();
+    const jpg = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+    const doc = await PDFDocument.create();
+    const img = await doc.embedJpg(new Uint8Array(await jpg.arrayBuffer()));
+    const landscape = c.width > c.height;
+    const [W, H] = landscape ? [841.89, 595.28] : [595.28, 841.89];
+    const k = Math.min(W / img.width, H / img.height);
+    const page = doc.addPage([W, H]);
+    page.drawImage(img, { x: (W - img.width * k) / 2, y: (H - img.height * k) / 2, width: img.width * k, height: img.height * k });
+    return new Uint8Array(await doc.save());
+}
+async function addFiles(list) {
+    const files = Array.from(list || []).filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name) || /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name));
+    if (!files.length) { toast(T('Scegli file PDF o immagini', 'Choose PDF or image files')); return; }
+    let pdfjs;
+    try { busy(true, T('Preparazione…', 'Preparing…')); pdfjs = await ensurePdfJs(); await ensurePdfLib(); }
+    catch (e) { busy(false); toast(OFFLINE); return; }
+    for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        busy(true, `${T('Caricamento', 'Loading')} ${i + 1}/${files.length}…`);
+        try {
+            const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+            const bytes = isPdf ? new Uint8Array(await f.arrayBuffer()) : await imageToPdf(f);
+            const doc = await pdfjs.getDocument({ data: bytes.slice() }).promise;
+            const src = { id: uid(), name: f.name, kind: isPdf ? 'pdf' : 'image', bytes, doc, pageCount: doc.numPages };
+            state.sources.push(src);
+            for (let n = 0; n < doc.numPages; n++) {
+                const pg = await doc.getPage(n + 1);
+                state.pages.push({ id: uid(), srcId: src.id, index: n, rotate: 0, baseRotate: pg.rotate || 0, w: pg.view[2] - pg.view[0], h: pg.view[3] - pg.view[1], thumb: '', thumbKey: '' });
+            }
+            if (!state.outName) state.outName = f.name.replace(/\.[^.]+$/, '');
+        } catch (e) {
+            console.error('[CraftPDF] file non leggibile', e);
+            toast(/password/i.test(e?.name || e?.message || '') ? T(`${f.name} è protetto da password`, `${f.name} is password protected`) : T(`Impossibile leggere ${f.name}`, `Cannot read ${f.name}`));
+        }
+    }
+    busy(false);
+    if (!state.current && state.pages[0]) state.current = state.pages[0].id;
+    renderAll();
+    void renderThumbs();
+}
+function removeSource(id) {
+    const src = state.sources.find(s => s.id === id);
+    src?.doc?.destroy?.();
+    state.sources = state.sources.filter(s => s.id !== id);
+    const gone = new Set(state.pages.filter(p => p.srcId === id).map(p => p.id));
+    state.pages = state.pages.filter(p => !gone.has(p.id));
+    gone.forEach(pid => { delete state.sigs[pid]; state.selected.delete(pid); state.wm.pages.delete(pid); });
+    if (gone.has(state.current)) state.current = state.pages[0]?.id || null;
+    renderAll();
+}
+
+// ---------------------------------------------------------------------------
+// Miniature (PDF.js)
+// ---------------------------------------------------------------------------
+async function renderPage(p, targetWidth, canvas) {
+    const src = srcOf(p);
+    const page = await src.doc.getPage(p.index + 1);
+    const base = page.getViewport({ scale: 1, rotation: totalRot(p) });
+    const vp = page.getViewport({ scale: targetWidth / base.width, rotation: totalRot(p) });
+    const c = canvas || document.createElement('canvas');
+    c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    return c;
+}
+let thumbRun = 0;
+async function renderThumbs() {
+    const run = ++thumbRun;
+    for (const p of state.pages) {
+        if (run !== thumbRun) return;
+        const key = `${totalRot(p)}`;
+        if (p.thumb && p.thumbKey === key) continue;
+        try {
+            const c = await renderPage(p, 220);
+            p.thumb = c.toDataURL('image/jpeg', 0.8); p.thumbKey = key; c.width = c.height = 0;
+            document.querySelectorAll(`img[data-thumb="${p.id}"]`).forEach(img => { img.src = p.thumb; });
+        } catch (e) { /* pagina non disegnabile: resta il riquadro */ }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Vista "File"
+// ---------------------------------------------------------------------------
+function renderFiles() {
+    const box = $('files'); box.innerHTML = '';
+    state.sources.forEach(src => {
+        const count = state.pages.filter(p => p.srcId === src.id).length;
+        const el = document.createElement('div'); el.className = 'file';
+        el.innerHTML = `<div class="ext ${src.kind === 'image' ? 'img' : ''}">${src.kind === 'image' ? 'IMG' : 'PDF'}</div>
+            <div><b title="${esc(src.name)}">${esc(src.name)}</b><span>${count} ${count === 1 ? T('pagina', 'page') : T('pagine', 'pages')}</span></div>
+            <button type="button" class="x" aria-label="${T('Rimuovi', 'Remove')}"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+        el.querySelector('.x').addEventListener('click', () => removeSource(src.id));
+        box.appendChild(el);
+    });
+    $('filesEmpty').hidden = state.sources.length > 0;
+    $('pageCount').textContent = state.pages.length ? `${state.pages.length} ${T('pagine', 'pages')}` : '';
+}
+
+// ---------------------------------------------------------------------------
+// Vista "Pagine": miniature, riordino, rotazione, eliminazione, estrazione
+// ---------------------------------------------------------------------------
+const ICON = {
+    rot: '<svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
+    del: '<svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
+    edit: '<svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+    check: '<svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>'
+};
+let sortable = null;
+function renderPages() {
+    const grid = $('grid'); grid.innerHTML = '';
+    state.pages.forEach((p, i) => {
+        const el = document.createElement('div');
+        el.className = 'pg' + (state.selected.has(p.id) ? ' sel' : ''); el.dataset.id = p.id;
+        el.innerHTML = `${state.selecting ? `<span class="check">${ICON.check}</span>` : ''}
+            <div class="thumb"><img data-thumb="${p.id}" alt="" src="${p.thumb || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='}"></div>
+            <span class="num">${i + 1}</span>
+            <div class="acts">
+                <button type="button" data-a="rot" aria-label="${T('Ruota', 'Rotate')}">${ICON.rot}</button>
+                <button type="button" data-a="edit" aria-label="${T('Modifica', 'Edit')}">${ICON.edit}</button>
+                <button type="button" data-a="del" class="del" aria-label="${T('Elimina', 'Delete')}">${ICON.del}</button>
+            </div>`;
+        el.addEventListener('click', e => {
+            const a = e.target.closest('button')?.dataset.a;
+            if (a === 'rot') { p.rotate = (p.rotate + 90) % 360; renderPages(); void renderThumbs(); return; }
+            if (a === 'del') { deletePages([p.id]); return; }
+            if (a === 'edit') { state.current = p.id; showView('edit'); return; }
+            if (state.selecting) { state.selected.has(p.id) ? state.selected.delete(p.id) : state.selected.add(p.id); renderPages(); }
+        });
+        grid.appendChild(el);
+    });
+    $('pagesEmpty').hidden = state.pages.length > 0;
+    $('pagesToolbar').hidden = !state.pages.length;
+    const n = state.selected.size;
+    $('selectToggle').querySelector('span').textContent = state.selecting ? T('Fine', 'Done') : T('Seleziona', 'Select');
+    ['selRotate', 'selDelete', 'selExtract'].forEach(id => { $(id).hidden = !state.selecting; $(id).disabled = !n; });
+    $('selDelete').querySelector('span').textContent = `${T('Elimina', 'Delete')}${n ? ` (${n})` : ''}`;
+    $('selExtract').querySelector('span').textContent = `${T('Estrai PDF', 'Extract PDF')}${n ? ` (${n})` : ''}`;
+    ensureSortable().then(Sortable => {
+        sortable?.destroy();
+        sortable = Sortable.create(grid, {
+            animation: 180, delay: 220, delayOnTouchOnly: true, touchStartThreshold: 6,
+            filter: 'button', preventOnFilter: false, ghostClass: 'sortable-ghost', chosenClass: 'sortable-chosen',
+            onEnd: () => {
+                const order = [...grid.children].map(el => el.dataset.id);
+                state.pages.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+                renderPages();
+            }
+        });
+    }).catch(() => { /* senza connessione niente trascinamento: restano le altre azioni */ });
+}
+function deletePages(ids) {
+    const set = new Set(ids);
+    state.pages = state.pages.filter(p => !set.has(p.id));
+    ids.forEach(id => { delete state.sigs[id]; state.selected.delete(id); state.wm.pages.delete(id); });
+    if (set.has(state.current)) state.current = state.pages[0]?.id || null;
+    toast(ids.length === 1 ? T('Pagina eliminata', 'Page deleted') : T(`${ids.length} pagine eliminate`, `${ids.length} pages deleted`));
+    renderAll();
+}
+$('selectToggle').addEventListener('click', () => { state.selecting = !state.selecting; state.selected.clear(); renderPages(); });
+$('selRotate').addEventListener('click', () => { state.pages.forEach(p => { if (state.selected.has(p.id)) p.rotate = (p.rotate + 90) % 360; }); renderPages(); void renderThumbs(); });
+$('selDelete').addEventListener('click', () => { if (state.selected.size) deletePages([...state.selected]); });
+$('selExtract').addEventListener('click', () => {
+    const ids = state.pages.filter(p => state.selected.has(p.id)).map(p => p.id);
+    if (ids.length) void exportPdf({ only: ids, name: `${outName()}_${T('estratto', 'extract')}` });
+});
+
+// ---------------------------------------------------------------------------
+// Vista "Modifica": anteprima grande, firme, filigrana, numeri di pagina
+// ---------------------------------------------------------------------------
+let stageScale = 1; // pixel dell'anteprima per punto PDF
+async function renderEdit() {
+    const has = state.pages.length > 0;
+    $('editBody').hidden = !has; $('editEmpty').hidden = has;
+    if (!has) return;
+    if (!state.pages.some(p => p.id === state.current)) state.current = state.pages[0].id;
+    const strip = $('strip'); strip.innerHTML = '';
+    state.pages.forEach((p, i) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = p.id === state.current ? 'active' : '';
+        b.innerHTML = `<img data-thumb="${p.id}" alt="" src="${p.thumb || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='}"><span>${i + 1}</span>`;
+        b.addEventListener('click', () => { state.current = p.id; renderEdit(); });
+        strip.appendChild(b);
+    });
+    strip.querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const p = state.pages.find(x => x.id === state.current);
+    const stage = $('stage');
+    const width = Math.min(stage.parentElement.clientWidth, 520);
+    try {
+        const canvas = $('pageCanvas');
+        await renderPage(p, Math.round(width * Math.min(2, window.devicePixelRatio || 1)), canvas);
+        const disp = displaySize(p);
+        stageScale = width / disp.w;
+    } catch (e) { /* anteprima non disponibile */ }
+    renderOverlay();
+}
+const displaySize = p => (totalRot(p) % 180 ? { w: p.h, h: p.w } : { w: p.w, h: p.h });
+function renderOverlay() {
+    const p = state.pages.find(x => x.id === state.current);
+    const ov = $('overlay'); ov.innerHTML = '';
+    if (!p) return;
+    const disp = displaySize(p);
+    const W = $('stage').clientWidth; const H = W * disp.h / disp.w;
+    // Filigrana (anteprima)
+    if (state.wm.on && (state.wm.scope === 'all' || state.wm.pages.has(p.id))) {
+        const wm = document.createElement('div'); wm.className = 'wm-preview';
+        wm.style.opacity = state.wm.opacity / 100;
+        wm.style.transform = `translate(-50%, -50%) rotate(${-state.wm.angle}deg)`;
+        if (state.wm.type === 'image' && state.wm.image) {
+            const img = new Image(); img.src = state.wm.image; img.style.width = `${(state.wm.size / 100) * 3 * W}px`; wm.appendChild(img);
+        } else {
+            wm.textContent = state.wm.text || ' '; wm.style.color = state.wm.color; wm.style.fontSize = `${(state.wm.size / 100) * W}px`;
+        }
+        ov.appendChild(wm);
+    }
+    // Numero di pagina (anteprima)
+    if (state.num.on) {
+        const n = document.createElement('div'); n.className = 'num-preview';
+        n.textContent = numberText(state.pages.indexOf(p) + 1, state.pages.length);
+        n.style.fontSize = `${10 * W / disp.w}px`;
+        if (state.num.pos === 'left') n.style.left = '6%'; else if (state.num.pos === 'right') n.style.right = '6%'; else { n.style.left = '50%'; n.style.transform = 'translateX(-50%)'; }
+        ov.appendChild(n);
+    }
+    // Firme: trascinabili e ridimensionabili
+    (state.sigs[p.id] || []).forEach(item => {
+        const el = document.createElement('div'); el.className = 'sig';
+        const place = () => {
+            el.style.left = `${item.x * 100}%`; el.style.top = `${item.y * 100}%`;
+            el.style.width = `${item.w * 100}%`; el.style.height = `${(item.w * W / item.aspect) / H * 100}%`;
+        };
+        place();
+        el.innerHTML = `<img alt="" src="${item.src}"><button type="button" class="d" aria-label="${T('Rimuovi firma', 'Remove signature')}"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="h"></span>`;
+        el.querySelector('.d').addEventListener('click', e => { e.stopPropagation(); state.sigs[p.id] = state.sigs[p.id].filter(s => s.id !== item.id); renderOverlay(); });
+        const drag = (mode) => e => {
+            if (e.target.closest('.d')) return;
+            e.preventDefault(); e.stopPropagation();
+            const start = { x: e.clientX, y: e.clientY, ix: item.x, iy: item.y, iw: item.w };
+            const move = ev => {
+                const dx = (ev.clientX - start.x) / W; const dy = (ev.clientY - start.y) / H;
+                if (mode === 'move') {
+                    item.x = Math.min(Math.max(start.ix + dx, -0.1), 1 - item.w * 0.5);
+                    item.y = Math.min(Math.max(start.iy + dy, -0.05), 0.98);
+                } else item.w = Math.min(Math.max(start.iw + dx, 0.06), 0.95);
+                place();
+            };
+            const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
+            window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+        };
+        el.addEventListener('pointerdown', drag('move'));
+        el.querySelector('.h').addEventListener('pointerdown', drag('resize'));
+        ov.appendChild(el);
+    });
+}
+const numberText = (n, total) => state.num.fmt === 'nt' ? `${n} / ${total}` : state.num.fmt === 'pn' ? `${T('Pag.', 'Page')} ${n}` : String(n);
+
+// Firme salvate sul dispositivo
+const SIG_KEY = 'craftpdf-signatures';
+const savedSigs = () => { try { return JSON.parse(store(SIG_KEY) || '[]'); } catch (e) { return []; } };
+const writeSigs = list => { try { localStorage.setItem(SIG_KEY, JSON.stringify(list.slice(0, 6))); } catch (e) { toast(T('Spazio esaurito per le firme', 'Not enough space for signatures')); } };
+function renderSigList() {
+    const box = $('sigList'); box.innerHTML = '';
+    savedSigs().forEach((s, i) => {
+        const el = document.createElement('div'); el.className = 's'; el.setAttribute('role', 'button'); el.tabIndex = 0;
+        el.innerHTML = `<img alt="${T('Firma', 'Signature')} ${i + 1}" src="${s.src}"><button type="button" class="x" aria-label="${T('Elimina firma', 'Delete signature')}"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+        el.addEventListener('click', e => {
+            if (e.target.closest('.x')) { const list = savedSigs(); list.splice(i, 1); writeSigs(list); renderSigList(); return; }
+            placeSignature(s);
+        });
+        box.appendChild(el);
+    });
+}
+function placeSignature(s) {
+    const p = state.pages.find(x => x.id === state.current); if (!p) return;
+    (state.sigs[p.id] ||= []).push({ id: uid(), src: s.src, aspect: s.aspect, w: 0.32, x: 0.6, y: 0.78 });
+    renderOverlay(); toast(T('Firma aggiunta: trascinala dove vuoi', 'Signature added: drag it where you want'));
+}
+
+// Filigrana e numeri
+const pressed = (group, value) => document.querySelectorAll(`#${group} button`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === value)));
+function syncWmUi() {
+    const w = state.wm;
+    $('wmOn').checked = w.on; $('wmBox').hidden = !w.on;
+    pressed('wmType', w.type); $('wmTextBox').hidden = w.type !== 'text'; $('wmColorBox').hidden = w.type !== 'text'; $('wmImageBox').hidden = w.type !== 'image';
+    $('wmTextInput').value = w.text; $('wmColor').value = w.color;
+    $('wmSize').value = w.size; $('wmSizeVal').textContent = `${w.size}%`;
+    $('wmOp').value = w.opacity; $('wmOpVal').textContent = `${w.opacity}%`;
+    $('wmAng').value = w.angle; $('wmAngVal').textContent = `${w.angle}°`;
+    pressed('wmScope', w.scope);
+    $('numOn').checked = state.num.on; $('numBox').hidden = !state.num.on; pressed('numPos', state.num.pos); pressed('numFmt', state.num.fmt);
+}
+$('wmOn').addEventListener('change', e => { state.wm.on = e.target.checked; syncWmUi(); renderOverlay(); });
+$('wmType').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.wm.type = b.dataset.v; syncWmUi(); renderOverlay(); });
+$('wmTextInput').addEventListener('input', e => { state.wm.text = e.target.value; renderOverlay(); });
+$('wmColor').addEventListener('input', e => { state.wm.color = e.target.value; renderOverlay(); });
+[['wmSize', 'size'], ['wmOp', 'opacity'], ['wmAng', 'angle']].forEach(([id, key]) => $(id).addEventListener('input', e => { state.wm[key] = Number(e.target.value); syncWmUi(); renderOverlay(); }));
+$('wmScope').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    state.wm.scope = b.dataset.v;
+    if (b.dataset.v === 'some' && state.current) state.wm.pages.add(state.current);
+    syncWmUi(); renderOverlay();
+});
+$('wmFile').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const bmp = await createImageBitmap(f).catch(() => null); if (!bmp) { toast(T('Immagine non leggibile', 'Unreadable image')); return; }
+    const s = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    state.wm.image = c.toDataURL('image/png'); state.wm.imageAspect = c.width / c.height; renderOverlay();
+});
+$('numOn').addEventListener('change', e => { state.num.on = e.target.checked; syncWmUi(); renderOverlay(); });
+$('numPos').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.num.pos = b.dataset.v; syncWmUi(); renderOverlay(); });
+$('numFmt').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.num.fmt = b.dataset.v; syncWmUi(); renderOverlay(); });
+
+// ---------------------------------------------------------------------------
+// Creazione della firma: disegnata, scritta o da immagine
+// ---------------------------------------------------------------------------
+let sigMode = 'draw', sigColor = '#111111', sigImage = null, padDirty = false;
+const pad = $('pad'); const padCtx = pad.getContext('2d');
+function resetPad() {
+    const r = pad.getBoundingClientRect(); const d = Math.min(2, window.devicePixelRatio || 1);
+    pad.width = Math.max(10, Math.round(r.width * d)); pad.height = Math.max(10, Math.round(r.height * d));
+    padCtx.setTransform(d, 0, 0, d, 0, 0); padCtx.lineCap = 'round'; padCtx.lineJoin = 'round'; padDirty = false;
+}
+(() => {
+    let last = null;
+    pad.addEventListener('pointerdown', e => { e.preventDefault(); pad.setPointerCapture(e.pointerId); const r = pad.getBoundingClientRect(); last = { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }; });
+    pad.addEventListener('pointermove', e => {
+        if (!last) return;
+        const r = pad.getBoundingClientRect(); const pt = { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() };
+        const speed = Math.hypot(pt.x - last.x, pt.y - last.y) / Math.max(1, pt.t - last.t);
+        padCtx.strokeStyle = sigColor; padCtx.lineWidth = Math.max(1.6, 3.4 - speed * 1.2);
+        padCtx.beginPath(); padCtx.moveTo(last.x, last.y); padCtx.lineTo(pt.x, pt.y); padCtx.stroke();
+        last = pt; padDirty = true;
+    });
+    const end = () => { last = null; };
+    pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+})();
+$('padClear').addEventListener('click', resetPad);
+function syncSigMode() {
+    pressed('sigMode', sigMode);
+    $('modeDraw').hidden = sigMode !== 'draw'; $('modeType').hidden = sigMode !== 'type'; $('modeImage').hidden = sigMode !== 'image';
+    if (sigMode === 'draw') requestAnimationFrame(() => { if (!padDirty) resetPad(); });
+    if (sigMode === 'type') void ensureSigFont();
+    $('typedPreview').style.color = sigColor;
+}
+$('sigMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sigMode = b.dataset.v; syncSigMode(); });
+$('sigColors').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; sigColor = b.dataset.c;
+    document.querySelectorAll('#sigColors button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    $('typedPreview').style.color = sigColor;
+});
+$('typedInput').addEventListener('input', e => { $('typedPreview').textContent = e.target.value || 'Mario Rossi'; });
+$('sigFile').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    sigImage = await createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => null);
+    showSigImagePreview();
+});
+function showSigImagePreview() {
+    const box = $('sigImgPreview');
+    box.innerHTML = sigImage ? '' : esc(T('Immagine non leggibile', 'Unreadable image'));
+    const c = imageSignatureCanvas(); if (!c) return;
+    const img = new Image(); img.src = c.toDataURL(); img.style.maxWidth = '100%'; img.style.maxHeight = '140px'; box.appendChild(img);
+}
+$('removeBg').addEventListener('change', () => { if (sigImage) showSigImagePreview(); });
+function imageSignatureCanvas() {
+    if (!sigImage) return null;
+    const s = Math.min(1, 1200 / Math.max(sigImage.width, sigImage.height));
+    const c = document.createElement('canvas'); c.width = Math.round(sigImage.width * s); c.height = Math.round(sigImage.height * s);
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(sigImage, 0, 0, c.width, c.height);
+    if ($('removeBg').checked) {
+        const d = x.getImageData(0, 0, c.width, c.height); const a = d.data;
+        for (let i = 0; i < a.length; i += 4) { const l = 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2]; if (l > 200) a[i + 3] = 0; else if (l > 150) a[i + 3] = Math.round((200 - l) * 5.1); }
+        x.putImageData(d, 0, 0);
+    }
+    return c;
+}
+function trimCanvas(src) {
+    const x = src.getContext('2d', { willReadFrequently: true }); const { width: w, height: h } = src;
+    const d = x.getImageData(0, 0, w, h).data; let t = h, l = w, r = -1, b = -1;
+    for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) if (d[(y * w + xx) * 4 + 3] > 10) { if (xx < l) l = xx; if (xx > r) r = xx; if (y < t) t = y; if (y > b) b = y; }
+    if (r < 0) return null;
+    const pad2 = 6; l = Math.max(0, l - pad2); t = Math.max(0, t - pad2); r = Math.min(w - 1, r + pad2); b = Math.min(h - 1, b + pad2);
+    const out = document.createElement('canvas'); out.width = r - l + 1; out.height = b - t + 1;
+    out.getContext('2d').drawImage(src, l, t, out.width, out.height, 0, 0, out.width, out.height);
+    return out;
+}
+async function buildSignature() {
+    let c = null;
+    if (sigMode === 'draw') { if (!padDirty) return null; c = pad; }
+    else if (sigMode === 'type') {
+        const text = $('typedInput').value.trim(); if (!text) return null;
+        await ensureSigFont();
+        c = document.createElement('canvas'); const x = c.getContext('2d');
+        x.font = "120px 'Koda Signature', cursive"; c.width = Math.ceil(x.measureText(text).width + 60); c.height = 200;
+        const x2 = c.getContext('2d'); x2.font = "120px 'Koda Signature', cursive"; x2.fillStyle = sigColor; x2.textBaseline = 'middle'; x2.fillText(text, 30, 100);
+    } else c = imageSignatureCanvas();
+    if (!c) return null;
+    const t = trimCanvas(c); if (!t) return null;
+    return { src: t.toDataURL('image/png'), aspect: t.width / t.height };
+}
+function openSigSheet() {
+    $('sigSheet').classList.add('open'); history.pushState({ craftView: currentView, craftSheet: true }, '');
+    requestAnimationFrame(() => { resetPad(); syncSigMode(); });
+}
+function closeSigSheet(fromHistory = false) {
+    if (!$('sigSheet').classList.contains('open')) return;
+    $('sigSheet').classList.remove('open');
+    if (!fromHistory && history.state?.craftSheet) history.back();
+}
+$('newSig').addEventListener('click', openSigSheet);
+$('sigClose').addEventListener('click', () => closeSigSheet());
+$('sigSave').addEventListener('click', async () => {
+    const s = await buildSignature();
+    if (!s) { toast(T('Prima crea la firma', 'Create the signature first')); return; }
+    const list = savedSigs(); list.unshift(s); writeSigs(list); renderSigList();
+    closeSigSheet(); placeSignature(s);
+});
+
+// ---------------------------------------------------------------------------
+// Esportazione con pdf-lib
+// ---------------------------------------------------------------------------
+// Dalla pagina vista (origine in alto a sinistra, ruotata come in anteprima) alle
+// coordinate PDF della pagina non ruotata (origine in basso a sinistra).
+function mapPoint(r, W, H, ox, oy, dX, dY) {
+    if (r === 90) return { x: ox + dY, y: oy + dX };
+    if (r === 180) return { x: ox + W - dX, y: oy + dY };
+    if (r === 270) return { x: ox + W - dY, y: oy + H - dX };
+    return { x: ox + dX, y: oy + H - dY };
+}
+const hexRgb = (lib, hex) => { const h = hex.replace('#', ''); return lib.rgb(parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255); };
+const winAnsi = text => String(text).replace(/[^\x20-\x7e\xa0-\xff€]/g, '');
+const outName = () => (state.outName || 'CraftPDF').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'CraftPDF';
+async function buildPdf(onlyIds) {
+    const lib = await ensurePdfLib();
+    const { PDFDocument, StandardFonts, degrees } = lib;
+    const out = await PDFDocument.create();
+    const font = await out.embedFont(StandardFonts.HelveticaBold);
+    const numFont = await out.embedFont(StandardFonts.Helvetica);
+    const libDocs = new Map(); const imgCache = new Map();
+    const embedPng = async src => { if (!imgCache.has(src)) imgCache.set(src, await out.embedPng(dataUrlBytes(src))); return imgCache.get(src); };
+    const list = onlyIds ? state.pages.filter(p => onlyIds.includes(p.id)) : state.pages;
+    for (let i = 0; i < list.length; i++) {
+        const p = list[i]; const src = srcOf(p);
+        busy(true, `${T('Pagina', 'Page')} ${i + 1}/${list.length}…`);
+        if (!libDocs.has(src.id)) libDocs.set(src.id, await PDFDocument.load(src.bytes, { ignoreEncryption: true }));
+        const [page] = await out.copyPages(libDocs.get(src.id), [p.index]);
+        out.addPage(page);
+        const r = (((page.getRotation().angle || 0) + p.rotate) % 360 + 360) % 360;
+        page.setRotation(degrees(r));
+        const mb = page.getMediaBox(); const W = mb.width, H = mb.height;
+        const Wd = r % 180 ? H : W, Hd = r % 180 ? W : H;
+        const at = (dX, dY) => mapPoint(r, W, H, mb.x, mb.y, dX, dY);
+        // Filigrana al centro, inclinata come nell'anteprima
+        const w = state.wm;
+        if (w.on && (w.scope === 'all' || w.pages.has(p.id))) {
+            const th = (w.angle * Math.PI) / 180; const cx = Wd / 2, cy = Hd / 2;
+            const rotV = (vx, vy) => ({ x: vx * Math.cos(th) - vy * Math.sin(th), y: vx * Math.sin(th) + vy * Math.cos(th) });
+            if (w.type === 'image' && w.image) {
+                const img = await embedPng(w.image);
+                const iw = (w.size / 100) * 3 * Wd, ih = iw / w.imageAspect;
+                const v = rotV(-iw / 2, -ih / 2); const pt = at(cx + v.x, cy - v.y);
+                page.drawImage(img, { x: pt.x, y: pt.y, width: iw, height: ih, opacity: w.opacity / 100, rotate: degrees(w.angle + r) });
+            } else if (winAnsi(w.text).trim()) {
+                const text = winAnsi(w.text); const size = (w.size / 100) * Wd;
+                const tw = font.widthOfTextAtSize(text, size); const v = rotV(-tw / 2, -size * 0.35); const pt = at(cx + v.x, cy - v.y);
+                page.drawText(text, { x: pt.x, y: pt.y, size, font, color: hexRgb(lib, w.color), opacity: w.opacity / 100, rotate: degrees(w.angle + r) });
+            }
+        }
+        // Firme
+        for (const s of state.sigs[p.id] || []) {
+            const img = await embedPng(s.src);
+            const sw = s.w * Wd, sh = sw / s.aspect; const pt = at(s.x * Wd, s.y * Hd + sh);
+            page.drawImage(img, { x: pt.x, y: pt.y, width: sw, height: sh, rotate: degrees(r) });
+        }
+        // Numeri di pagina
+        if (state.num.on) {
+            const text = winAnsi(numberText(i + 1, list.length)); const size = 10; const tw = numFont.widthOfTextAtSize(text, size);
+            const dX = state.num.pos === 'left' ? Wd * 0.06 : state.num.pos === 'right' ? Wd * 0.94 - tw : (Wd - tw) / 2;
+            const pt = at(dX, Hd - Hd * 0.026 - 2);
+            page.drawText(text, { x: pt.x, y: pt.y, size, font: numFont, color: lib.rgb(0.35, 0.35, 0.35), rotate: degrees(r) });
+        }
+    }
+    out.setProducer('CraftPDF · Koda'); out.setCreator('CraftPDF · Koda');
+    return out.save();
+}
+async function exportPdf({ only = null, name = outName(), share = false } = {}) {
+    if (!state.pages.length) { toast(T('Aggiungi prima dei file', 'Add some files first')); return; }
+    let bytes;
+    try { busy(true, T('Creazione del PDF…', 'Creating PDF…')); bytes = await buildPdf(only); }
+    catch (e) { console.error('[CraftPDF] esportazione', e); busy(false); toast(/SCRIPT/.test(e?.message) ? OFFLINE : T('Impossibile creare il PDF', 'Could not create the PDF')); return; }
+    busy(false);
+    const file = `${name}.pdf`;
+    if (share) {
+        try {
+            const f = new File([bytes], file, { type: 'application/pdf' });
+            if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: file }); return; }
+        } catch (e) { if (e?.name === 'AbortError') return; }
+    }
+    const nativeSave = window.KodaApp?.saveFile || window.parent?.KodaApp?.saveFile;
+    if (typeof nativeSave === 'function') {
+        nativeSave({ filename: file, mimeType: 'application/pdf', content: bytesToBase64(bytes), encoding: 'base64' });
+        return;
+    }
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    const a = document.createElement('a'); a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast(T(`Salvato: ${file}`, `Saved: ${file}`));
+}
+function renderExport() {
+    $('sumPages').textContent = state.pages.length;
+    $('sumSigs').textContent = Object.values(state.sigs).reduce((n, l) => n + l.length, 0);
+    $('sumFiles').textContent = state.sources.length;
+    $('outName').value = state.outName;
+    $('doSave').disabled = !state.pages.length; $('doShare').disabled = !state.pages.length;
+    $('doShare').hidden = !(navigator.canShare && navigator.canShare({ files: [new File([''], 'x.pdf', { type: 'application/pdf' })] }));
+}
+$('outName').addEventListener('input', e => { state.outName = e.target.value; });
+$('doSave').addEventListener('click', () => exportPdf());
+$('doShare').addEventListener('click', () => exportPdf({ share: true }));
+$('doReset').addEventListener('click', () => {
+    if (!confirm(T('Togliere tutti i file e le modifiche?', 'Remove all files and changes?'))) return;
+    state.sources.forEach(s => s.doc?.destroy?.());
+    Object.assign(state, { sources: [], pages: [], selected: new Set(), current: null, sigs: {}, outName: '' });
+    state.wm.pages = new Set(); renderAll(); showView('files');
+});
+
+// ---------------------------------------------------------------------------
+// Navigazione: barra in basso, indietro (anche quello del telefono)
+// ---------------------------------------------------------------------------
+const IN_KODA = window.parent !== window;
+let currentView = 'files';
+function showView(view, updateHistory = true) {
+    if (updateHistory && view !== currentView) {
+        if (view === 'files' && history.state?.craftView && history.state.craftView !== 'files') { history.back(); return; }
+        if (currentView === 'files') history.pushState({ craftView: view }, ''); else history.replaceState({ craftView: view }, '');
+    }
+    currentView = view;
+    document.querySelectorAll('.view').forEach(v => { v.hidden = v.dataset.view !== view; });
+    document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === view));
+    $('viewTitle').textContent = TITLES[view];
+    $('appBack').hidden = view === 'files' && !IN_KODA;
+    if (view === 'pages') renderPages();
+    if (view === 'edit') { renderSigList(); syncWmUi(); void renderEdit(); }
+    if (view === 'export') renderExport();
+    window.scrollTo(0, 0);
+}
+window.addEventListener('popstate', e => {
+    if ($('sigSheet').classList.contains('open') && !e.state?.craftSheet) { closeSigSheet(true); return; }
+    const v = e.state?.craftView || 'files';
+    if (v !== currentView) showView(v, false);
+});
+document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('click', () => showView(b.dataset.tab)));
+document.querySelectorAll('.goFiles').forEach(b => b.addEventListener('click', () => showView('files')));
+$('appBack').addEventListener('click', () => {
+    if (currentView !== 'files') { showView('files'); return; }
+    try { window.parent.postMessage({ type: 'koda-close-app', depth: 0 }, location.origin); } catch (e) { /* noop */ }
+});
+function renderAll() {
+    renderFiles();
+    const n = state.pages.length;
+    $('pagesBadge').hidden = !n; $('pagesBadge').textContent = n;
+    $('filesBadge').hidden = !state.sources.length; $('filesBadge').textContent = state.sources.length;
+    if (currentView === 'pages') renderPages();
+    if (currentView === 'edit') void renderEdit();
+    if (currentView === 'export') renderExport();
+}
+window.addEventListener('resize', () => { if (currentView === 'edit') renderOverlay(); });
+
+// File
+$('file').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+document.querySelector('label[for="file"].btn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => addFiles(e.dataTransfer?.files));
+
+history.replaceState({ craftView: 'files' }, '');
+showView('files', false);
+renderAll();
+// Librerie in anticipo (in background), così la prima azione è più veloce.
+setTimeout(() => { void ensurePdfLib().catch(() => {}); void ensurePdfJs().catch(() => {}); }, 1500);
+setTimeout(() => { const s = $('splash'); s.classList.add('out'); setTimeout(() => s.remove(), 400); },
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 150 : 1300);
+window.__craftpdf = { state, addFiles, buildPdf, mapPoint, showView, placeSignature };
+</script>
+</body>
+</html>

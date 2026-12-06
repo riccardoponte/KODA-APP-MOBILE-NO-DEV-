@@ -7,7 +7,7 @@
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v62';
+const CACHE_VERSION = 'koda-v63';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const PREFS_CACHE = 'koda-prefs'; // non versionato: conserva preferenze/stato tra gli aggiornamenti
@@ -19,6 +19,8 @@ const APP_SHELL = [
     './index.html',
     './apps/markdown.html',
     './apps/markitdown-icon.svg',
+    './apps/craftpdf.html',
+    './apps/craftpdf-icon.svg',
     './apps/allenamento-icon.svg',
     './apps/allenamento/index.html',
     './apps/allenamento/css/theme.css',
@@ -118,6 +120,7 @@ self.addEventListener('fetch', (event) => {
         [
             '/index.html',
             '/apps/markdown.html',
+            '/apps/craftpdf.html',
             '/manifest.json'
         ].some(path => url.pathname.endsWith(path)) ||
         url.pathname.includes('/apps/allenamento/')

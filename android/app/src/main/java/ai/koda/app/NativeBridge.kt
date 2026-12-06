@@ -42,7 +42,8 @@ object NativeBridge {
                 type: 'saveFile',
                 filename: String(o.filename || 'koda-file.txt'),
                 mimeType: String(o.mimeType || 'text/plain'),
-                content: String(o.content || '')
+                content: String(o.content || ''),
+                encoding: o.encoding === 'base64' ? 'base64' : 'utf8'
               });
               return Promise.resolve();
             }
@@ -74,7 +75,7 @@ object NativeBridge {
     fun install(
         webView: WebView,
         context: Context,
-        onSaveFile: (filename: String, mimeType: String, content: String) -> Unit = { _, _, _ -> },
+        onSaveFile: (filename: String, mimeType: String, content: ByteArray) -> Unit = { _, _, _ -> },
     ): Boolean {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
             !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
@@ -95,7 +96,7 @@ object NativeBridge {
     private fun handle(
         context: Context,
         raw: String?,
-        onSaveFile: (filename: String, mimeType: String, content: String) -> Unit,
+        onSaveFile: (filename: String, mimeType: String, content: ByteArray) -> Unit,
     ) {
         val msg = runCatching { JSONObject(raw ?: return) }.getOrNull() ?: return
         when (msg.optString("type")) {
@@ -108,7 +109,12 @@ object NativeBridge {
                     .trim()
                     .ifBlank { "koda-file.txt" }
                 val mime = msg.optString("mimeType").trim().ifBlank { "text/plain" }
-                onSaveFile(safeName, mime, msg.optString("content"))
+                // I file binari (es. PDF di CraftPDF) arrivano in base64.
+                val raw = msg.optString("content")
+                val bytes = if (msg.optString("encoding") == "base64") {
+                    runCatching { android.util.Base64.decode(raw, android.util.Base64.DEFAULT) }.getOrNull() ?: return
+                } else raw.toByteArray(Charsets.UTF_8)
+                onSaveFile(safeName, mime, bytes)
             }
         }
     }

@@ -68,7 +68,7 @@ class MainActivity : ComponentActivity() {
         }
 
     // Salvataggio file locali (MarkitDown .md, backup JSON di Allen.AI, ecc.)
-    private var pendingSaveContent: String? = null
+    private var pendingSaveContent: ByteArray? = null
     private val fileSaver =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val content = pendingSaveContent
@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
             if (result.resultCode != RESULT_OK || uri == null || content == null) return@registerForActivityResult
             val ok = runCatching {
                 contentResolver.openOutputStream(uri, "wt")?.use { out ->
-                    out.write(content.toByteArray(Charsets.UTF_8))
+                    out.write(content)
                 } ?: error("OutputStream null")
             }.isSuccess
             Toast.makeText(this, if (ok) R.string.file_saved else R.string.file_save_error, Toast.LENGTH_SHORT).show()
@@ -293,7 +293,7 @@ class MainActivity : ComponentActivity() {
 
     // ---------------------------------------------------------------- Salvataggio file nativo
 
-    private fun launchSaveFile(filename: String, mimeType: String, content: String) {
+    private fun launchSaveFile(filename: String, mimeType: String, content: ByteArray) {
         pendingSaveContent = content
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
