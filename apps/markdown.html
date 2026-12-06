@@ -361,9 +361,15 @@ const getOcrWorker = () => ocrWorkerPromise ||= (async () => {
     });
 })().catch(error => { ocrWorkerPromise = null; throw error; });
 
-// Le foto del telefono sono enormi e spesso "ruotate" solo nei dati EXIF: prima dell'OCR
-// l'immagine viene raddrizzata, ridotta (lato lungo max 2200 px) e portata in scala di grigi.
-const OCR_MAX_SIDE = 2200;
+// Preparazione dell'immagine per l'OCR:
+//  - raddrizza le foto ruotate solo nei dati EXIF;
+//  - porta il testo a una dimensione che Tesseract legge bene (ingrandisce le immagini piccole,
+//    riduce quelle enormi);
+//  - scala di grigi, inversione automatica per gli screenshot in modalità scura;
+//  - due varianti: una "pulita" (contrasto normalizzato) e una binarizzata in modo adattivo,
+//    utile contro ombre e luce non uniforme nelle foto dei documenti.
+const OCR_MAX_SIDE = 3200;
+const OCR_MIN_SIDE = 1800;
 async function prepareForOcr(source) {
     let bitmap;
     if (source instanceof HTMLCanvasElement) {
@@ -373,43 +379,140 @@ async function prepareForOcr(source) {
         catch (error) { bitmap = await createImageBitmap(source); }
     }
     const w = bitmap.width; const h = bitmap.height;
-    const scale = Math.min(1, OCR_MAX_SIDE / Math.max(w, h));
+    const longSide = Math.max(w, h);
+    let scale = 1;
+    if (longSide > OCR_MAX_SIDE) scale = OCR_MAX_SIDE / longSide;
+    else if (longSide < OCR_MIN_SIDE) scale = Math.min(3, OCR_MIN_SIDE / longSide);
+    const W = Math.max(1, Math.round(w * scale)); const H = Math.max(1, Math.round(h * scale));
     const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(w * scale));
-    canvas.height = Math.max(1, Math.round(h * scale));
+    canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(bitmap, 0, 0, W, H);
     if (bitmap.close) bitmap.close();
-    // Scala di grigi con un leggero aumento del contrasto.
-    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+    const img = ctx.getImageData(0, 0, W, H);
     const d = img.data;
-    for (let i = 0; i < d.length; i += 4) {
-        let g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        g = Math.max(0, Math.min(255, (g - 128) * 1.25 + 128));
-        d[i] = d[i + 1] = d[i + 2] = g;
+    const n = W * H;
+    const gray = new Uint8ClampedArray(n);
+    const hist = new Uint32Array(256);
+    let sum = 0;
+    for (let i = 0, j = 0; j < n; i += 4, j++) {
+        const g = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) | 0;
+        gray[j] = g; hist[g]++; sum += g;
     }
-    ctx.putImageData(img, 0, 0);
-    return canvas;
+    // Sfondo scuro (es. screenshot in modalità scura): inverti, Tesseract vuole testo scuro su chiaro.
+    if (sum / n < 110) { for (let j = 0; j < n; j++) gray[j] = 255 - gray[j]; hist.reverse(); }
+    // Riduzione del rumore (foto con grana): media 3x3, leggera.
+    {
+        const src = gray.slice();
+        for (let y = 1; y < H - 1; y++) {
+            for (let x = 1; x < W - 1; x++) {
+                const k = y * W + x;
+                gray[k] = (src[k - W - 1] + src[k - W] + src[k - W + 1] + src[k - 1] + src[k] + src[k + 1] + src[k + W - 1] + src[k + W] + src[k + W + 1]) / 9;
+            }
+        }
+    }
+    // Contrasto: stira l'istogramma tra l'1% e il 99%.
+    let lo = 0, hi = 255, acc = 0;
+    for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= n * 0.01) { lo = v; break; } }
+    acc = 0;
+    for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= n * 0.01) { hi = v; break; } }
+    const range = Math.max(1, hi - lo);
+    for (let j = 0; j < n; j++) gray[j] = ((gray[j] - lo) * 255) / range;
+
+    const toCanvas = values => {
+        const c = document.createElement('canvas'); c.width = W; c.height = H;
+        const cx = c.getContext('2d');
+        const out = cx.createImageData(W, H); const o = out.data;
+        for (let i = 0, j = 0; j < n; i += 4, j++) { o[i] = o[i + 1] = o[i + 2] = values[j]; o[i + 3] = 255; }
+        cx.putImageData(out, 0, 0);
+        return c;
+    };
+    const clean = toCanvas(gray);
+
+    // Binarizzazione adattiva (Bradley): ogni pixel confrontato con la media della sua zona.
+    const integral = new Float64Array((W + 1) * (H + 1));
+    for (let y = 1; y <= H; y++) {
+        let row = 0;
+        for (let x = 1; x <= W; x++) {
+            row += gray[(y - 1) * W + (x - 1)];
+            integral[y * (W + 1) + x] = integral[(y - 1) * (W + 1) + x] + row;
+        }
+    }
+    const half = Math.max(8, Math.round(Math.max(W, H) / 32));
+    const bin = new Uint8ClampedArray(n);
+    for (let y = 0; y < H; y++) {
+        const y1 = Math.max(0, y - half), y2 = Math.min(H - 1, y + half);
+        for (let x = 0; x < W; x++) {
+            const x1 = Math.max(0, x - half), x2 = Math.min(W - 1, x + half);
+            const count = (x2 - x1 + 1) * (y2 - y1 + 1);
+            const total = integral[(y2 + 1) * (W + 1) + (x2 + 1)] - integral[y1 * (W + 1) + (x2 + 1)]
+                - integral[(y2 + 1) * (W + 1) + x1] + integral[y1 * (W + 1) + x1];
+            bin[y * W + x] = gray[y * W + x] * count < total * 0.85 ? 0 : 255;
+        }
+    }
+    const binary = toCanvas(bin);
+    return { clean, binary };
 }
 
 const ocrEnabled = () => document.getElementById('ocr').checked;
+let ocrParamsSet = false;
+async function recognizeCanvas(worker, canvas) {
+    const { data } = await worker.recognize(canvas, { rotateAuto: true }, { text: true, blocks: true });
+    return data || {};
+}
 async function runOcr(imageSource, onProgress) {
     ocrProgress = message => onProgress && onProgress(message);
     if (onProgress) onProgress(TEXT.ocrLoading);
+    let variants = null;
     try {
         const worker = await getOcrWorker();
-        const canvas = await prepareForOcr(imageSource);
-        const { data } = await worker.recognize(canvas, { rotateAuto: true });
-        canvas.width = canvas.height = 0;
-        return cleanOcrTextToMarkdown(data?.text || '');
+        if (!ocrParamsSet) {
+            await worker.setParameters({ preserve_interword_spaces: '1', user_defined_dpi: '300', tessedit_pageseg_mode: '3' });
+            ocrParamsSet = true;
+        }
+        variants = await prepareForOcr(imageSource);
+        // Prima la versione binarizzata (regge ombre e grana delle foto); se trova poco testo
+        // o è incerta prova quella pulita e tiene quella che legge più testo affidabile.
+        const quality = text => (text.match(/[\p{L}\p{N}]{2,}/gu) || []).join('').length;
+        let best = await recognizeCanvas(worker, variants.binary);
+        let bestText = ocrTextFromData(best);
+        if ((best.confidence || 0) < 80 || quality(bestText) < 40) {
+            const alt = await recognizeCanvas(worker, variants.clean);
+            const altText = ocrTextFromData(alt);
+            if (quality(altText) * (alt.confidence || 1) > quality(bestText) * (best.confidence || 1) * 1.05) { best = alt; bestText = altText; }
+        }
+        return cleanOcrTextToMarkdown(bestText);
     } catch (error) {
         console.error('[Doc2MD] OCR non riuscito:', error);
         throw new Error(TEXT.ocrFailed);
     } finally {
+        if (variants) { variants.clean.width = variants.clean.height = 0; variants.binary.width = variants.binary.height = 0; }
         ocrProgress = null;
     }
+}
+// Testo riga per riga, scartando le righe "spazzatura" (bordi, ombre, macchie lette come simboli).
+function ocrTextFromData(data) {
+    const lines = [];
+    (data.blocks || []).forEach(block => {
+        (block.paragraphs || []).forEach(par => {
+            (par.lines || []).forEach(line => {
+                const t = (line.text || '').replace(/\s+$/, '');
+                const letters = (t.match(/[\p{L}\p{N}]/gu) || []).length;
+                const visible = (t.match(/\S/g) || []).length;
+                if (!visible) return;
+                if (line.confidence < 30 && letters / visible < 0.6) return;
+                if (letters === 0) return;
+                lines.push(t.trim());
+            });
+            lines.push('');
+        });
+    });
+    const text = lines.join('\n').trim();
+    return text || data.text || '';
 }
 
 // ---------------------------------------------------------------------------
@@ -765,7 +868,7 @@ async function convertPdfToMarkdown(file, onProgress) {
         // Pagina senza testo selezionabile (scansione o immagine): OCR.
         if (pageMd.replace(/[^a-zA-ZÀ-ÿ0-9]/g, '').length < 25 && ocrEnabled()) {
             const base = page.getViewport({ scale: 1 });
-            const viewport = page.getViewport({ scale: Math.min(2.5, OCR_MAX_SIDE / Math.max(base.width, base.height)) });
+            const viewport = page.getViewport({ scale: Math.min(4, OCR_MAX_SIDE / Math.max(base.width, base.height)) });
             const canvas = document.createElement('canvas');
             canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
             await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
@@ -787,17 +890,32 @@ async function convertPdfToMarkdown(file, onProgress) {
 
 function cleanOcrTextToMarkdown(raw) {
     if (!raw || !raw.trim()) return '';
-    const lines = raw.split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim());
+    const lines = raw.split(/\r?\n/).map(l => l.replace(/[ \t]+/g, ' ').replace(/[|¦]{2,}/g, '').trim());
     const out = []; let para = [];
-    const flush = () => { if (para.length) { out.push(para.join(' ')); para = []; } };
-    for (const ln of lines) {
+    const flush = () => { if (para.length) { out.push(para.join('')); para = []; } };
+    const bullet = /^([•·▪‣●○◦■□➢➤►*–—«»-]|\d{1,2}[.)]|[a-z][.)])\s+/;
+    for (let i = 0; i < lines.length; i++) {
+        const ln = lines[i];
         if (!ln) { flush(); continue; }
-        if (/^[•·▪‣●*-]\s+/.test(ln)) { flush(); out.push('- ' + ln.replace(/^[•·▪‣●*-]\s+/, '')); continue; }
-        if (ln.length >= 3 && ln.length <= 60 && ln === ln.toUpperCase() && /[A-ZÀ-Ù]/.test(ln) && !/[.!?]$/.test(ln)) { flush(); out.push('### ' + ln); continue; }
-        para.push(ln);
+        if (bullet.test(ln)) {
+            flush();
+            const m = ln.match(bullet)[1];
+            out.push((/^\d|^[a-z][.)]/.test(m) ? m.replace(')', '.') + ' ' : '- ') + ln.replace(bullet, ''));
+            continue;
+        }
+        if (ln.length >= 3 && ln.length <= 60 && ln === ln.toUpperCase() && /[A-ZÀ-Ù]/.test(ln) && !/[.!?:,;]$/.test(ln)) { flush(); out.push('### ' + ln); continue; }
+        if (!para.length) { para.push(ln); continue; }
+        const prev = para[para.length - 1];
+        // Parola spezzata con il trattino a fine riga
+        if (/[a-zà-ù]-$/.test(prev) && /^[a-zà-ù]/.test(ln)) { para[para.length - 1] = prev.slice(0, -1); para.push(ln); continue; }
+        // Frase che continua: la riga precedente non chiude la frase e la nuova parte in minuscolo
+        const continues = !/[.!?:;]$/.test(prev) && /^[a-zà-ù(«"'0-9]/.test(ln);
+        if (continues) { para.push(' ' + ln); continue; }
+        // Righe brevi (indirizzi, scontrini, tabelle): mantieni l'a capo
+        flush(); para.push(ln);
     }
     flush();
-    return out.join('\n\n');
+    return out.join('\n\n').replace(/\n{3,}/g, '\n\n');
 }
 
 function isMeaningfulOcrText(text) {
@@ -975,6 +1093,7 @@ function render() {
             </div>
             ${item.state !== 'busy' ? `<button type="button" class="remove" aria-label="${esc(TEXT.remove)}" title="${esc(TEXT.remove)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ''}
             <div class="actions"></div>`;
+        item.el = el;
         el.querySelector('.remove')?.addEventListener('click', () => { items.splice(items.indexOf(item), 1); render(); });
         const actions = el.querySelector('.actions');
         const add = (label, handler, primary = false) => {
@@ -1016,7 +1135,12 @@ async function processQueue() {
                 const result = await convertDocumentToMarkdown(item.file, message => {
                     item.progress = message;
                     const now = Date.now();
-                    if (now - lastRender > 250) { lastRender = now; render(); }
+                    // Aggiorna solo il testo di stato: ricostruire la scheda la farebbe lampeggiare
+                    if (now - lastRender > 250) {
+                        lastRender = now;
+                        const st = item.el?.isConnected && item.el.querySelector('.status');
+                        if (st) st.textContent = `${TEXT.converting} ${item.progress || ''}`; else render();
+                    }
                 });
                 item.markdown = String(result.markdown || '').replace(/\n{3,}/g, '\n\n').trim() + '\n';
                 item.ocrUsed = Boolean(result.ocrUsed);

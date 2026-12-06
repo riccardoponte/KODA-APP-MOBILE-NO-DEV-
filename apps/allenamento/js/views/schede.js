@@ -18,7 +18,7 @@ export function renderSchede() {
   actions.appendChild(el('button', {
     class: 'btn primary',
     onclick: () => openProgramEditor(null)
-  }, '+ Nuova scheda'));
+  }, 'Crea scheda'));
   actions.appendChild(el('a', { class: 'btn ghost', href: '#/legenda' }, '📖 Legenda'));
   root.appendChild(actions);
   return root;
