@@ -257,16 +257,11 @@ function render(root) {
   noteCard.appendChild(ta);
   root.appendChild(noteCard);
 
-  // 5. Azioni finali
-  const actions = el('div', { class: 'stack wp-bottom-actions' });
+  // 5. Azioni finali affiancate (1 parola)
+  const actions = el('div', { class: 'pair-actions wp-bottom-actions' });
   actions.appendChild(el('button', {
     type: 'button',
-    class: 'btn primary full big',
-    onclick: () => openFinishSummary(root)
-  }, 'Termina e salva'));
-  actions.appendChild(el('button', {
-    type: 'button',
-    class: 'btn ghost full',
+    class: 'btn ghost',
     onclick: async () => {
       if (await confirm({
         title: 'Annulla workout',
@@ -277,7 +272,12 @@ function render(root) {
         cancelWorkout();
       }
     }
-  }, 'Annulla workout'));
+  }, 'Annulla'));
+  actions.appendChild(el('button', {
+    type: 'button',
+    class: 'btn primary',
+    onclick: () => openFinishSummary(root)
+  }, 'Termina'));
   root.appendChild(actions);
 
   if (preserveScroll) window.scrollTo(0, prevY);
