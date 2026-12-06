@@ -59,6 +59,11 @@
     .btn.small { min-height: 36px; padding: 0 12px; font-size: 13px; }
     .btn:disabled { opacity: .45; cursor: default; }
     .stack { display: flex; flex-direction: column; gap: 10px; }
+    .btn-row { display: flex; gap: 10px; }
+    .btn-row .btn.primary { flex: 1; }
+    .btn-row .btn.icon-only { width: 52px; flex: 0 0 52px; padding: 0; }
+    .btn-row .btn.icon-only span { display: none; }
+    .btn-row .btn.icon-only svg { width: 20px; height: 20px; }
     .row { display: flex; align-items: center; gap: 8px; }
     .row.between { justify-content: space-between; }
     .grow { flex: 1; min-width: 0; }
@@ -319,10 +324,10 @@
         </div>
         <div class="section-title"><span data-t="fileName">Nome del file</span></div>
         <input class="field" id="outName" maxlength="80">
-        <div class="stack" style="margin-top:16px">
+        <div class="btn-row" style="margin-top:16px">
             <button type="button" class="btn primary block" id="doSave"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-t="save">Salva PDF</span></button>
-            <button type="button" class="btn block" id="doShare" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span data-t="share">Condividi PDF</span></button>
-            <button type="button" class="btn block danger" id="doReset"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg><span data-t="reset">Ricomincia da capo</span></button>
+            <button type="button" class="btn block icon-only" id="doShare" hidden aria-label="Condividi PDF" title="Condividi PDF"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span data-t="share">Condividi PDF</span></button>
+            <button type="button" class="btn block danger icon-only" id="doReset" aria-label="Ricomincia da capo" title="Ricomincia da capo"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg><span data-t="reset">Ricomincia da capo</span></button>
         </div>
         <p class="note" data-t="exportNote">La firma inserita è un'immagine della tua firma (come una firma scansionata), non una firma digitale con certificato.</p>
     </section>
@@ -448,6 +453,7 @@ const EN = {
     sigPick: 'Choose the photo of your signature', removeBg: 'Remove white background', noImage: 'No image', sigSave: 'Save and put on the page'
 };
 if (LANG === 'en') document.querySelectorAll('[data-t]').forEach(el => { if (EN[el.dataset.t]) el.textContent = EN[el.dataset.t]; });
+if (LANG === 'en') [['doShare', 'Share PDF'], ['doReset', 'Start over']].forEach(([id, t]) => { const b = document.getElementById(id); if (b) { b.setAttribute('aria-label', t); b.title = t; } });
 if (LANG === 'en') document.getElementById('histSearch')?.setAttribute('placeholder', 'Search by name');
 if (LANG === 'en') { ['viewerClose', 'viewerSave', 'viewerDel', 'viewerEdit', 'viewerRename'].forEach((id, i) => document.getElementById(id)?.setAttribute('aria-label', ['Back', 'Download', 'Delete', 'Edit', 'Rename'][i])); document.getElementById('appBack')?.setAttribute('aria-label', 'Back'); document.getElementById('sigClose')?.setAttribute('aria-label', 'Close'); }
 const T = (it, en) => (LANG === 'en' ? en : it);

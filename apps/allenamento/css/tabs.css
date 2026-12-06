@@ -194,3 +194,7 @@ body[data-screen="tab"] #view .list-item.day-item { border-left: 4px solid var(-
 .ed-custom-set .ed-x svg { width: 10px; height: 10px; }
 .ed-sets-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
 .ed-add.small { min-height: 42px; }
+
+/* Coppie di pulsanti affiancate, anche su telefono */
+body[data-screen="tab"] #view .action-row { flex-direction: row; flex-wrap: nowrap; gap: 10px; }
+body[data-screen="tab"] #view .action-row > * { flex: 1 1 0; min-width: 0; }

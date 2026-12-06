@@ -140,8 +140,8 @@
     .actions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-right: -30px; }
     .actions .btn { width: 100%; }
 
-    .footer-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
-    .footer-actions .btn { width: 100%; min-height: 48px; font-size: 15px; }
+    .footer-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    .footer-actions .btn { width: 100%; min-height: 48px; font-size: 14px; padding: 0 12px; }
     #downloadAll { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
     #clear { background: transparent; }
     .note { margin-top: 20px; color: var(--muted); font-size: 12px; line-height: 1.5; text-align: center; }

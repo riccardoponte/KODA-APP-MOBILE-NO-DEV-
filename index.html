@@ -9906,9 +9906,10 @@
         /* Sezione Apps: schermata iniziale di un telefono dentro Koda */
         .koda-launcher {
             position: relative; overflow: hidden; isolation: isolate;
-            min-height: calc(100dvh - var(--bottom-nav-height, 70px) - 94px);
-            /* Attaccato alla barra in alto: annulla il margine interno della pagina (16px) */
-            margin: -16px -16px 0; padding: 52px 14px 24px;
+            /* Altezza esatta calcolata in JS (kodaFitLauncher) per arrivare fino alla barra in basso */
+            min-height: calc(100dvh - var(--bottom-nav-height, 70px) - 61px);
+            /* Attaccato alle barre: annulla il margine interno della pagina (16px) sopra, ai lati e sotto */
+            margin: -16px -16px -16px; padding: 52px 14px 24px;
             display: flex; flex-direction: column; align-items: center;
         }
         .koda-launcher::before {
@@ -11190,6 +11191,18 @@
 
             // App della sezione Apps. Ogni app è una pagina a sé nella cartella apps/,
             // aperta a tutto schermo dentro Koda (iframe dello stesso sito).
+            // La schermata Apps riempie lo spazio fino alla barra di navigazione, senza fasce nere.
+            window.kodaFitLauncher = () => requestAnimationFrame(() => {
+                const launcher = document.querySelector('.koda-launcher');
+                if (!launcher) return;
+                const top = launcher.getBoundingClientRect().top + window.scrollY;
+                const nav = document.querySelector('.nav-btn')?.closest('nav');
+                const navRect = nav && getComputedStyle(nav).display !== 'none' ? nav.getBoundingClientRect() : null;
+                // Barra in basso (telefono) oppure laterale (computer)
+                const bottom = navRect && navRect.top > window.innerHeight / 2 ? navRect.top : window.innerHeight;
+                launcher.style.minHeight = Math.max(0, Math.floor(bottom - top)) + 'px';
+            });
+            window.addEventListener('resize', () => window.kodaFitLauncher());
             const KODA_MINI_APPS = [
                 {
                     id: 'markdown',
@@ -15236,6 +15249,7 @@ ${filtersHTML}
                             <p class="koda-launcher-hint">${it ? 'Ogni app/file rimane 100% offline.' : 'Every app/file stays 100% offline.'}</p>
                         </section>`;
                     el.mainContent.appendChild(contentArea);
+                    window.kodaFitLauncher();
                 } else if (currentView === 'news') {
                     // Inizializza tab e filtro temporale corrente per le news
                     window.currentNewsTab = window.currentNewsTab || 'feed';
