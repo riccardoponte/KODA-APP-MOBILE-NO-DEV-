@@ -65,9 +65,10 @@
     .drop small { color: var(--muted); font-size: 12.5px; }
     .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); pointer-events: none; }
     .files { display: flex; flex-direction: column; gap: 10px; }
-    .file { position: relative; display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; padding: 12px 44px 12px 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); animation: in .3s ease both; }
+    .file { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; padding: 12px 44px 12px 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); animation: in .3s ease both; }
     .file .ext { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 10.5px; font-weight: 900; color: #fff; background: #e5484d; text-transform: uppercase; }
     .file .ext.img { background: #8e5bd8; }
+    .file > div { min-width: 0; }
     .file b { display: block; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .file span { color: var(--muted); font-size: 12.5px; }
     .x { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--card-2); color: var(--muted); cursor: pointer; }

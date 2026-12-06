@@ -7,7 +7,7 @@
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v64';
+const CACHE_VERSION = 'koda-v65';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const PREFS_CACHE = 'koda-prefs'; // non versionato: conserva preferenze/stato tra gli aggiornamenti
@@ -93,7 +93,8 @@ self.addEventListener('fetch', (event) => {
     if (isApi) return; // lascia gestire alla rete
 
     // Richieste di navigazione: network-first con fallback alla shell offline
-    if (req.mode === 'navigate') {
+    // Solo la pagina principale: le mini-app in iframe (destination 'iframe') seguono le regole sotto
+    if (req.mode === 'navigate' && req.destination !== 'iframe') {
         event.respondWith((async () => {
             try {
                 const preload = await event.preloadResponse;
@@ -128,7 +129,8 @@ self.addEventListener('fetch', (event) => {
     if (isCoreModule) {
         event.respondWith((async () => {
             try {
-                const response = await fetch(req);
+                // no-cache: chiede sempre al server se il file è cambiato (niente versioni vecchie dalla cache HTTP)
+                const response = await fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' });
                 if (!response.ok) throw new Error(`Core asset failed with ${response.status}`);
                 const cache = await caches.open(APP_SHELL_CACHE);
                 await cache.put(req, response.clone());
