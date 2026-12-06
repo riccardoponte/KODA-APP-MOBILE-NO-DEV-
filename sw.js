@@ -7,7 +7,7 @@
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v99';
+const CACHE_VERSION = 'koda-v101';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const PREFS_CACHE = 'koda-prefs'; // non versionato: conserva preferenze/stato tra gli aggiornamenti
@@ -17,6 +17,12 @@ const MAX_RUNTIME_ENTRIES = 120;
 const APP_SHELL = [
     './',
     './index.html',
+    './css/koda.css',
+    './css/koda-overlays.css',
+    './css/koda-design.css',
+    './js/translations.js',
+    './js/app.js',
+    './js/extras.js',
     './apps/markdown.html',
     './apps/markitdown-icon.svg',
     './apps/craftpdf.html',
@@ -121,6 +127,12 @@ self.addEventListener('fetch', (event) => {
     const isCoreModule = url.origin === self.location.origin && (
         [
             '/index.html',
+            '/css/koda.css',
+            '/css/koda-overlays.css',
+            '/css/koda-design.css',
+            '/js/translations.js',
+            '/js/app.js',
+            '/js/extras.js',
             '/apps/markdown.html',
             '/apps/craftpdf.html',
             '/manifest.json'
