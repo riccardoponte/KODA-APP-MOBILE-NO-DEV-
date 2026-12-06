@@ -14,14 +14,12 @@ export function renderSchede() {
   });
   root.appendChild(progGrid);
 
-  const actions = el('div', { class: 'action-row', style: { marginTop: '8px' } });
+  const actions = el('div', { class: 'pair-actions' });
   actions.appendChild(el('button', {
-    class: 'btn primary full',
+    class: 'btn primary',
     onclick: () => openProgramEditor(null)
-  }, '+ Crea scheda custom'));
-
-  actions.appendChild(el('a', { class: 'btn ghost full', href: '#/legenda' },
-    '📖 Legenda tecniche'));
+  }, '+ Nuova scheda'));
+  actions.appendChild(el('a', { class: 'btn ghost', href: '#/legenda' }, '📖 Legenda'));
   root.appendChild(actions);
   return root;
 }

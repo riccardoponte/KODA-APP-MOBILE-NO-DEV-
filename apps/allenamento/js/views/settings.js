@@ -3,90 +3,101 @@ import { settings, exportAll, importAll, wipeAll, progress } from '../storage.js
 import { techniqueLegend } from '../data/exercises.js';
 import { programs } from '../data/exercises.js';
 
+const ICONS = {
+  sound: '<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+  vibe: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9v6M21 9v6"/>',
+  rest: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
+  last: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+  down: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+  up: '<path d="M12 21V9M7 14l5-5 5 5M5 3h14"/>',
+  book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+  dumbbell: '<path d="M7 12h10M5 8v8M3 10v4M19 8v8M21 10v4"/>'
+};
+const ico = (name) => {
+  const box = el('span', { class: 'opt-ico' });
+  box.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+  return box;
+};
+const chevron = () => { const c = el('span', { class: 'opt-chev' }); c.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'; return c; };
+
 export function renderSettings() {
-  const root = el('div', { class: 'view-section stack' });
+  const root = el('div', { class: 'view-section stack opt-screen' });
   const s = settings.get();
 
-  // Preferenze
-  root.appendChild(el('div', { class: 'section-title' }, 'Preferenze'));
-  const card = el('div', { class: 'card stack' });
-
-  // Tema: segue quello di Koda (Impostazioni di Koda > Tema)
-  const themeRow = el('div', { class: 'row between', style: { display: 'none' } });
-  themeRow.appendChild(el('span', {}, 'Tema'));
-  const themeSel = el('select', { class: 'select', style: { width: 'auto' } });
-  ['dark', 'light'].forEach(v => {
-    const o = el('option', { value: v }, v === 'dark' ? 'Scuro' : 'Chiaro');
-    if (s.theme === v) o.selected = true;
-    themeSel.appendChild(o);
-  });
-  themeSel.onchange = () => {
-    settings.set({ theme: themeSel.value });
-    applyTheme(themeSel.value);
-  };
-  themeRow.appendChild(themeSel);
-  card.appendChild(themeRow);
-
-  card.appendChild(toggle('Suoni timer', s.sound, v => { settings.set({ sound: v }); }));
-  card.appendChild(toggle('Vibrazione', s.vibration, v => { settings.set({ vibration: v }); }));
-  card.appendChild(toggle('Avvia recupero automatico', s.autoStartRest, v => { settings.set({ autoStartRest: v }); }));
-  card.appendChild(toggle('Mostra "ultima volta"', s.showLast, v => { settings.set({ showLast: v }); }));
-  root.appendChild(card);
+  // Allenamento
+  root.appendChild(el('div', { class: 'section-title' }, 'Allenamento'));
+  const prefs = el('div', { class: 'opt-group' });
+  prefs.appendChild(toggle('sound', 'Suoni timer', s.sound, v => settings.set({ sound: v })));
+  prefs.appendChild(toggle('vibe', 'Vibrazione', s.vibration, v => settings.set({ vibration: v })));
+  prefs.appendChild(toggle('rest', 'Avvia recupero automatico', s.autoStartRest, v => settings.set({ autoStartRest: v })));
+  prefs.appendChild(toggle('last', 'Mostra "ultima volta"', s.showLast, v => settings.set({ showLast: v })));
+  root.appendChild(prefs);
 
   // Progresso schede
   root.appendChild(el('div', { class: 'section-title' }, 'Progresso schede'));
-  const progList = el('div', { class: 'grid-cards' });
+  const progGroup = el('div', { class: 'opt-group' });
   programs.forEach(p => {
     const pr = progress.get(p.id);
-    const row = el('div', { class: 'card compact row between' });
-    row.appendChild(el('div', {}, el('strong', {}, p.name), ' ', el('span', { class: 'small muted' }, `Sett. ${pr.week} · Giorno ${pr.day}`)));
-    row.appendChild(el('button', { class: 'btn small ghost', onclick: async () => {
+    const row = el('div', { class: 'opt-row' });
+    const badge = ico('dumbbell'); badge.style.setProperty('--pc', p.color); badge.classList.add('tinted');
+    row.appendChild(badge);
+    row.appendChild(el('div', { class: 'opt-text' },
+      el('div', { class: 'opt-label' }, p.name),
+      el('div', { class: 'opt-sub' }, `Sett. ${pr.week} · Giorno ${pr.day}`)));
+    row.appendChild(el('button', { class: 'opt-pill', onclick: async () => {
       if (await confirm({ title: 'Reset progresso', message: `Riportare ${p.name} alla Settimana 1?`, danger: true, confirmLabel: 'Reset' })) {
         progress.set(p.id, 1, 1); toast('Reset eseguito'); location.reload();
       }
-    }}, 'Reset'));
-    progList.appendChild(row);
+    }}, 'Azzera'));
+    progGroup.appendChild(row);
   });
-  root.appendChild(progList);
+  root.appendChild(progGroup);
 
-  // Backup
-  root.appendChild(el('div', { class: 'section-title' }, 'Backup'));
-  const backupCard = el('div', { class: 'card action-row' });
-  backupCard.appendChild(el('button', { class: 'btn primary full', onclick: exportData }, '⬇ Esporta dati (JSON)'));
+  // Dati e riferimenti
+  root.appendChild(el('div', { class: 'section-title' }, 'Dati'));
+  const data = el('div', { class: 'opt-group' });
   const importInput = el('input', { type: 'file', accept: 'application/json', style: { display: 'none' } });
   importInput.onchange = importData;
-  backupCard.appendChild(el('button', { class: 'btn ghost full', onclick: () => importInput.click() }, '⬆ Importa dati'));
-  backupCard.appendChild(importInput);
-  root.appendChild(backupCard);
+  data.appendChild(linkRow('down', 'Esporta backup', 'Salva workout, cibo e impostazioni in un file', exportData));
+  data.appendChild(linkRow('up', 'Importa backup', 'Ripristina i dati da un file salvato', () => importInput.click()));
+  data.appendChild(linkRow('book', 'Legenda tecniche', 'WU, F, W, B, SST, Drop, Rest pause', () => { location.hash = '#/legenda'; }));
+  data.appendChild(importInput);
+  root.appendChild(data);
 
-  // Legenda
-  root.appendChild(el('div', { class: 'section-title' }, 'Riferimenti'));
-  root.appendChild(el('a', { class: 'btn ghost full', href: '#/legenda' }, '📖 Legenda tecniche'));
-
-  // Danger zone
-  root.appendChild(el('div', { class: 'section-title' }, 'Zona pericolosa'));
-  root.appendChild(el('button', { class: 'btn danger full', onclick: async () => {
+  const danger = el('div', { class: 'opt-group' });
+  const wipe = linkRow('trash', 'Cancella tutti i dati', null, async () => {
     if (await confirm({ title: 'Cancellare tutto?', message: 'TUTTI i workout, dati food e impostazioni verranno persi. Azione irreversibile.', danger: true, confirmLabel: 'Cancella tutto' })) {
       wipeAll(); toast('Tutto azzerato'); setTimeout(() => location.reload(), 500);
     }
-  }}, '🗑 Cancella tutti i dati'));
+  });
+  wipe.classList.add('danger');
+  danger.appendChild(wipe);
+  root.appendChild(danger);
 
-  // App info
-  root.appendChild(el('div', { class: 'empty', style: { marginTop: '24px' } },
-    el('div', { class: 'small muted' }, 'Allen.AI — schede e alimentazione'),
-    el('div', { class: 'tiny faint' }, 'v1.0 · dati salvati solo sul tuo dispositivo')
-  ));
-
+  root.appendChild(el('div', { class: 'opt-foot' }, 'Allen.AI · v1.0 · dati salvati solo sul tuo dispositivo'));
   return root;
 }
 
-function toggle(label, value, onChange) {
-  const row = el('label', { class: 'row between', style: { cursor: 'pointer' } });
-  row.appendChild(el('span', {}, label));
-  const sw = el('input', { type: 'checkbox', style: { width: '40px', height: '24px' } });
-  sw.checked = value;
+function linkRow(icon, label, sub, onClick) {
+  const row = el('button', { class: 'opt-row opt-link', type: 'button', onclick: onClick });
+  row.appendChild(ico(icon));
+  const text = el('div', { class: 'opt-text' }, el('div', { class: 'opt-label' }, label));
+  if (sub) text.appendChild(el('div', { class: 'opt-sub' }, sub));
+  row.appendChild(text);
+  row.appendChild(chevron());
+  return row;
+}
+
+function toggle(icon, label, value, onChange) {
+  const row = el('label', { class: 'opt-row' });
+  row.appendChild(ico(icon));
+  row.appendChild(el('div', { class: 'opt-text' }, el('div', { class: 'opt-label' }, label)));
+  const sw = el('input', { type: 'checkbox', class: 'opt-switch-input' });
+  sw.checked = !!value;
   sw.onchange = () => onChange(sw.checked);
   row.appendChild(sw);
+  row.appendChild(el('span', { class: 'opt-switch', 'aria-hidden': 'true' }));
   return row;
 }
 
