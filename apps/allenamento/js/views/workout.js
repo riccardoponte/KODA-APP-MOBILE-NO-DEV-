@@ -38,6 +38,7 @@ function buildExerciseState(ex) {
     timed: ex.timed || 0,
     rest: ex.rest || 0,
     reps: ex.reps,
+    setReps: Array.isArray(ex.setReps) ? ex.setReps.slice() : null,
     sets: Array.from({ length: setsCount }, () => makeSetState(superset)),
     skipped: false
   };
@@ -218,7 +219,7 @@ function renderExercise(ex, idx, root) {
   }, '✏️'));
   nameWrap.appendChild(nameRow);
   const meta = el('div', { class: 'ex-meta' });
-  meta.appendChild(document.createTextNode(`${ex.sets.length} × ${ex.reps}`));
+  meta.appendChild(document.createTextNode(ex.setReps ? `${ex.sets.length} serie: ${ex.setReps.join(' · ')}` : `${ex.sets.length} × ${ex.reps}`));
   if (ex.rest) meta.appendChild(document.createTextNode(` · 🕐 ${ex.rest}s`));
   if (ex.morning) { meta.appendChild(el('span', { class: 'chip warning', style: { marginLeft: '6px' } }, '🌅')); }
   nameWrap.appendChild(meta);
@@ -427,7 +428,8 @@ function renderSetRow(ex, si, root, exIdx) {
   row.appendChild(wi);
 
   // Reps / sec
-  const ri = el('input', { class: 'input', type: 'number', inputmode: 'numeric', placeholder: ex.timed ? String(ex.timed) : '0' });
+  const target = ex.setReps?.[si];
+  const ri = el('input', { class: 'input', type: 'number', inputmode: 'numeric', placeholder: ex.timed ? String(ex.timed) : (target ? String(target).replace(/[^0-9]/g, '') || '0' : '0') });
   ri.value = s.reps;
   ri.onchange = () => { s.reps = ri.value; save(); };
   row.appendChild(ri);

@@ -79,7 +79,9 @@ export function renderWeek(programId, weekNum) {
 
   const daysGrid = el('div', { class: 'grid-cards' });
   week.days.forEach(d => {
-    const item = el('a', { class: 'list-item', href: `#/schede/${p.id}/${week.number}/${d.number}` });
+    const item = el('a', { class: 'list-item day-item', href: `#/schede/${p.id}/${week.number}/${d.number}` });
+    item.style.setProperty('--dc', dayColor(d.number));
+    item.appendChild(el('span', { class: 'ed-day-dot' }, `G${d.number}`));
     const lead = el('div', { class: 'lead' });
     lead.appendChild(el('div', { class: 'title' }, d.title));
     lead.appendChild(el('div', { class: 'sub' },
@@ -248,9 +250,10 @@ function renderWeeksEditor(wrap, draft) {
 
     w.days.forEach((d, di) => {
       const dCard = el('div', { class: 'ed-day' + (d.rest ? ' rest' : '') });
+      dCard.style.setProperty('--dc', dayColor(d.number));
       const dt = el('input', { class: 'ed-title small', placeholder: `Giorno ${d.number}`, 'aria-label': 'Titolo giorno' });
       dt.value = d.title || ''; dt.oninput = () => { d.title = dt.value; };
-      dCard.appendChild(el('div', { class: 'ed-head' }, dt,
+      dCard.appendChild(el('div', { class: 'ed-head' }, el('span', { class: 'ed-day-dot' }, `G${d.number}`), dt,
         edSwitch('Riposo', d.rest, v => { d.rest = v; if (v) d.exercises = []; renderWeeksEditor(wrap, draft); }),
         xBtn('Elimina giorno', () => {
           if (w.days.length === 1) { toast('Almeno un giorno', 'error'); return; }
@@ -266,14 +269,7 @@ function renderWeeksEditor(wrap, draft) {
           exName.value = ex.name || ''; exName.oninput = () => { ex.name = exName.value; };
           exRow.appendChild(el('div', { class: 'ed-ex-head' }, exName,
             xBtn('Elimina esercizio', () => { d.exercises.splice(ei, 1); renderWeeksEditor(wrap, draft); })));
-          const setsI = el('input', { class: 'input', type: 'number', inputmode: 'numeric', min: '1' });
-          setsI.value = ex.sets || ''; setsI.oninput = () => { ex.sets = parseInt(setsI.value, 10) || 1; };
-          const repsI = el('input', { class: 'input', placeholder: '8-10' });
-          repsI.value = ex.reps || ''; repsI.oninput = () => { ex.reps = repsI.value; };
-          const restI = el('input', { class: 'input', type: 'number', inputmode: 'numeric', min: '0' });
-          restI.value = ex.rest || ''; restI.oninput = () => { ex.rest = parseInt(restI.value, 10) || 0; };
-          exRow.appendChild(el('div', { class: 'ed-ex-meta' },
-            field('Serie', setsI), field('Ripetizioni', repsI), field('Recupero (s)', restI)));
+          exRow.appendChild(renderSetsEditor(ex));
           dCard.appendChild(exRow);
         });
         dCard.appendChild(el('button', {
@@ -303,4 +299,77 @@ function renderWeeksEditor(wrap, draft) {
       renderWeeksEditor(wrap, draft);
     }
   }, '+ Settimana'));
+}
+
+// Colore di ogni giorno: aiuta a capire a colpo d'occhio cosa si sta creando
+const DAY_COLORS = ['#3498db', '#e67e22', '#9b59b6', '#1abc9c', '#e84393', '#f1c40f', '#2ecc71'];
+export const dayColor = n => DAY_COLORS[(Math.max(1, n) - 1) % DAY_COLORS.length];
+
+// Serie di un esercizio: ripetizioni uguali, a tempo o personalizzate serie per serie
+function exMode(ex) { return ex.setReps ? 'custom' : (ex.timed ? 'timed' : 'reps'); }
+function renderSetsEditor(ex) {
+  const box = el('div', { class: 'ed-sets' });
+  const draw = () => {
+    box.innerHTML = '';
+    const mode = exMode(ex);
+    const seg = el('div', { class: 'ed-seg', role: 'tablist' });
+    [['reps', 'Ripetizioni'], ['timed', 'A tempo'], ['custom', 'Personalizzate']].forEach(([v, label]) => {
+      seg.appendChild(el('button', { type: 'button', role: 'tab', 'aria-pressed': String(mode === v), onclick: () => { setMode(ex, v); draw(); } }, label));
+    });
+    box.appendChild(seg);
+
+    const restI = el('input', { class: 'input', type: 'number', inputmode: 'numeric', min: '0' });
+    restI.value = ex.rest ?? ''; restI.oninput = () => { ex.rest = parseInt(restI.value, 10) || 0; };
+
+    if (mode === 'custom') {
+      const list = el('div', { class: 'ed-custom' });
+      ex.setReps.forEach((r, i) => {
+        const inp = el('input', { class: 'input', placeholder: 'reps', 'aria-label': `Serie ${i + 1}` });
+        inp.value = r; inp.oninput = () => { ex.setReps[i] = inp.value.trim(); syncCustom(ex); };
+        const cell = el('div', { class: 'ed-custom-set' }, el('span', { class: 'ed-label' }, `Serie ${i + 1}`), inp);
+        if (ex.setReps.length > 1) cell.appendChild(xBtn('Elimina serie', () => { ex.setReps.splice(i, 1); syncCustom(ex); draw(); }));
+        list.appendChild(cell);
+      });
+      box.appendChild(list);
+      box.appendChild(el('div', { class: 'ed-sets-foot' },
+        el('button', { type: 'button', class: 'ed-add small', onclick: () => { ex.setReps.push(ex.setReps[ex.setReps.length - 1] || '10'); syncCustom(ex); draw(); } }, '+ Serie'),
+        field('Recupero (s)', restI)));
+      return;
+    }
+
+    const setsI = el('input', { class: 'input', type: 'number', inputmode: 'numeric', min: '1' });
+    setsI.value = ex.sets || ''; setsI.oninput = () => { ex.sets = parseInt(setsI.value, 10) || 1; };
+    let second;
+    if (mode === 'timed') {
+      const secI = el('input', { class: 'input', type: 'number', inputmode: 'numeric', min: '5', placeholder: '30' });
+      secI.value = ex.timed || ''; secI.oninput = () => { ex.timed = parseInt(secI.value, 10) || 0; ex.reps = ex.timed ? `${ex.timed}s` : ''; };
+      second = field('Secondi', secI);
+    } else {
+      const repsI = el('input', { class: 'input', placeholder: '8-10' });
+      repsI.value = ex.reps || ''; repsI.oninput = () => { ex.reps = repsI.value; };
+      second = field('Ripetizioni', repsI);
+    }
+    box.appendChild(el('div', { class: 'ed-ex-meta' }, field('Serie', setsI), second, field('Recupero (s)', restI)));
+  };
+  draw();
+  return box;
+}
+function syncCustom(ex) {
+  ex.sets = ex.setReps.length;
+  ex.reps = ex.setReps.map(r => r || '?').join('-');
+}
+function setMode(ex, mode) {
+  const n = Math.max(1, ex.sets || 3);
+  if (mode === 'custom') {
+    const base = ex.timed ? '10' : (String(ex.reps || '10').split('-')[0] || '10');
+    ex.setReps = ex.setReps || Array.from({ length: n }, () => base);
+    delete ex.timed;
+    syncCustom(ex);
+  } else if (mode === 'timed') {
+    delete ex.setReps;
+    ex.sets = n; ex.timed = ex.timed || 30; ex.reps = `${ex.timed}s`;
+  } else {
+    delete ex.setReps; delete ex.timed;
+    ex.sets = n; if (!ex.reps || /s$/.test(ex.reps) || ex.reps.includes('-') && ex.reps.split('-').length === n) ex.reps = '10';
+  }
 }

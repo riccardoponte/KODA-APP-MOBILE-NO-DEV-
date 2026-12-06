@@ -173,3 +173,24 @@ body[data-screen="tab"] #view .btn { height: auto; padding-top: 10px; padding-bo
 .ed-ex-meta .ed-label { text-align: center; font-size: .68rem; }
 .ed-add { border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, var(--border)); background: none; color: var(--accent); border-radius: 999px; min-height: 40px; font: inherit; font-weight: 700; font-size: .88rem; cursor: pointer; }
 .ed-add.big { min-height: 48px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+
+/* Giorni con colori diversi */
+.ed-day { border-left: 4px solid var(--dc, var(--border)); background: linear-gradient(90deg, color-mix(in srgb, var(--dc, transparent) 9%, var(--bg-3)), var(--bg-3) 60%); }
+.ed-day-dot { min-width: 30px; height: 26px; padding: 0 6px; flex: 0 0 auto; border-radius: 8px; display: grid; place-items: center; font-weight: 900; font-size: .74rem; background: color-mix(in srgb, var(--dc) 22%, transparent); color: var(--dc); }
+.ed-day .ed-add { border-color: color-mix(in srgb, var(--dc) 50%, var(--border)); color: var(--dc); }
+.ed-day .opt-switch-input:checked + .opt-switch { background: var(--dc); }
+body[data-screen="tab"] #view .list-item.day-item { border-left: 4px solid var(--dc); }
+
+/* Tipo di serie */
+.ed-sets { display: flex; flex-direction: column; gap: 8px; }
+.ed-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; border-radius: 12px; background: var(--bg-3); }
+.ed-seg button { border: 0; border-radius: 9px; padding: 8px 4px; background: none; color: var(--text-dim); font: inherit; font-size: .76rem; font-weight: 700; cursor: pointer; }
+.ed-seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.ed-custom { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.ed-custom-set { position: relative; display: flex; flex-direction: column; gap: 4px; }
+.ed-custom-set .ed-label { text-align: center; font-size: .68rem; }
+.ed-custom-set .input { text-align: center; padding: 10px 6px; }
+.ed-custom-set .ed-x { position: absolute; top: 12px; right: -6px; width: 22px; height: 22px; }
+.ed-custom-set .ed-x svg { width: 10px; height: 10px; }
+.ed-sets-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
+.ed-add.small { min-height: 42px; }
