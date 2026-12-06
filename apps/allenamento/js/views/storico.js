@@ -202,7 +202,6 @@ export function renderWorkoutDetail(id) {
         line.appendChild(el('div', { class: 'mono', style: { width: '30px' } }, '#' + (si+1)));
         line.appendChild(el('div', { class: 'mono', style: { flex: 1 } },
           `${s.weight || '–'}kg × ${s.reps || '–'}${ex.timed ? 's' : ''}`));
-        if (s.rpe) line.appendChild(el('span', { class: 'chip' }, 'RPE ' + s.rpe));
         if (s.done) line.appendChild(el('span', { class: 'chip success' }, '✓'));
         card.appendChild(line);
         if (s.note) card.appendChild(el('div', { class: 'small muted', style: { paddingLeft: '36px' } }, '— ' + s.note));

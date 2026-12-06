@@ -130,7 +130,7 @@ export function modal({ title, body, actions, onClose, onAfterClose, className =
     if (e.target === backdrop) close(false);
   }});
   function onPop() {
-    if (history.state?.allenModal !== modalId) close(true);
+    if ((history.state?.allenModal || 0) < modalId) close(true);
   }
   window.addEventListener('popstate', onPop);
 

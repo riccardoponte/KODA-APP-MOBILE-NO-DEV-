@@ -54,7 +54,7 @@ export function renderWeek(programId, weekNum) {
       customActions.appendChild(el('button', {
         class: 'btn ghost full',
         onclick: () => openProgramEditor(p.id)
-      }, '✎ Modifica scheda'));
+      }, 'Modifica'));
       customActions.appendChild(el('button', {
         class: 'btn danger full',
         onclick: async () => {
@@ -64,7 +64,7 @@ export function renderWeek(programId, weekNum) {
             location.hash = '#/schede';
           }
         }
-      }, '🗑 Elimina scheda'));
+      }, 'Elimina'));
       root.appendChild(customActions);
     }
 
@@ -97,7 +97,7 @@ export function renderWeek(programId, weekNum) {
   root.appendChild(el('button', {
     class: 'btn ghost full', style: { marginTop: '12px' },
     onclick: () => { progress.set(p.id, week.number, week.days[0]?.number || 1); location.hash = '#/home'; }
-  }, '↺ Imposta questa settimana come attuale'));
+  }, 'Usa settimana'));
 
   return root;
 }
@@ -124,11 +124,21 @@ export function renderDay(programId, weekNum, dayNum) {
   const exGrid = el('div', { class: 'grid-cards' });
   day.exercises.forEach((ex, i) => {
     const card = el('div', { class: 'card' });
-    card.appendChild(el('div', { class: 'card-title' }, `${i+1}. ${ex.name}`));
+    if (ex.supersetGroup) {
+      card.style.borderLeft = `4px solid ${supersetColor(ex.supersetGroup)}`;
+    } else if (ex.color) {
+      card.style.borderLeft = `4px solid ${ex.color}`;
+    }
+    card.appendChild(el('div', { class: 'card-title' }, `${i + 1}. ${ex.name}`));
     const meta = el('div', { class: 'row wrap', style: { marginTop: '4px', gap: '6px' } });
     meta.appendChild(el('span', { class: 'chip' }, `${ex.sets} serie`));
-    meta.appendChild(el('span', { class: 'chip' }, ex.reps));
+    meta.appendChild(el('span', { class: 'chip' }, ex.reps || '—'));
     if (ex.rest) meta.appendChild(el('span', { class: 'chip' }, `🕐 ${ex.rest}s`));
+    if (ex.supersetGroup) {
+      const ss = el('span', { class: 'chip mwp-ss-chip' }, `Superset ${ex.supersetGroup}`);
+      ss.style.setProperty('--sc', supersetColor(ex.supersetGroup));
+      meta.appendChild(ss);
+    }
     if (ex.morning) meta.appendChild(el('span', { class: 'chip warning' }, '🌅 mattino'));
     card.appendChild(meta);
     if (ex.pattern) {
@@ -137,6 +147,12 @@ export function renderDay(programId, weekNum, dayNum) {
       card.appendChild(pat);
     }
     if (ex.notes) card.appendChild(el('div', { class: 'ex-notes' }, ex.notes));
+    if (ex.instructions) {
+      card.appendChild(el('details', { class: 'mwp-howto', style: { marginTop: '8px' } },
+        el('summary', {}, 'Come eseguirlo'),
+        el('div', { class: 'mwp-howto-body' }, ex.instructions)
+      ));
+    }
     if (ex.superset) {
       const ss = el('div', { class: 'small muted', style: { marginTop: '4px' } },
         '🔁 ' + ex.superset.map(s => s.name).join(' → '));
@@ -150,61 +166,616 @@ export function renderDay(programId, weekNum, dayNum) {
     class: 'btn primary full big',
     href: `#/workout/${programId}/${weekNum}/${dayNum}`,
     style: { marginTop: '16px' }
-  }, '▶ Inizia allenamento'));
+  }, 'Inizia'));
 
   return root;
 }
 
-// ===== Editor scheda custom =====
+// ===== Colori e utility condivise =====
 const X_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const CHEV_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+
 const COLORS = ['#1DB954', '#3498db', '#9b59b6', '#e74c3c', '#f39c12', '#1abc9c', '#e84393', '#95a5a6'];
-const xBtn = (label, onClick) => { const b = el('button', { type: 'button', class: 'ed-x', 'aria-label': label, onclick: onClick }); b.innerHTML = X_ICON; return b; };
-function field(label, input) { return el('label', { class: 'ed-field' }, el('span', { class: 'ed-label' }, label), input); }
+const DAY_COLORS = ['#3498db', '#e67e22', '#9b59b6', '#1abc9c', '#e84393', '#f1c40f', '#2ecc71'];
+const SUPERSET_COLORS = ['#9b59b6', '#e67e22', '#1abc9c', '#e84393', '#3498db', '#f1c40f'];
+const REST_PRESETS = [0, 30, 60, 90, 120, 180];
+const SET_TYPES = [
+  { id: 'normal', code: 'N', pattern: 'W', label: 'Normale', desc: 'Serie allenante standard' },
+  { id: 'warmup', code: 'WU', pattern: 'WU', label: 'Warm Up', desc: 'Riscaldamento' },
+  { id: 'drop', code: 'DROP', pattern: 'DROP', label: 'Drop Set', desc: 'Serie a scalare senza recupero' }
+];
+
+export const dayColor = n => DAY_COLORS[(Math.max(1, n) - 1) % DAY_COLORS.length];
+function supersetColor(n) { return SUPERSET_COLORS[(Math.max(1, n) - 1) % SUPERSET_COLORS.length]; }
+
+function xBtn(label, onClick) {
+  const b = el('button', { type: 'button', class: 'ed-x', 'aria-label': label, onclick: onClick });
+  b.innerHTML = X_ICON;
+  return b;
+}
+function field(label, input) {
+  return el('label', { class: 'ed-field' }, el('span', { class: 'ed-label' }, label), input);
+}
 function edSwitch(label, checked, onChange) {
   const row = el('label', { class: 'ed-switch' });
   const c = el('input', { type: 'checkbox', class: 'opt-switch-input' });
-  c.checked = !!checked; c.onchange = () => onChange(c.checked);
+  c.checked = !!checked;
+  c.onchange = () => onChange(c.checked);
   row.append(el('span', {}, label), c, el('span', { class: 'opt-switch', 'aria-hidden': 'true' }));
   return row;
 }
 
+// ===== Normalizzazione esercizi tra formato compatto Allen.AI e serie dettagliate My Workout Plan =====
+function exerciseToDraft(ex) {
+  const isTimed = !!(ex.timed || ex.tracking === 'duration' || ex.tracking === 'distance');
+  let setItems;
+  if (Array.isArray(ex.setItems) && ex.setItems.length) {
+    setItems = ex.setItems.map(s => ({
+      type: s.type || 'normal',
+      reps: s.reps != null ? String(s.reps) : (isTimed ? String(ex.timed || 45) : '10'),
+      weight: s.weight != null ? String(s.weight) : ''
+    }));
+  } else {
+    const count = Math.max(1, ex.sets || (Array.isArray(ex.setReps) ? ex.setReps.length : 3));
+    setItems = Array.from({ length: count }, (_, i) => {
+      const pTag = Array.isArray(ex.pattern) ? ex.pattern[i] : null;
+      const type = pTag === 'WU' ? 'warmup' : (pTag === 'DROP' ? 'drop' : 'normal');
+      let repVal;
+      if (isTimed) {
+        const raw = Array.isArray(ex.setReps) && ex.setReps[i] ? String(ex.setReps[i]).replace(/s$/i, '') : String(ex.timed || 45);
+        repVal = raw || '45';
+      } else {
+        repVal = Array.isArray(ex.setReps) && ex.setReps[i] ? String(ex.setReps[i]) : String(ex.reps || '10');
+      }
+      const wVal = Array.isArray(ex.setWeights) && ex.setWeights[i] != null ? String(ex.setWeights[i]) : '';
+      return { type, reps: repVal, weight: wVal };
+    });
+  }
+
+  return {
+    name: ex.name || '',
+    tracking: isTimed ? 'duration' : (ex.tracking || 'weight'),
+    bodyPart: ex.bodyPart || '',
+    equipment: ex.equipment || '',
+    muscles: Array.isArray(ex.muscles) ? ex.muscles.map(m => ({ name: m.name, score: m.score ?? 8 })) : [],
+    color: ex.color || COLORS[0],
+    rest: ex.rest != null ? ex.rest : 60,
+    notes: ex.notes || '',
+    instructions: ex.instructions || '',
+    supersetGroup: ex.supersetGroup || null,
+    setItems
+  };
+}
+
+function draftToExercise(d) {
+  const isTimed = d.tracking === 'duration' || d.tracking === 'distance';
+  const items = (d.setItems && d.setItems.length)
+    ? d.setItems
+    : [{ type: 'normal', reps: isTimed ? '45' : '10', weight: '' }];
+
+  const setReps = items.map(s => {
+    const v = String(s.reps || '').trim();
+    if (isTimed) return (v || '45').replace(/s$/i, '') + 's';
+    return v || '10';
+  });
+  const allSame = setReps.every(r => r === setReps[0]);
+  const repsSummary = allSame ? setReps[0] : setReps.join('-');
+
+  const hasSpecialType = items.some(s => s.type && s.type !== 'normal');
+  const pattern = hasSpecialType
+    ? items.map(s => (SET_TYPES.find(t => t.id === s.type) || SET_TYPES[0]).pattern)
+    : undefined;
+
+  const hasWeights = !isTimed && items.some(s => String(s.weight || '').trim() !== '');
+  const setWeights = hasWeights ? items.map(s => String(s.weight || '').trim()) : undefined;
+
+  const firstSec = isTimed ? (parseInt(String(items[0].reps || '45'), 10) || 45) : 0;
+
+  const out = {
+    name: d.name.trim(),
+    sets: items.length,
+    reps: repsSummary,
+    rest: Math.max(0, parseInt(d.rest, 10) || 0),
+    tracking: d.tracking || 'weight',
+    color: d.color || COLORS[0],
+    setItems: items.map(s => ({
+      type: s.type || 'normal',
+      reps: String(s.reps || '').trim() || (isTimed ? '45' : '10'),
+      weight: isTimed ? '' : String(s.weight || '').trim()
+    }))
+  };
+
+  if (isTimed) out.timed = firstSec;
+  if (!allSame || isTimed) out.setReps = setReps;
+  if (pattern) out.pattern = pattern;
+  if (setWeights) out.setWeights = setWeights;
+  if (d.bodyPart) out.bodyPart = d.bodyPart;
+  if (d.equipment) out.equipment = d.equipment;
+  if (d.muscles && d.muscles.length) out.muscles = d.muscles.map(m => ({ name: m.name, score: m.score }));
+  if (d.notes && d.notes.trim()) out.notes = d.notes.trim();
+  if (d.supersetGroup) out.supersetGroup = d.supersetGroup;
+  return out;
+}
+
+// ===== Editor scheda custom (stile My Workout Plan + Koda) =====
 function openProgramEditor(programId) {
   const existing = programId ? customPrograms.get(programId) : null;
+  const planCount = customPrograms.list().length + 1;
   const draft = existing
     ? JSON.parse(JSON.stringify(existing))
     : {
         id: 'custom-' + uid(),
         custom: true,
-        name: '',
+        name: `Scheda #${planCount}`,
         description: '',
-        color: COLORS[1],
+        color: COLORS[0],
         weeks: [{ number: 1, title: 'Settimana 1', days: [{ number: 1, title: 'Giorno 1', exercises: [] }] }]
       };
 
-  const body = el('div', { class: 'ed' });
+  const openWeeks = new Set([0]);
+  const openDays = new Set(['0:0']);
+  let editTarget = null; // null | { wi, di, mode: 'superset' | 'reorder' }
+  const ssSelection = new Set();
 
-  // Dati della scheda
-  const info = el('div', { class: 'ed-group' });
-  const nm = el('input', { class: 'input', placeholder: 'Es. Push Pull Legs' });
-  nm.value = draft.name; nm.oninput = () => { draft.name = nm.value; };
-  const desc = el('input', { class: 'input', placeholder: 'Breve descrizione' });
-  desc.value = draft.description; desc.oninput = () => { draft.description = desc.value; };
-  info.append(field('Nome scheda', nm), field('Descrizione', desc));
+  const body = el('div', { class: 'ed pb-editor' });
 
-  const swatches = el('div', { class: 'ed-swatches', role: 'radiogroup', 'aria-label': 'Colore' });
-  const paint = () => swatches.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.c.toLowerCase() === String(draft.color).toLowerCase())));
-  const palette = COLORS.includes(draft.color) ? COLORS : [...COLORS, draft.color];
-  palette.forEach(c => {
-    const b = el('button', { type: 'button', role: 'radio', 'data-c': c, 'aria-label': c, style: { background: c }, onclick: () => { draft.color = c; paint(); } });
-    swatches.appendChild(b);
+  // 1. Card nome scheda (100% verticale e pulita)
+  const headCard = el('div', { class: 'pb-head' });
+  const colorDot = el('button', {
+    type: 'button',
+    class: 'pb-color-dot',
+    'aria-label': 'Colore scheda',
+    style: { background: draft.color },
+    onclick: () => openPlanSettings()
   });
-  paint();
-  info.appendChild(el('div', { class: 'ed-field' }, el('span', { class: 'ed-label' }, 'Colore'), swatches));
-  body.appendChild(info);
+  const nm = el('input', {
+    class: 'pb-plan-name',
+    placeholder: `Scheda #${planCount}`,
+    'aria-label': 'Nome scheda'
+  });
+  nm.value = draft.name;
+  nm.oninput = () => { draft.name = nm.value; };
+  const optsBtn = el('button', {
+    type: 'button',
+    class: 'icon-btn pb-more-btn',
+    'aria-label': 'Opzioni scheda',
+    onclick: () => openPlanSettings()
+  }, '⋯');
 
-  const weeksWrap = el('div', { class: 'ed-weeks' });
-  body.appendChild(weeksWrap);
-  renderWeeksEditor(weeksWrap, draft);
+  headCard.appendChild(el('div', { class: 'pb-plan-row' }, colorDot, nm, optsBtn));
+  body.appendChild(headCard);
+
+  function openPlanSettings() {
+    const sb = el('div', { class: 'ed' });
+    const descI = el('input', { class: 'input', placeholder: 'Breve descrizione (opzionale)' });
+    descI.value = draft.description || '';
+    descI.oninput = () => { draft.description = descI.value; };
+    const sw = el('div', { class: 'ed-swatches', role: 'radiogroup', 'aria-label': 'Colore' });
+    const paint = () => sw.querySelectorAll('button').forEach(b =>
+      b.setAttribute('aria-checked', String(b.dataset.c.toLowerCase() === String(draft.color).toLowerCase()))
+    );
+    const palette = COLORS.includes(draft.color) ? COLORS : [...COLORS, draft.color];
+    palette.forEach(c => {
+      sw.appendChild(el('button', {
+        type: 'button', role: 'radio', 'data-c': c, 'aria-label': c,
+        style: { background: c },
+        onclick: () => { draft.color = c; colorDot.style.background = c; paint(); }
+      }));
+    });
+    paint();
+    sb.appendChild(el('div', { class: 'ed-group' },
+      field('Descrizione', descI),
+      el('div', { class: 'ed-field' }, el('span', { class: 'ed-label' }, 'Colore'), sw)
+    ));
+    modal({
+      title: 'Opzioni scheda',
+      body: sb,
+      actions: [{ label: 'Fatto', class: 'primary' }]
+    });
+  }
+
+  function clearEditMode() {
+    editTarget = null;
+    ssSelection.clear();
+  }
+
+  function openWeekMenu(wk, wi) {
+    const mb = el('div', { class: 'pb-menu' });
+    let mRef = null;
+    const item = (label, onClick, danger = false) => el('button', {
+      type: 'button',
+      class: 'pb-menu-item' + (danger ? ' danger' : ''),
+      onclick: () => { if (mRef) mRef.close(); onClick(); }
+    }, label);
+
+    mb.appendChild(item('Rinomina settimana', () => {
+      const inp = el('input', { class: 'input', value: wk.title || `Settimana ${wk.number}`, placeholder: `Settimana ${wk.number}` });
+      modal({
+        title: 'Rinomina settimana',
+        body: el('label', { class: 'ed-field' }, el('span', { class: 'ed-label' }, 'Titolo settimana'), inp),
+        actions: [
+          { label: 'Annulla', class: 'ghost' },
+          {
+            label: 'Salva', class: 'primary',
+            onClick: () => {
+              wk.title = inp.value.trim() || `Settimana ${wk.number}`;
+              renderWorkspace();
+            }
+          }
+        ]
+      });
+    }));
+
+    mb.appendChild(item('Duplica settimana', () => {
+      const n = draft.weeks.length + 1;
+      const copy = JSON.parse(JSON.stringify(wk));
+      copy.number = n;
+      copy.title = `Settimana ${n}`;
+      copy.days.forEach((day, i) => { day.number = i + 1; });
+      draft.weeks.push(copy);
+      const newWi = draft.weeks.length - 1;
+      openWeeks.clear();
+      openWeeks.add(newWi);
+      openDays.add(`${newWi}:0`);
+      clearEditMode();
+      toast(`Settimana ${n} creata`, 'success');
+      renderWorkspace();
+    }));
+
+    if (draft.weeks.length > 1) {
+      mb.appendChild(item('Elimina settimana', () => {
+        draft.weeks.splice(wi, 1);
+        draft.weeks.forEach((x, i) => { x.number = i + 1; });
+        openWeeks.clear();
+        openWeeks.add(Math.max(0, wi - 1));
+        openDays.clear();
+        openDays.add(`${Math.max(0, wi - 1)}:0`);
+        clearEditMode();
+        renderWorkspace();
+      }, true));
+    }
+
+    mRef = modal({
+      title: wk.title || `Settimana ${wk.number}`,
+      body: mb,
+      actions: [{ label: 'Chiudi', class: 'ghost' }]
+    });
+  }
+
+  function openDayMenu(w, wi, d, di) {
+    const mb = el('div', { class: 'pb-menu' });
+    let mRef = null;
+    const isTarget = mode => editTarget && editTarget.wi === wi && editTarget.di === di && editTarget.mode === mode;
+    const item = (label, onClick, danger = false) => el('button', {
+      type: 'button',
+      class: 'pb-menu-item' + (danger ? ' danger' : ''),
+      onclick: () => { if (mRef) mRef.close(); onClick(); }
+    }, label);
+
+    if (!d.rest && d.exercises.length >= 2) {
+      mb.appendChild(item(isTarget('superset') ? 'Esci da Superset' : 'Superset', () => {
+        editTarget = isTarget('superset') ? null : { wi, di, mode: 'superset' };
+        ssSelection.clear();
+        openDays.add(`${wi}:${di}`);
+        renderWorkspace();
+      }));
+      mb.appendChild(item(isTarget('reorder') ? 'Esci da Riordina' : 'Riordina esercizi', () => {
+        editTarget = isTarget('reorder') ? null : { wi, di, mode: 'reorder' };
+        ssSelection.clear();
+        openDays.add(`${wi}:${di}`);
+        renderWorkspace();
+      }));
+    }
+    mb.appendChild(item('Duplica giorno', () => {
+      const copy = JSON.parse(JSON.stringify(d));
+      copy.number = w.days.length + 1;
+      copy.title = `${d.title || `Giorno ${d.number}`} (copia)`;
+      w.days.push(copy);
+      openDays.add(`${wi}:${w.days.length - 1}`);
+      clearEditMode();
+      toast('Giorno duplicato');
+      renderWorkspace();
+    }));
+    if (w.days.length > 1) {
+      mb.appendChild(item('Elimina giorno', () => {
+        w.days.splice(di, 1);
+        w.days.forEach((x, i) => { x.number = i + 1; });
+        openDays.delete(`${wi}:${di}`);
+        openDays.add(`${wi}:${Math.max(0, di - 1)}`);
+        clearEditMode();
+        renderWorkspace();
+      }, true));
+    }
+    mRef = modal({
+      title: d.title || `Giorno ${d.number}`,
+      body: mb,
+      actions: [{ label: 'Chiudi', class: 'ghost' }]
+    });
+  }
+
+  // 2. Lista verticale Settimane → Giorni → Esercizi
+  const workspace = el('div', { class: 'pb-workspace' });
+  body.appendChild(workspace);
+
+  function renderWorkspace() {
+    workspace.innerHTML = '';
+
+    draft.weeks.forEach((wk, wi) => {
+      const isWeekOpen = openWeeks.has(wi);
+      const totalEx = wk.days.reduce((acc, day) => acc + (day.rest ? 0 : (day.exercises?.length || 0)), 0);
+      const weekCard = el('div', { class: 'pb-week-card' + (isWeekOpen ? ' open' : '') });
+
+      const wkChev = el('span', { class: 'pb-chev' + (isWeekOpen ? ' open' : ''), 'aria-hidden': 'true' });
+      wkChev.innerHTML = CHEV_ICON;
+
+      const wkMeta = `${wk.days.length} ${wk.days.length === 1 ? 'giorno' : 'giorni'}` +
+        (totalEx ? ` · ${totalEx} ${totalEx === 1 ? 'esercizio' : 'esercizi'}` : '');
+
+      const wkHead = el('div', {
+        class: 'pb-week-head',
+        onclick: () => {
+          if (openWeeks.has(wi)) openWeeks.delete(wi);
+          else openWeeks.add(wi);
+          renderWorkspace();
+        }
+      },
+        el('div', { class: 'pb-week-lead' },
+          el('div', { class: 'pb-week-title' }, wk.title || `Settimana ${wk.number}`),
+          el('div', { class: 'pb-week-sub' }, wkMeta)
+        ),
+        el('button', {
+          type: 'button',
+          class: 'icon-btn pb-more-btn',
+          'aria-label': 'Opzioni settimana',
+          onclick: e => { e.stopPropagation(); openWeekMenu(wk, wi); }
+        }, '⋯'),
+        wkChev
+      );
+      weekCard.appendChild(wkHead);
+
+      if (isWeekOpen) {
+        const wkBody = el('div', { class: 'pb-week-body' });
+
+        wk.days.forEach((d, di) => {
+          const dayKey = `${wi}:${di}`;
+          const isDayOpen = openDays.has(dayKey);
+          const editMode = (editTarget && editTarget.wi === wi && editTarget.di === di) ? editTarget.mode : null;
+
+          const dayCard = el('div', { class: 'pb-day-card' + (isDayOpen ? ' open' : '') + (d.rest ? ' rest' : '') });
+          dayCard.style.setProperty('--dc', dayColor(d.number));
+
+          const dayChev = el('span', { class: 'pb-chev' + (isDayOpen ? ' open' : ''), 'aria-hidden': 'true' });
+          dayChev.innerHTML = CHEV_ICON;
+
+          const daySubTxt = d.rest
+            ? 'Riposo'
+            : (d.exercises.length ? `${d.exercises.length} ${d.exercises.length === 1 ? 'esercizio' : 'esercizi'}` : 'Vuoto');
+
+          const dayHead = el('div', {
+            class: 'pb-day-head',
+            onclick: () => {
+              if (openDays.has(dayKey)) openDays.delete(dayKey);
+              else openDays.add(dayKey);
+              renderWorkspace();
+            }
+          });
+          dayHead.appendChild(el('span', { class: 'pb-day-dot' }));
+
+          if (isDayOpen) {
+            const dt = el('input', {
+              class: 'pb-day-title',
+              placeholder: `Giorno ${d.number}`,
+              'aria-label': 'Titolo giorno',
+              onclick: e => e.stopPropagation()
+            });
+            dt.value = d.title || '';
+            dt.oninput = () => { d.title = dt.value; };
+            dayHead.appendChild(dt);
+
+            dayHead.appendChild(el('button', {
+              type: 'button',
+              class: 'pb-rest-toggle' + (d.rest ? ' on' : ''),
+              'aria-pressed': String(!!d.rest),
+              onclick: e => {
+                e.stopPropagation();
+                d.rest = !d.rest;
+                if (d.rest) { d.exercises = []; clearEditMode(); }
+                renderWorkspace();
+              }
+            }, 'Riposo'));
+          } else {
+            dayHead.appendChild(el('div', { class: 'pb-day-collapsed-lead' },
+              el('span', { class: 'pb-day-collapsed-title' }, d.title || `Giorno ${d.number}`),
+              el('span', { class: 'pb-day-collapsed-sub' }, daySubTxt)
+            ));
+          }
+
+          dayHead.appendChild(el('button', {
+            type: 'button',
+            class: 'icon-btn pb-more-btn',
+            'aria-label': 'Opzioni giorno',
+            onclick: e => { e.stopPropagation(); openDayMenu(wk, wi, d, di); }
+          }, '⋯'));
+          dayHead.appendChild(dayChev);
+          dayCard.appendChild(dayHead);
+
+          if (isDayOpen) {
+            const dayBody = el('div', { class: 'pb-day-body' });
+
+            if (d.rest) {
+              dayBody.appendChild(el('div', { class: 'pb-empty-inline' },
+                el('div', { class: 'pb-empty-title' }, 'Giorno di riposo'),
+                el('div', { class: 'pb-empty-sub' }, 'Disattiva Riposo per aggiungere esercizi.')
+              ));
+            } else {
+              if (editMode === 'superset') {
+                const ssBar = el('div', { class: 'mwp-ss-banner' });
+                ssBar.appendChild(el('div', { class: 'mwp-ss-hint' }, 'Tocca gli esercizi per collegarli in superset'));
+                const ssActs = el('div', { class: 'row', style: { gap: '8px' } });
+                if (ssSelection.size >= 2) {
+                  ssActs.appendChild(el('button', {
+                    type: 'button',
+                    class: 'btn small primary',
+                    onclick: () => {
+                      const used = new Set(d.exercises.map(e => e.supersetGroup).filter(Boolean));
+                      let nextGroup = 1;
+                      while (used.has(nextGroup)) nextGroup++;
+                      ssSelection.forEach(idx => {
+                        if (d.exercises[idx]) d.exercises[idx].supersetGroup = nextGroup;
+                      });
+                      ssSelection.clear();
+                      toast(`Superset ${nextGroup} creato`, 'success');
+                      renderWorkspace();
+                    }
+                  }, `Collega (${ssSelection.size})`));
+                }
+                if (ssSelection.size >= 1 && [...ssSelection].some(idx => d.exercises[idx]?.supersetGroup)) {
+                  ssActs.appendChild(el('button', {
+                    type: 'button',
+                    class: 'btn small ghost',
+                    onclick: () => {
+                      ssSelection.forEach(idx => {
+                        if (d.exercises[idx]) delete d.exercises[idx].supersetGroup;
+                      });
+                      normalizeSupersetGroups(d.exercises);
+                      ssSelection.clear();
+                      toast('Superset rimosso');
+                      renderWorkspace();
+                    }
+                  }, 'Sciogli'));
+                }
+                ssActs.appendChild(el('button', {
+                  type: 'button',
+                  class: 'btn small ghost',
+                  onclick: () => { clearEditMode(); renderWorkspace(); }
+                }, 'Fatto'));
+                ssBar.appendChild(ssActs);
+                dayBody.appendChild(ssBar);
+              } else if (editMode === 'reorder') {
+                dayBody.appendChild(el('div', { class: 'mwp-ss-banner pb-reorder-bar' },
+                  el('div', { class: 'mwp-ss-hint' }, 'Riordina o rimuovi gli esercizi'),
+                  el('button', {
+                    type: 'button',
+                    class: 'btn small primary',
+                    onclick: () => { clearEditMode(); renderWorkspace(); }
+                  }, 'Fatto')
+                ));
+              }
+
+              if (d.exercises.length) {
+                const list = el('div', { class: 'pb-ex-list' });
+                d.exercises.forEach((ex, ei) => {
+                  list.appendChild(renderExerciseTile(ex, ei, d.exercises.length, {
+                    editMode,
+                    selected: editMode === 'superset' && ssSelection.has(ei),
+                    onTap: () => {
+                      if (editMode === 'superset') {
+                        if (ssSelection.has(ei)) ssSelection.delete(ei);
+                        else ssSelection.add(ei);
+                        renderWorkspace();
+                        return;
+                      }
+                      if (editMode === 'reorder') return;
+                      openExerciseEditor({
+                        exercise: ex,
+                        isNew: false,
+                        onSave: updated => {
+                          d.exercises[ei] = updated;
+                          renderWorkspace();
+                        },
+                        onDelete: () => {
+                          d.exercises.splice(ei, 1);
+                          normalizeSupersetGroups(d.exercises);
+                          renderWorkspace();
+                        }
+                      });
+                    },
+                    onMoveUp: () => {
+                      if (ei === 0) return;
+                      const [item] = d.exercises.splice(ei, 1);
+                      d.exercises.splice(ei - 1, 0, item);
+                      renderWorkspace();
+                    },
+                    onMoveDown: () => {
+                      if (ei >= d.exercises.length - 1) return;
+                      const [item] = d.exercises.splice(ei, 1);
+                      d.exercises.splice(ei + 1, 0, item);
+                      renderWorkspace();
+                    },
+                    onRemove: () => {
+                      d.exercises.splice(ei, 1);
+                      normalizeSupersetGroups(d.exercises);
+                      renderWorkspace();
+                    }
+                  }));
+                });
+                dayBody.appendChild(list);
+              } else {
+                dayBody.appendChild(el('div', { class: 'pb-empty-inline' },
+                  el('div', { class: 'pb-empty-sub' }, 'Nessun esercizio in questo giorno')
+                ));
+              }
+
+              if (!editMode) {
+                dayBody.appendChild(el('button', {
+                  type: 'button',
+                  class: 'ed-add small pb-add-ex',
+                  onclick: () => openExerciseEditor({
+                    exercise: { sets: 3, reps: '10', rest: 60 },
+                    isNew: true,
+                    onSave: ex => { d.exercises.push(ex); renderWorkspace(); }
+                  })
+                }, 'Aggiungi esercizio'));
+              }
+            }
+
+            dayCard.appendChild(dayBody);
+          }
+
+          wkBody.appendChild(dayCard);
+        });
+
+        wkBody.appendChild(el('button', {
+          type: 'button',
+          class: 'pb-add-day-btn',
+          onclick: () => {
+            const n = wk.days.length + 1;
+            wk.days.push({ number: n, title: `Giorno ${n}`, exercises: [] });
+            openDays.add(`${wi}:${wk.days.length - 1}`);
+            clearEditMode();
+            renderWorkspace();
+          }
+        }, 'Aggiungi giorno'));
+
+        weekCard.appendChild(wkBody);
+      }
+
+      workspace.appendChild(weekCard);
+    });
+
+    workspace.appendChild(el('button', {
+      type: 'button',
+      class: 'ed-add big pb-add-week-btn',
+      onclick: () => {
+        const lastWk = draft.weeks[draft.weeks.length - 1];
+        const n = draft.weeks.length + 1;
+        const baseDays = lastWk.days.map((day, i) => ({
+          ...JSON.parse(JSON.stringify(day)),
+          number: i + 1
+        }));
+        draft.weeks.push({ number: n, title: `Settimana ${n}`, days: baseDays });
+        const newWi = draft.weeks.length - 1;
+        openWeeks.clear();
+        openWeeks.add(newWi);
+        openDays.add(`${newWi}:0`);
+        clearEditMode();
+        toast(`Settimana ${n} creata`, 'success');
+        renderWorkspace();
+      }
+    }, 'Aggiungi settimana'));
+  }
+
+  renderWorkspace();
 
   let saved = false;
   modal({
@@ -218,158 +789,346 @@ function openProgramEditor(programId) {
     },
     actions: [
       { label: 'Annulla', class: 'ghost' },
-      { label: 'Salva', class: 'primary', onClick: () => {
-        if (!draft.name.trim()) { toast('Nome obbligatorio', 'error'); nm.focus(); return false; }
-        // pulizia: rimuovi esercizi vuoti
-        draft.weeks.forEach(w => w.days.forEach(d => {
-          d.exercises = d.exercises.filter(ex => ex.name && ex.name.trim());
-        }));
-        customPrograms.save(draft);
-        toast('Scheda salvata', 'success');
-        saved = true;
-      }}
+      {
+        label: 'Salva',
+        class: 'primary',
+        onClick: () => {
+          if (!draft.name.trim()) {
+            toast('Nome obbligatorio', 'error');
+            nm.focus();
+            return false;
+          }
+          draft.weeks.forEach((wk, wi) => {
+            wk.number = wi + 1;
+            wk.days.forEach((day, di) => {
+              day.number = di + 1;
+              day.exercises = (day.exercises || []).filter(ex => ex.name && ex.name.trim());
+              normalizeSupersetGroups(day.exercises);
+            });
+          });
+          customPrograms.save(draft);
+          toast('Scheda salvata', 'success');
+          saved = true;
+        }
+      }
     ]
   });
 }
 
-function renderWeeksEditor(wrap, draft) {
-  wrap.innerHTML = '';
-  wrap.appendChild(el('div', { class: 'section-title' }, 'Settimane'));
-  draft.weeks.forEach((w, wi) => {
-    const wCard = el('div', { class: 'ed-week' });
-    const wt = el('input', { class: 'ed-title', placeholder: `Settimana ${w.number}`, 'aria-label': 'Titolo settimana' });
-    wt.value = w.title || ''; wt.oninput = () => { w.title = wt.value; };
-    wCard.appendChild(el('div', { class: 'ed-head' },
-      el('span', { class: 'ed-num' }, String(w.number)), wt,
-      xBtn('Elimina settimana', () => {
-        if (draft.weeks.length === 1) { toast('Almeno una settimana', 'error'); return; }
-        draft.weeks.splice(wi, 1);
-        draft.weeks.forEach((x, i) => x.number = i + 1);
-        renderWeeksEditor(wrap, draft);
-      })));
-
-    w.days.forEach((d, di) => {
-      const dCard = el('div', { class: 'ed-day' + (d.rest ? ' rest' : '') });
-      dCard.style.setProperty('--dc', dayColor(d.number));
-      const dt = el('input', { class: 'ed-title small', placeholder: `Giorno ${d.number}`, 'aria-label': 'Titolo giorno' });
-      dt.value = d.title || ''; dt.oninput = () => { d.title = dt.value; };
-      dCard.appendChild(el('div', { class: 'ed-head' }, el('span', { class: 'ed-day-dot' }, `G${d.number}`), dt,
-        edSwitch('Riposo', d.rest, v => { d.rest = v; if (v) d.exercises = []; renderWeeksEditor(wrap, draft); }),
-        xBtn('Elimina giorno', () => {
-          if (w.days.length === 1) { toast('Almeno un giorno', 'error'); return; }
-          w.days.splice(di, 1);
-          w.days.forEach((x, i) => x.number = i + 1);
-          renderWeeksEditor(wrap, draft);
-        })));
-
-      if (!d.rest) {
-        d.exercises.forEach((ex, ei) => {
-          const exRow = el('div', { class: 'ed-ex' });
-          const exName = el('input', { class: 'input', placeholder: 'Nome esercizio' });
-          exName.value = ex.name || ''; exName.oninput = () => { ex.name = exName.value; };
-          exRow.appendChild(el('div', { class: 'ed-ex-head' }, exName,
-            xBtn('Elimina esercizio', () => { d.exercises.splice(ei, 1); renderWeeksEditor(wrap, draft); })));
-          exRow.appendChild(renderSetsEditor(ex));
-          dCard.appendChild(exRow);
-        });
-        dCard.appendChild(el('button', {
-          type: 'button', class: 'ed-add',
-          onclick: () => { d.exercises.push({ name: '', sets: 3, reps: '10', rest: 60 }); renderWeeksEditor(wrap, draft); }
-        }, '+ Esercizio'));
-      }
-      wCard.appendChild(dCard);
-    });
-
-    wCard.appendChild(el('button', {
-      type: 'button', class: 'ed-add',
-      onclick: () => {
-        const n = w.days.length + 1;
-        w.days.push({ number: n, title: `Giorno ${n}`, exercises: [] });
-        renderWeeksEditor(wrap, draft);
-      }
-    }, '+ Giorno'));
-    wrap.appendChild(wCard);
+function normalizeSupersetGroups(exercises) {
+  const counts = {};
+  exercises.forEach(e => {
+    if (e.supersetGroup) counts[e.supersetGroup] = (counts[e.supersetGroup] || 0) + 1;
   });
-
-  wrap.appendChild(el('button', {
-    type: 'button', class: 'ed-add big',
-    onclick: () => {
-      const n = draft.weeks.length + 1;
-      draft.weeks.push({ number: n, title: `Settimana ${n}`, days: [{ number: 1, title: 'Giorno 1', exercises: [] }] });
-      renderWeeksEditor(wrap, draft);
-    }
-  }, '+ Settimana'));
-}
-
-// Colore di ogni giorno: aiuta a capire a colpo d'occhio cosa si sta creando
-const DAY_COLORS = ['#3498db', '#e67e22', '#9b59b6', '#1abc9c', '#e84393', '#f1c40f', '#2ecc71'];
-export const dayColor = n => DAY_COLORS[(Math.max(1, n) - 1) % DAY_COLORS.length];
-
-// Serie di un esercizio: ripetizioni uguali, a tempo o personalizzate serie per serie
-function exMode(ex) { return ex.setReps ? 'custom' : (ex.timed ? 'timed' : 'reps'); }
-function renderSetsEditor(ex) {
-  const box = el('div', { class: 'ed-sets' });
-  const draw = () => {
-    box.innerHTML = '';
-    const mode = exMode(ex);
-    const seg = el('div', { class: 'ed-seg', role: 'tablist' });
-    [['reps', 'Ripetizioni'], ['timed', 'A tempo'], ['custom', 'Personalizzate']].forEach(([v, label]) => {
-      seg.appendChild(el('button', { type: 'button', role: 'tab', 'aria-pressed': String(mode === v), onclick: () => { setMode(ex, v); draw(); } }, label));
-    });
-    box.appendChild(seg);
-
-    const restI = el('input', { class: 'input', type: 'number', inputmode: 'numeric', min: '0' });
-    restI.value = ex.rest ?? ''; restI.oninput = () => { ex.rest = parseInt(restI.value, 10) || 0; };
-
-    if (mode === 'custom') {
-      const list = el('div', { class: 'ed-custom' });
-      ex.setReps.forEach((r, i) => {
-        const inp = el('input', { class: 'input', placeholder: 'reps', 'aria-label': `Serie ${i + 1}` });
-        inp.value = r; inp.oninput = () => { ex.setReps[i] = inp.value.trim(); syncCustom(ex); };
-        const cell = el('div', { class: 'ed-custom-set' }, el('span', { class: 'ed-label' }, `Serie ${i + 1}`), inp);
-        if (ex.setReps.length > 1) cell.appendChild(xBtn('Elimina serie', () => { ex.setReps.splice(i, 1); syncCustom(ex); draw(); }));
-        list.appendChild(cell);
-      });
-      box.appendChild(list);
-      box.appendChild(el('div', { class: 'ed-sets-foot' },
-        el('button', { type: 'button', class: 'ed-add small', onclick: () => { ex.setReps.push(ex.setReps[ex.setReps.length - 1] || '10'); syncCustom(ex); draw(); } }, '+ Serie'),
-        field('Recupero (s)', restI)));
-      return;
-    }
-
-    const setsI = el('input', { class: 'input', type: 'number', inputmode: 'numeric', min: '1' });
-    setsI.value = ex.sets || ''; setsI.oninput = () => { ex.sets = parseInt(setsI.value, 10) || 1; };
-    let second;
-    if (mode === 'timed') {
-      const secI = el('input', { class: 'input', type: 'number', inputmode: 'numeric', min: '5', placeholder: '30' });
-      secI.value = ex.timed || ''; secI.oninput = () => { ex.timed = parseInt(secI.value, 10) || 0; ex.reps = ex.timed ? `${ex.timed}s` : ''; };
-      second = field('Secondi', secI);
+  const remap = {};
+  let next = 1;
+  exercises.forEach(e => {
+    if (!e.supersetGroup) return;
+    if (counts[e.supersetGroup] < 2) {
+      delete e.supersetGroup;
     } else {
-      const repsI = el('input', { class: 'input', placeholder: '8-10' });
-      repsI.value = ex.reps || ''; repsI.oninput = () => { ex.reps = repsI.value; };
-      second = field('Ripetizioni', repsI);
+      if (!remap[e.supersetGroup]) remap[e.supersetGroup] = next++;
+      e.supersetGroup = remap[e.supersetGroup];
     }
-    box.appendChild(el('div', { class: 'ed-ex-meta' }, field('Serie', setsI), second, field('Recupero (s)', restI)));
-  };
-  draw();
-  return box;
+  });
 }
-function syncCustom(ex) {
-  ex.sets = ex.setReps.length;
-  ex.reps = ex.setReps.map(r => r || '?').join('-');
-}
-function setMode(ex, mode) {
-  const n = Math.max(1, ex.sets || 3);
-  if (mode === 'custom') {
-    const base = ex.timed ? '10' : (String(ex.reps || '10').split('-')[0] || '10');
-    ex.setReps = ex.setReps || Array.from({ length: n }, () => base);
-    delete ex.timed;
-    syncCustom(ex);
-  } else if (mode === 'timed') {
-    delete ex.setReps;
-    ex.sets = n; ex.timed = ex.timed || 30; ex.reps = `${ex.timed}s`;
+
+function summarizeExerciseMeta(ex) {
+  const isTimed = !!(ex.timed || ex.tracking === 'duration' || ex.tracking === 'distance');
+  const items = Array.isArray(ex.setItems) && ex.setItems.length ? ex.setItems : null;
+  let setsTxt = '';
+  if (items) {
+    const allNormal = items.every(s => !s.type || s.type === 'normal');
+    const sameReps = items.every(s => String(s.reps) === String(items[0].reps));
+    const sameWeight = items.every(s => String(s.weight || '') === String(items[0].weight || ''));
+    if (allNormal && sameReps && sameWeight) {
+      const r = isTimed ? `${String(items[0].reps).replace(/s$/i, '')}s` : items[0].reps;
+      const w = !isTimed && items[0].weight ? ` · ${items[0].weight} kg` : '';
+      setsTxt = `${items.length} × ${r}${w}`;
+    } else {
+      setsTxt = items.map(s => {
+        const pre = s.type === 'warmup' ? 'WU ' : (s.type === 'drop' ? 'D ' : '');
+        const r = isTimed ? `${String(s.reps).replace(/s$/i, '')}s` : s.reps;
+        return pre + (!isTimed && s.weight ? `${s.weight}kg×${r}` : r);
+      }).join(' · ');
+    }
   } else {
-    delete ex.setReps; delete ex.timed;
-    ex.sets = n; if (!ex.reps || /s$/.test(ex.reps) || ex.reps.includes('-') && ex.reps.split('-').length === n) ex.reps = '10';
+    setsTxt = `${ex.sets || 3} × ${ex.reps || '10'}`;
   }
+  const restTxt = ex.rest ? `Recupero ${ex.rest}s` : 'Recupero Off';
+  return `${setsTxt}  ·  ${restTxt}`;
+}
+
+function renderExerciseTile(ex, idx, total, { editMode, selected, onTap, onMoveUp, onMoveDown, onRemove }) {
+  const tile = el('div', {
+    class: 'pb-ex-row' + (selected ? ' selected' : '') + (editMode === 'superset' ? ' selectable' : ''),
+    onclick: onTap
+  });
+  const accentColor = ex.supersetGroup ? supersetColor(ex.supersetGroup) : (ex.color || COLORS[0]);
+  tile.style.setProperty('--ec', accentColor);
+
+  if (editMode === 'superset') {
+    tile.appendChild(el('span', { class: 'mwp-check' + (selected ? ' on' : '') }, selected ? '✓' : ''));
+  }
+
+  const main = el('div', { class: 'pb-ex-main' });
+  const titleLine = el('div', { class: 'pb-ex-title-line' },
+    el('span', { class: 'pb-ex-name' }, ex.name || 'Senza nome')
+  );
+  if (ex.supersetGroup) {
+    const ss = el('span', { class: 'mwp-ss-chip' }, `Superset ${ex.supersetGroup}`);
+    ss.style.setProperty('--sc', supersetColor(ex.supersetGroup));
+    titleLine.appendChild(ss);
+  }
+  main.appendChild(titleLine);
+  main.appendChild(el('div', { class: 'pb-ex-sub' }, summarizeExerciseMeta(ex)));
+  if (ex.notes) {
+    main.appendChild(el('div', { class: 'pb-ex-note' }, ex.notes));
+  }
+  tile.appendChild(main);
+
+  if (editMode === 'reorder') {
+    const ctrls = el('div', { class: 'mwp-reorder-ctrls' });
+    ctrls.appendChild(el('button', {
+      type: 'button', class: 'mwp-ord-btn', disabled: idx === 0, 'aria-label': 'Sposta su',
+      onclick: e => { e.stopPropagation(); onMoveUp(); }
+    }, '↑'));
+    ctrls.appendChild(el('button', {
+      type: 'button', class: 'mwp-ord-btn', disabled: idx === total - 1, 'aria-label': 'Sposta giù',
+      onclick: e => { e.stopPropagation(); onMoveDown(); }
+    }, '↓'));
+    ctrls.appendChild(xBtn('Elimina esercizio', e => { e.stopPropagation(); onRemove(); }));
+    tile.appendChild(ctrls);
+  } else if (!editMode) {
+    const chev = el('span', { class: 'mwp-chev', 'aria-hidden': 'true' });
+    chev.innerHTML = CHEV_ICON;
+    tile.appendChild(chev);
+  }
+  return tile;
+}
+
+// ===== Dettagli Esercizio (creazione manuale diretta: Nome → Serie → Recupero subito in alto) =====
+export function openExerciseEditor({ exercise, isNew, onSave, onDelete, onParentClose }) {
+  const draft = exerciseToDraft(exercise || {});
+  const body = el('div', { class: 'ed' });
+
+  // 1. Nome esercizio subito in alto
+  const nameInput = el('input', { class: 'input mwp-ex-name-input', placeholder: 'Nome esercizio...', autocomplete: 'off' });
+  nameInput.value = draft.name;
+  nameInput.oninput = () => { draft.name = nameInput.value; };
+  body.appendChild(nameInput);
+
+  // 2. Modalità tracciamento + Serie individuali + Recupero subito accessibili
+  const setsGroup = el('div', { class: 'ed-group' });
+  const trackSeg = el('div', { class: 'ed-seg ed-seg-2', role: 'tablist', 'aria-label': 'Tipo tracciamento' });
+  const trackBtns = [];
+  const setsListWrap = el('div', { class: 'mwp-sets-wrap' });
+
+  const setTrackMode = next => {
+    if ((draft.tracking === 'duration') === (next === 'duration')) return;
+    draft.tracking = next;
+    draft.setItems.forEach(s => {
+      if (next === 'duration') {
+        s.weight = '';
+        if (!s.reps || /[^0-9]/.test(s.reps) || parseInt(s.reps, 10) < 15) s.reps = '45';
+      } else {
+        if (!s.reps || parseInt(s.reps, 10) >= 30) s.reps = '10';
+      }
+    });
+    trackBtns.forEach(([k, btn]) => btn.setAttribute('aria-pressed', String((draft.tracking === 'duration') === (k === 'duration'))));
+    renderSets();
+  };
+
+  [['weight', 'Pesi / Corpo libero'], ['duration', 'Tempo / Distanza']].forEach(([k, lbl]) => {
+    const b = el('button', {
+      type: 'button',
+      role: 'tab',
+      'aria-pressed': String((draft.tracking === 'duration') === (k === 'duration')),
+      onclick: () => setTrackMode(k)
+    }, lbl);
+    trackBtns.push([k, b]);
+    trackSeg.appendChild(b);
+  });
+  setsGroup.appendChild(trackSeg);
+  setsGroup.appendChild(setsListWrap);
+
+  function renderSets() {
+    setsListWrap.innerHTML = '';
+    const isTimed = draft.tracking === 'duration' || draft.tracking === 'distance';
+
+    const hdr = el('div', { class: 'mwp-set-row head' + (isTimed ? ' timed' : '') },
+      el('span', {}, '#'),
+      el('span', {}, 'Tipo'),
+      isTimed ? null : el('span', { class: 'center' }, 'kg'),
+      el('span', { class: 'center' }, isTimed ? 'Secondi' : 'Reps'),
+      el('span', {})
+    );
+    setsListWrap.appendChild(hdr);
+
+    draft.setItems.forEach((s, si) => {
+      const row = el('div', { class: 'mwp-set-row' + (isTimed ? ' timed' : '') });
+      row.appendChild(el('span', { class: 'mwp-set-num' }, String(si + 1)));
+
+      const tDef = SET_TYPES.find(t => t.id === s.type) || SET_TYPES[0];
+      const typeBtn = el('button', {
+        type: 'button',
+        class: 'mwp-type-btn ' + tDef.id,
+        title: `${tDef.label}: ${tDef.desc}`,
+        onclick: () => {
+          const nextIdx = (SET_TYPES.findIndex(t => t.id === s.type) + 1) % SET_TYPES.length;
+          s.type = SET_TYPES[nextIdx].id;
+          renderSets();
+        }
+      }, tDef.code);
+      row.appendChild(typeBtn);
+
+      if (!isTimed) {
+        const wInp = el('input', { class: 'input center', type: 'number', inputmode: 'decimal', step: '0.5', placeholder: '—' });
+        wInp.value = s.weight || '';
+        wInp.oninput = () => { s.weight = wInp.value; };
+        row.appendChild(wInp);
+      }
+
+      const rInp = el('input', {
+        class: 'input center',
+        type: isTimed ? 'number' : 'text',
+        inputmode: isTimed ? 'numeric' : 'text',
+        placeholder: isTimed ? '45' : '10'
+      });
+      rInp.value = s.reps || '';
+      rInp.oninput = () => { s.reps = rInp.value; };
+      row.appendChild(rInp);
+
+      if (draft.setItems.length > 1) {
+        row.appendChild(xBtn('Elimina serie', () => {
+          draft.setItems.splice(si, 1);
+          renderSets();
+        }));
+      } else {
+        row.appendChild(el('span', {}));
+      }
+      setsListWrap.appendChild(row);
+    });
+
+    setsListWrap.appendChild(el('div', { class: 'mwp-type-legend' }, 'Tocca N / WU / DROP per cambiare tipo serie'));
+    setsListWrap.appendChild(el('button', {
+      type: 'button',
+      class: 'ed-add small',
+      onclick: () => {
+        const last = draft.setItems[draft.setItems.length - 1] || { type: 'normal', reps: isTimed ? '45' : '10', weight: '' };
+        draft.setItems.push({ type: last.type === 'warmup' ? 'normal' : last.type, reps: last.reps, weight: last.weight });
+        renderSets();
+      }
+    }, 'Aggiungi serie'));
+  }
+  renderSets();
+
+  // Recupero tra le serie (griglia responsive anti-overflow)
+  const restField = el('div', { class: 'ed-field' });
+  const restInput = el('input', { class: 'input', type: 'number', inputmode: 'numeric', min: '0', placeholder: '60' });
+  restInput.value = draft.rest ? String(draft.rest) : '';
+  const restBtns = [];
+  const syncRestBtns = () => {
+    const cur = parseInt(draft.rest, 10) || 0;
+    restBtns.forEach(([val, b]) => b.setAttribute('aria-pressed', String(cur === val)));
+  };
+  restInput.oninput = () => {
+    draft.rest = Math.max(0, parseInt(restInput.value, 10) || 0);
+    syncRestBtns();
+  };
+  const restPresets = el('div', { class: 'ed-presets ed-presets-6' });
+  REST_PRESETS.forEach(val => {
+    const b = el('button', {
+      type: 'button',
+      class: 'ed-preset',
+      onclick: () => {
+        draft.rest = val;
+        restInput.value = val ? String(val) : '';
+        syncRestBtns();
+      }
+    }, val === 0 ? 'Off' : `${val}s`);
+    restBtns.push([val, b]);
+    restPresets.appendChild(b);
+  });
+  syncRestBtns();
+  restField.append(
+    el('span', { class: 'ed-label' }, 'Recupero tra le serie'),
+    el('div', { class: 'ed-grams-row' }, restInput, restPresets)
+  );
+  setsGroup.appendChild(restField);
+  body.appendChild(setsGroup);
+
+  // 3. Dettagli opzionali (Colore, Note, Istruzioni)
+  const metaGroup = el('div', { class: 'ed-group' });
+
+  const swatches = el('div', { class: 'ed-swatches', role: 'radiogroup', 'aria-label': 'Colore esercizio' });
+  const paintSwatches = () => swatches.querySelectorAll('button').forEach(b =>
+    b.setAttribute('aria-checked', String(b.dataset.c.toLowerCase() === String(draft.color).toLowerCase()))
+  );
+  COLORS.forEach(c => {
+    swatches.appendChild(el('button', {
+      type: 'button', role: 'radio', 'data-c': c, 'aria-label': c,
+      style: { background: c },
+      onclick: () => { draft.color = c; paintSwatches(); }
+    }));
+  });
+  paintSwatches();
+  metaGroup.appendChild(el('div', { class: 'ed-field' }, el('span', { class: 'ed-label' }, 'Colore esercizio'), swatches));
+
+  const notesArea = el('textarea', { class: 'textarea', placeholder: 'Aggiungi note...' });
+  notesArea.value = draft.notes;
+  notesArea.oninput = () => { draft.notes = notesArea.value; };
+  metaGroup.appendChild(field('Note', notesArea));
+
+  if (draft.instructions) {
+    metaGroup.appendChild(el('details', { class: 'mwp-howto' },
+      el('summary', {}, 'Come eseguirlo'),
+      el('div', { class: 'mwp-howto-body' }, draft.instructions)
+    ));
+  }
+  body.appendChild(metaGroup);
+
+  let savedFlag = false;
+  let closeParent = false;
+  let edModal = null;
+
+  if (!isNew && onDelete) {
+    body.appendChild(el('button', {
+      type: 'button',
+      class: 'btn danger full',
+      onclick: async () => {
+        if (await confirm({ title: 'Elimina esercizio', message: `Eliminare "${draft.name || 'questo esercizio'}" dalla routine?`, danger: true, confirmLabel: 'Elimina' })) {
+          onDelete();
+          if (edModal) edModal.close();
+        }
+      }
+    }, 'Elimina'));
+  }
+
+  edModal = modal({
+    title: 'Dettagli esercizio',
+    body,
+    className: 'editor-full',
+    onAfterClose: () => {
+      if (savedFlag && closeParent && onParentClose) onParentClose();
+    },
+    actions: [
+      { label: 'Annulla', class: 'ghost' },
+      {
+        label: isNew ? 'Aggiungi' : 'Fatto',
+        class: 'primary',
+        onClick: () => {
+          if (!draft.name.trim()) {
+            toast('Nome obbligatorio', 'error');
+            nameInput.focus();
+            return false;
+          }
+          const built = draftToExercise(draft);
+          const res = onSave(built);
+          savedFlag = true;
+          if (res === 'close-parent') closeParent = true;
+        }
+      }
+    ]
+  });
 }

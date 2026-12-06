@@ -238,6 +238,7 @@
 .pattern-tag.W { background: var(--accent-dim); color: #fff; }
 .pattern-tag.B { background: #5d3a1a; color: #fff; }
 .pattern-tag.SST { background: #6a1b9a; color: #fff; }
+.pattern-tag.DROP { background: #c05600; color: #fff; }
 
 /* ===== Timer overlay ===== */
 #rest-overlay {

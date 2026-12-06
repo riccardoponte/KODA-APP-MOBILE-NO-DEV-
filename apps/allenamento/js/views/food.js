@@ -335,55 +335,343 @@ function openAddFromProduct(data, barcode, refresh) {
   });
 }
 
-function openManualAdd(refresh, prefill = {}) {
-  const body = el('div', { class: 'stack' });
-  body.appendChild(el('div', { class: 'label' }, 'Nome alimento'));
-  const nm = el('input', { class: 'input', value: prefill.name || '' });
-  body.appendChild(nm);
-  body.appendChild(el('div', { class: 'label', style: { marginTop: '8px' } }, 'Grammi'));
-  const g = el('input', { class: 'input numeric center', type: 'number', value: prefill.grams || '100' });
-  body.appendChild(g);
-  body.appendChild(el('div', { class: 'label', style: { marginTop: '8px' } }, 'Per 100g'));
-  const row = el('div', { class: 'row wrap' });
-  const fields = {
-    kcal: el('input', { class: 'input', type: 'number', placeholder: 'kcal' }),
-    protein: el('input', { class: 'input', type: 'number', placeholder: 'P (g)' }),
-    carbs: el('input', { class: 'input', type: 'number', placeholder: 'C (g)' }),
-    sugars: el('input', { class: 'input', type: 'number', placeholder: 'Z (g)' }),
-    fat: el('input', { class: 'input', type: 'number', placeholder: 'G (g)' })
+const MEAL_LIST = [
+  { id: 'colazione', label: 'Colazione', color: '#f39c12' },
+  { id: 'pranzo', label: 'Pranzo', color: '#1DB954' },
+  { id: 'cena', label: 'Cena', color: '#3498db' },
+  { id: 'spuntino', label: 'Spuntino', color: '#9b59b6' }
+];
+const MEAL_COLORS = Object.fromEntries(MEAL_LIST.map(m => [m.id, m.color]));
+const MACRO_FIELDS = [
+  { key: 'kcal', label: 'Calorie (kcal)', color: 'var(--accent)' },
+  { key: 'protein', label: 'Proteine (g)', color: '#3498db' },
+  { key: 'carbs', label: 'Carboidrati (g)', color: '#f39c12' },
+  { key: 'sugars', label: 'Zuccheri (g)', color: '#e91e63' },
+  { key: 'fat', label: 'Grassi (g)', color: '#9c27b0' }
+];
+const GRAM_PRESETS = [50, 100, 150, 200];
+const X_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+function parseNum(v) {
+  if (v == null || v === '') return 0;
+  const n = parseFloat(String(v).replace(',', '.'));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+function fmtInputNum(n) {
+  if (!n) return '';
+  return String(round(n));
+}
+function edField(label, input, dotColor = null) {
+  const lbl = el('span', { class: 'ed-label' });
+  if (dotColor) {
+    const dot = el('span', { class: 'ed-dot' });
+    dot.style.setProperty('--c', dotColor);
+    lbl.appendChild(dot);
+  }
+  lbl.appendChild(document.createTextNode(label));
+  return el('label', { class: 'ed-field' }, lbl, input);
+}
+function edXBtn(label, onClick) {
+  const b = el('button', { type: 'button', class: 'ed-x', 'aria-label': label, onclick: onClick });
+  b.innerHTML = X_ICON;
+  return b;
+}
+function itemPer100(item) {
+  const g = Math.max(1, parseNum(item.grams) || 100);
+  const f = item.mode === 'portion' ? 100 / g : 1;
+  return {
+    kcal: round(parseNum(item.kcal) * f),
+    protein: round(parseNum(item.protein) * f),
+    carbs: round(parseNum(item.carbs) * f),
+    sugars: round(parseNum(item.sugars) * f),
+    fat: round(parseNum(item.fat) * f)
   };
-  Object.entries(fields).forEach(([k, inp]) => {
-    inp.style.flex = '1 1 30%';
-    row.appendChild(inp);
+}
+function itemTotals(item) {
+  const g = Math.max(1, parseNum(item.grams) || 100);
+  const f = item.mode === 'portion' ? 1 : g / 100;
+  return {
+    grams: g,
+    kcal: parseNum(item.kcal) * f,
+    protein: parseNum(item.protein) * f,
+    carbs: parseNum(item.carbs) * f,
+    sugars: parseNum(item.sugars) * f,
+    fat: parseNum(item.fat) * f
+  };
+}
+function itemHasData(item) {
+  return !!(item.name.trim() || item.barcode || MACRO_FIELDS.some(m => parseNum(item[m.key]) > 0));
+}
+
+function openManualAdd(refresh, prefill = {}) {
+  const makeItem = (p = {}) => ({
+    name: p.name || '',
+    brand: p.brand || '',
+    barcode: p.barcode || null,
+    grams: p.grams != null ? String(p.grams) : '100',
+    mode: 'per100',
+    kcal: '',
+    protein: '',
+    carbs: '',
+    sugars: '',
+    fat: ''
   });
-  body.appendChild(row);
-  body.appendChild(el('div', { class: 'label', style: { marginTop: '8px' } }, 'Pasto'));
-  const meal = el('select', { class: 'select' });
-  ['colazione','pranzo','cena','spuntino'].forEach(m => meal.appendChild(el('option', { value: m }, m[0].toUpperCase() + m.slice(1))));
-  meal.value = guessMeal();
-  body.appendChild(meal);
+
+  const draft = {
+    meal: prefill.meal || guessMeal(),
+    items: [makeItem(prefill)]
+  };
+
+  const body = el('div', { class: 'ed' });
+
+  // Card 1: Pasto e riepilogo live
+  const mealCard = el('div', { class: 'ed-group' });
+  const mealSeg = el('div', { class: 'ed-seg ed-seg-4', role: 'tablist', 'aria-label': 'Pasto' });
+  const mealButtons = [];
+  MEAL_LIST.forEach(m => {
+    const b = el('button', {
+      type: 'button',
+      role: 'tab',
+      'aria-pressed': String(draft.meal === m.id),
+      onclick: () => {
+        draft.meal = m.id;
+        paintMeal();
+      }
+    }, m.label);
+    b.style.setProperty('--mc', m.color);
+    mealButtons.push([m.id, b]);
+    mealSeg.appendChild(b);
+  });
+  mealCard.appendChild(el('div', { class: 'ed-field' }, el('span', { class: 'ed-label' }, 'Pasto'), mealSeg));
+
+  const totKcal = el('span', { class: 'ed-food-tot-kcal' }, '0 kcal');
+  const totMacros = el('span', { class: 'ed-food-tot-macros' }, 'P 0g · C 0g · Z 0g · G 0g');
+  mealCard.appendChild(el('div', { class: 'ed-food-tot' }, totKcal, totMacros));
+  body.appendChild(mealCard);
+
+  // Elenco alimenti
+  const itemsWrap = el('div', { class: 'ed-foods' });
+  body.appendChild(itemsWrap);
+
+  let cardRefs = [];
+
+  function paintMeal() {
+    const color = MEAL_COLORS[draft.meal] || 'var(--accent)';
+    mealButtons.forEach(([id, b]) => b.setAttribute('aria-pressed', String(draft.meal === id)));
+    cardRefs.forEach(r => r.card.style.setProperty('--dc', color));
+  }
+
+  function updateSummary() {
+    let kcal = 0, p = 0, c = 0, z = 0, g = 0;
+    draft.items.forEach((item, i) => {
+      const t = itemTotals(item);
+      kcal += t.kcal; p += t.protein; c += t.carbs; z += t.sugars; g += t.fat;
+      if (cardRefs[i]) {
+        cardRefs[i].sub.textContent = `${Math.round(t.grams)}g · ${Math.round(t.kcal)} kcal`;
+      }
+    });
+    totKcal.textContent = `${Math.round(kcal)} kcal`;
+    totMacros.textContent = `P ${Math.round(p)}g · C ${Math.round(c)}g · Z ${Math.round(z)}g · G ${Math.round(g)}g`;
+  }
+
+  function renderItems(focusIndex = -1) {
+    itemsWrap.innerHTML = '';
+    cardRefs = [];
+    itemsWrap.appendChild(el('div', { class: 'section-title' }, 'Alimenti'));
+    const mealColor = MEAL_COLORS[draft.meal] || 'var(--accent)';
+
+    draft.items.forEach((item, idx) => {
+      const card = el('div', { class: 'ed-food' });
+      card.style.setProperty('--dc', mealColor);
+
+      const sub = el('span', { class: 'ed-food-sub' }, '');
+      const head = el('div', { class: 'ed-head' },
+        el('span', { class: 'ed-day-dot' }, `#${idx + 1}`),
+        sub
+      );
+      if (item.barcode) head.appendChild(el('span', { class: 'chip' }, item.barcode));
+      if (draft.items.length > 1) {
+        head.appendChild(edXBtn('Elimina alimento', () => {
+          draft.items.splice(idx, 1);
+          renderItems();
+        }));
+      }
+      card.appendChild(head);
+
+      const nameInput = el('input', {
+        class: 'input',
+        placeholder: 'Es. Petto di pollo',
+        autocomplete: 'off'
+      });
+      nameInput.value = item.name;
+      nameInput.oninput = () => { item.name = nameInput.value; };
+      card.appendChild(edField('Nome alimento', nameInput));
+
+      // Grammi + scorciatoie porzione
+      const gramsInput = el('input', {
+        class: 'input',
+        type: 'number',
+        inputmode: 'decimal',
+        min: '1',
+        step: 'any',
+        placeholder: '100'
+      });
+      gramsInput.value = item.grams;
+      const presetBtns = [];
+      const syncPresets = () => {
+        const cur = parseNum(item.grams);
+        presetBtns.forEach(([val, btn]) => btn.setAttribute('aria-pressed', String(cur === val)));
+      };
+      gramsInput.oninput = () => {
+        item.grams = gramsInput.value;
+        syncPresets();
+        updateSummary();
+      };
+      const presets = el('div', { class: 'ed-presets' });
+      GRAM_PRESETS.forEach(val => {
+        const btn = el('button', {
+          type: 'button',
+          class: 'ed-preset',
+          onclick: () => {
+            item.grams = String(val);
+            gramsInput.value = String(val);
+            syncPresets();
+            updateSummary();
+          }
+        }, `${val}g`);
+        presetBtns.push([val, btn]);
+        presets.appendChild(btn);
+      });
+      syncPresets();
+      card.appendChild(el('div', { class: 'ed-field' },
+        el('span', { class: 'ed-label' }, 'Grammi'),
+        el('div', { class: 'ed-grams-row' }, gramsInput, presets)
+      ));
+
+      // Valori: Per 100g | Per porzione
+      const macroInputs = {};
+      const modeSeg = el('div', { class: 'ed-seg ed-seg-2', role: 'tablist', 'aria-label': 'Valori nutrizionali' });
+      const modeBtns = [];
+      const setItemMode = next => {
+        if (item.mode === next) return;
+        const g = Math.max(1, parseNum(item.grams) || 100);
+        const factor = next === 'portion' ? g / 100 : 100 / g;
+        MACRO_FIELDS.forEach(m => {
+          const cur = parseNum(item[m.key]);
+          if (cur > 0) {
+            item[m.key] = fmtInputNum(cur * factor);
+            macroInputs[m.key].value = item[m.key];
+          }
+        });
+        item.mode = next;
+        modeBtns.forEach(([v, b]) => b.setAttribute('aria-pressed', String(item.mode === v)));
+        updateSummary();
+      };
+      [['per100', 'Per 100g'], ['portion', 'Per porzione']].forEach(([v, label]) => {
+        const b = el('button', {
+          type: 'button',
+          role: 'tab',
+          'aria-pressed': String(item.mode === v),
+          onclick: () => setItemMode(v)
+        }, label);
+        modeBtns.push([v, b]);
+        modeSeg.appendChild(b);
+      });
+      card.appendChild(el('div', { class: 'ed-field' },
+        el('span', { class: 'ed-label' }, 'Valori nutrizionali'),
+        modeSeg
+      ));
+
+      const macrosGrid = el('div', { class: 'ed-food-macros' });
+      MACRO_FIELDS.forEach(m => {
+        const inp = el('input', {
+          class: 'input',
+          type: 'number',
+          inputmode: 'decimal',
+          min: '0',
+          step: 'any',
+          placeholder: '0'
+        });
+        inp.value = item[m.key];
+        inp.oninput = () => {
+          item[m.key] = inp.value;
+          updateSummary();
+        };
+        macroInputs[m.key] = inp;
+        macrosGrid.appendChild(edField(m.label, inp, m.color));
+      });
+      card.appendChild(macrosGrid);
+
+      cardRefs.push({ card, sub, nameInput });
+      itemsWrap.appendChild(card);
+    });
+
+    if (!prefill.barcode) {
+      itemsWrap.appendChild(el('button', {
+        type: 'button',
+        class: 'ed-add big',
+        onclick: () => {
+          draft.items.push(makeItem());
+          renderItems(draft.items.length - 1);
+        }
+      }, 'Alimento'));
+    }
+
+    updateSummary();
+    if (focusIndex >= 0 && cardRefs[focusIndex]) {
+      cardRefs[focusIndex].nameInput.focus();
+    }
+  }
+
+  renderItems();
+
+  let saved = false;
   modal({
-    title: 'Nuovo alimento', body,
+    title: 'Nuovo alimento',
+    body,
+    className: 'editor-full',
+    onAfterClose: () => { if (saved) refresh(); },
     actions: [
       { label: 'Annulla', class: 'ghost' },
       { label: 'Salva', class: 'primary', onClick: () => {
-        if (!nm.value.trim()) return false;
-        food.add({
-          id: uid(), date: currentDate, ts: Date.now(),
-          name: nm.value.trim(),
-          barcode: prefill.barcode || null,
-          grams: +g.value || 100,
-          per100: {
-            kcal: +fields.kcal.value || 0,
-            protein: +fields.protein.value || 0,
-            carbs: +fields.carbs.value || 0,
-            sugars: +fields.sugars.value || 0,
-            fat: +fields.fat.value || 0
-          },
-          meal: meal.value
+        // Se una riga ha dati inseriti ma manca il nome, segnala subito
+        for (let i = 0; i < draft.items.length; i++) {
+          const item = draft.items[i];
+          if (!item.name.trim() && itemHasData(item)) {
+            toast('Nome obbligatorio', 'error');
+            cardRefs[i]?.nameInput.focus();
+            return false;
+          }
+        }
+        const valid = draft.items.filter(item => item.name.trim());
+        if (!valid.length) {
+          toast('Nome obbligatorio', 'error');
+          cardRefs[0]?.nameInput.focus();
+          return false;
+        }
+        const now = Date.now();
+        [...valid].reverse().forEach((item, offset) => {
+          const grams = Math.max(1, parseNum(item.grams) || 100);
+          const per100 = itemPer100(item);
+          const name = item.name.trim();
+          const brand = item.brand.trim();
+          food.add({
+            id: uid(),
+            date: currentDate,
+            ts: now + offset,
+            name,
+            brand: brand || undefined,
+            barcode: item.barcode || null,
+            grams,
+            per100,
+            meal: draft.meal
+          });
+          if (item.barcode) {
+            foodCache.set(item.barcode, { name, brand, per100, serving: grams });
+          }
         });
-        toast('Aggiunto', 'success');
-        refresh();
+        toast(valid.length > 1 ? `${valid.length} alimenti aggiunti` : 'Aggiunto', 'success');
+        saved = true;
       }}
     ]
   });
