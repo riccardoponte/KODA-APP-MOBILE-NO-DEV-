@@ -76,6 +76,8 @@ function route() {
     if (m) {
       const view = $('#view');
       clear(view);
+      // Stile delle schermate a schede; la schermata di allenamento resta com'è
+      document.body.dataset.screen = r.tab ? 'tab' : 'workout';
       const node = r.render(m);
       if (node) view.appendChild(node);
       // top bar

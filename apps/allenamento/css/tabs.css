@@ -1,0 +1,94 @@
+/* Schermate a schede (Home, Schede, Storico, Cibo, Opzioni) nello stile di Koda.
+   La schermata di allenamento (body[data-screen="workout"]) mantiene il suo stile. */
+
+body[data-screen="tab"] #view .btn {
+  text-transform: none;
+  letter-spacing: 0;
+  border-radius: 999px;
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: .92rem;
+}
+body[data-screen="tab"] #view .btn.small { min-height: 34px; padding: 0 12px; font-size: .82rem; }
+body[data-screen="tab"] #view .btn.big { min-height: 52px; font-size: 1rem; }
+body[data-screen="tab"] #view .btn.ghost { background: var(--surface-2); border-color: transparent; }
+body[data-screen="tab"] #view .btn.primary { box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 28%, transparent); }
+
+body[data-screen="tab"] #view .card {
+  border-radius: 18px;
+  box-shadow: none;
+  padding: 16px;
+}
+body[data-screen="tab"] #view .card.accent {
+  box-shadow: none;
+  background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface) 70%);
+}
+body[data-screen="tab"] #view .card-title { font-size: 1.02rem; letter-spacing: -.2px; }
+body[data-screen="tab"] #view .card-sub { font-size: .84rem; line-height: 1.4; }
+
+body[data-screen="tab"] #view .chip {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: .76rem;
+  padding: 5px 10px;
+}
+body[data-screen="tab"] #view .chip.accent {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+
+body[data-screen="tab"] #view .section-title {
+  letter-spacing: .8px;
+  font-size: .74rem;
+  font-weight: 800;
+  margin: 18px 2px 8px;
+}
+body[data-screen="tab"] #view .label { letter-spacing: .5px; font-size: .72rem; }
+
+body[data-screen="tab"] #view .list-item {
+  border-radius: 16px;
+  padding: 14px;
+  gap: 12px;
+}
+body[data-screen="tab"] #view .list-item .lead .title { font-size: .95rem; }
+body[data-screen="tab"] #view .list-item .lead .sub { margin-top: 2px; line-height: 1.35; }
+body[data-screen="tab"] #view .list-item .trail { font-size: 1.2rem; }
+
+body[data-screen="tab"] #view .input,
+body[data-screen="tab"] #view .select,
+body[data-screen="tab"] #view .textarea { border-radius: 12px; padding: 12px 14px; }
+
+body[data-screen="tab"] #view .empty {
+  padding: 32px 20px;
+  border-radius: 18px;
+  border: 1px dashed var(--border);
+  background: var(--surface);
+}
+body[data-screen="tab"] #view .empty .icon { color: var(--accent); opacity: .85; font-size: 2.4rem; }
+
+/* Intestazione come Doc2MD e CraftPDF */
+.allen-hero { display: flex; align-items: center; gap: 14px; margin: 2px 0 6px; }
+.allen-hero img { width: 56px; height: 56px; flex: 0 0 auto; border-radius: 15px; box-shadow: 0 8px 22px rgba(0, 0, 0, .3); }
+.allen-hero p { margin: 0; color: var(--text-dim); font-size: .86rem; line-height: 1.45; }
+
+/* Scheda di un programma: icona colorata, avanzamento e azioni */
+.prog-card { display: flex; flex-direction: column; gap: 10px; color: inherit; }
+.prog-head { display: flex; align-items: center; gap: 12px; }
+.prog-badge {
+  width: 44px; height: 44px; flex: 0 0 auto; border-radius: 14px;
+  display: grid; place-items: center;
+  background: color-mix(in srgb, var(--pc, var(--accent)) 20%, transparent);
+  color: var(--pc, var(--accent));
+}
+.prog-badge svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.prog-head .card-title { margin: 0; }
+.prog-head .card-sub { margin-top: 2px; }
+.prog-progress { display: flex; align-items: center; gap: 10px; font-size: .78rem; color: var(--text-dim); font-weight: 700; }
+.prog-progress .progress { flex: 1; height: 6px; }
+.prog-progress .progress .fill { background: var(--pc, var(--accent)); border-radius: 3px; }
+.prog-card .row.actions { gap: 8px; }
+.prog-card .row.actions .btn.primary { flex: 1; }
+a.prog-card:active { transform: scale(.99); }
+
+/* Pulsanti con testo lungo: possono andare a capo restando ordinati */
+body[data-screen="tab"] #view .btn { height: auto; padding-top: 10px; padding-bottom: 10px; line-height: 1.25; text-align: center; }

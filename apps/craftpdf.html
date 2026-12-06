@@ -66,9 +66,14 @@
     /* File */
     .drop { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 28px 18px; border-radius: 22px; border: 2px dashed color-mix(in srgb, var(--accent) 35%, var(--line)); background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 14%, var(--card)), var(--card) 70%); transition: border-color .2s, transform .2s; }
     .drop.over { border-color: var(--accent); transform: scale(1.01); }
-    .drop .big { width: 44px; height: 44px; color: var(--accent); }
+    .drop .big { width: 40px; height: 40px; color: var(--accent); filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--accent) 40%, transparent)); }
     .drop strong { font-size: 16px; }
-    .drop small { color: var(--muted); font-size: 12.5px; }
+    .drop small { color: var(--muted); font-size: 12.5px; max-width: 420px; }
+    .hero { display: flex; align-items: center; gap: 14px; margin: 4px 0 18px; }
+    .hero-icon { width: 56px; height: 56px; flex: 0 0 auto; border-radius: 15px; box-shadow: 0 8px 22px rgba(0, 0, 0, .3); }
+    .hero p { margin: 0; color: var(--muted); font-size: 13.5px; }
+    .pick { min-height: 48px; padding: 0 26px; font-size: 15px; box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 35%, transparent); }
+    .note.home-note { margin-top: 20px; font-size: 12px; }
     .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); pointer-events: none; }
     .files { display: flex; flex-direction: column; gap: 10px; }
     .file { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; padding: 12px 44px 12px 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); animation: in .3s ease both; }
@@ -156,8 +161,8 @@
     /* Finestra di conferma */
     .modal { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.6); animation: fade .18s ease both; }
     @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-    .modal-card { width: min(100%, 380px); padding: 20px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0,0,0,.5); animation: pop .22s cubic-bezier(.2,.8,.2,1) both; }
-    @keyframes pop { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+    .modal-card { width: min(100%, 380px); padding: 20px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0,0,0,.5); animation: modal-pop .22s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes modal-pop { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
     .modal-card h2 { margin: 0 0 6px; font-size: 18px; font-weight: 800; }
     .modal-card p { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
     .modal-card p:empty { display: none; }
@@ -228,21 +233,20 @@
 <main class="wrap">
     <!-- FILE -->
     <section class="view" data-view="files">
+        <header class="hero">
+            <img class="hero-icon" src="craftpdf-icon.svg" alt="" aria-hidden="true">
+            <div><p data-t="subtitle">Unisci PDF e immagini, riordina le pagine, firma e aggiungi filigrane.</p></div>
+        </header>
         <input type="file" id="file" class="file-input" multiple accept="application/pdf,image/*">
         <section class="drop" id="drop">
             <svg class="big i" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>
-            <strong data-t="dropTitle">Aggiungi PDF e immagini</strong>
-            <small data-t="dropText">PDF, JPG, PNG, WebP. Le immagini diventano pagine A4.</small>
-            <label for="file" class="btn primary" role="button" tabindex="0" id="pick"><span data-t="pick">Scegli file</span></label>
+            <strong data-t="dropTitle">Scegli o trascina i file</strong>
+            <small data-t="dropText">PDF e immagini (JPG, PNG, WebP). Le immagini diventano pagine A4.</small>
+            <label for="file" class="btn primary pick" role="button" tabindex="0" id="pick"><span data-t="pick">Scegli file</span></label>
         </section>
-        <div class="section-title"><span data-t="filesTitle">File caricati</span><span id="pageCount"></span></div>
+        <p class="note one-line home-note" data-t="privacy">I file restano sul tuo dispositivo.</p>
+        <div class="section-title" id="filesTitle" hidden><span data-t="filesTitle">File caricati</span><span id="pageCount"></span></div>
         <div class="files" id="files"></div>
-        <div class="empty" id="filesEmpty">
-            <svg class="i" viewBox="0 0 24 24"><path d="M8 3h9a2 2 0 0 1 2 2v12"/><rect x="4" y="7" width="12" height="14" rx="2"/></svg>
-            <strong data-t="noFiles">Nessun file</strong>
-            <span data-t="noFilesText">Aggiungi uno o più file: le pagine vengono unite nell'ordine in cui li carichi.</span>
-        </div>
-        <p class="note one-line" data-t="privacy">I file restano sul tuo dispositivo.</p>
     </section>
 
     <!-- PAGINE -->
@@ -430,7 +434,7 @@ window.addEventListener('storage', e => {
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.type === 'koda-theme') applyTheme(); });
 
 const EN = {
-    dropTitle: 'Add PDFs and images', dropText: 'PDF, JPG, PNG, WebP. Images become A4 pages.', pick: 'Choose files', filesTitle: 'Loaded files',
+    subtitle: 'Merge PDFs and images, reorder pages, sign and add watermarks.', dropTitle: 'Choose or drop files', dropText: 'PDFs and images (JPG, PNG, WebP). Images become A4 pages.', pick: 'Choose files', filesTitle: 'Loaded files',
     noFiles: 'No files', noFilesText: 'Add one or more files: pages are merged in the order you load them.', privacy: 'Your files stay on your device.',
     select: 'Select', rotate: 'Rotate', delete: 'Delete', extract: 'Extract PDF', reorderHint: 'Press and hold a page, then drag it to move it.', noPages: 'No pages', addFiles: 'Add files',
     signature: 'Signature', newSig: 'Create a signature', sigHint: 'Tap a saved signature to put it on the page, then drag it and resize it from the corner.',
@@ -620,7 +624,7 @@ function renderFiles() {
         el.querySelector('.x').addEventListener('click', () => removeSource(src.id));
         box.appendChild(el);
     });
-    $('filesEmpty').hidden = state.sources.length > 0;
+    $('filesTitle').hidden = !state.sources.length;
     $('pageCount').textContent = state.pages.length ? `${state.pages.length} ${T('pagine', 'pages')}` : '';
 }
 

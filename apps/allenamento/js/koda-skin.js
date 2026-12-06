@@ -82,7 +82,7 @@ const EN = {
   'Proteine (g)': 'Protein (g)', 'Carboidrati (g)': 'Carbs (g)', 'Zuccheri (g)': 'Sugars (g)', 'Grassi (g)': 'Fat (g)', 'Obiettivi nutrizionali': 'Nutrition goals',
   'colazione': 'breakfast', 'pranzo': 'lunch', 'cena': 'dinner', 'spuntino': 'snack', 'Colazione': 'Breakfast', 'Pranzo': 'Lunch', 'Cena': 'Dinner', 'Spuntino': 'Snack',
   'Riprendi': 'Resume', 'Prossimo workout': 'Next workout', 'Inizia': 'Start', 'Vedi': 'View', 'Giorno di riposo': 'Rest day', 'Ultimi allenamenti': 'Recent workouts',
-  'Inizia il tuo primo workout dalla card sopra.': 'Start your first workout from the card above.', 'Le tue schede': 'Your plans', 'Custom': 'Custom',
+  'Inizia il tuo primo workout dalla card sopra.': 'Start your first workout from the card above.', 'Le tue schede': 'Your plans', 'Le tue schede di allenamento, settimana dopo settimana. I dati restano sul tuo dispositivo.': 'Your training plans, week after week. Your data stays on your device.', 'Custom': 'Custom',
   '+ Crea scheda custom': '+ Create custom plan', 'Scheda non trovata': 'Plan not found', 'Attuale': 'Current', 'Modifica scheda': 'Edit plan',
   'Eliminare scheda?': 'Delete plan?', 'Scheda eliminata': 'Plan deleted', 'Elimina scheda': 'Delete plan', 'Riposo': 'Rest',
   'Imposta questa settimana come attuale': 'Set this week as current', 'Recupera e idratati bene.': 'Recover and stay hydrated.', 'mattino': 'morning',

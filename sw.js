@@ -7,7 +7,7 @@
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v66';
+const CACHE_VERSION = 'koda-v67';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const PREFS_CACHE = 'koda-prefs'; // non versionato: conserva preferenze/stato tra gli aggiornamenti
@@ -26,6 +26,7 @@ const APP_SHELL = [
     './apps/allenamento/css/theme.css',
     './apps/allenamento/css/layout.css',
     './apps/allenamento/css/components.css',
+    './apps/allenamento/css/tabs.css',
     './apps/allenamento/js/app.js',
     './apps/allenamento/js/koda-skin.js',
     './apps/allenamento/js/state.js',

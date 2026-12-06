@@ -1,23 +1,15 @@
 import { el, modal, confirm, toast } from '../utils.js';
 import { programs, getProgram, getDay, isCustom } from '../data/exercises.js';
 import { progress, customPrograms, uid } from '../storage.js';
+import { progCard } from './home.js';
 
 export function renderSchede() {
   const root = el('div', { class: 'view-section stack' });
   root.appendChild(el('div', { class: 'section-title' }, 'Le tue schede'));
   const progGrid = el('div', { class: 'grid-cards' });
   programs.forEach(p => {
-    const card = el('a', { class: 'card', href: `#/schede/${p.id}`, style: { borderLeft: `4px solid ${p.color}`, display: 'flex', flexDirection: 'column', color: 'inherit' } });
-    const title = el('div', { class: 'row between' },
-      el('div', { class: 'card-title' }, p.name),
-      isCustom(p.id) ? el('span', { class: 'chip info' }, 'Custom') : null
-    );
-    card.appendChild(title);
-    card.appendChild(el('div', { class: 'card-sub', style: { flex: 1 } }, p.description));
-    const prog = progress.get(p.id);
-    card.appendChild(el('div', { style: { marginTop: '8px' } },
-      el('span', { class: 'chip' }, `Sei alla Sett. ${prog.week}/${p.weeks.length}`)
-    ));
+    const card = progCard(p, progress.get(p.id), { link: true });
+    if (isCustom(p.id)) card.appendChild(el('div', { class: 'row wrap' }, el('span', { class: 'chip info' }, 'Custom')));
     progGrid.appendChild(card);
   });
   root.appendChild(progGrid);
@@ -29,7 +21,7 @@ export function renderSchede() {
   }, '+ Crea scheda custom'));
 
   actions.appendChild(el('a', { class: 'btn ghost full', href: '#/legenda' },
-    '📖 Legenda tecniche (WU/F/W/B/SST/Drop/Rest pause)'));
+    '📖 Legenda tecniche'));
   root.appendChild(actions);
   return root;
 }
@@ -41,10 +33,7 @@ export function renderWeek(programId, weekNum) {
   const prog = progress.get(p.id);
 
   // Header scheda
-  const head = el('div', { class: 'card', style: { borderLeft: `4px solid ${p.color}` } });
-  head.appendChild(el('div', { class: 'card-title' }, p.name));
-  head.appendChild(el('div', { class: 'card-sub' }, p.description));
-  root.appendChild(head);
+  root.appendChild(progCard(p, prog));
 
   if (!weekNum) {
     // Lista settimane
