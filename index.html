@@ -602,7 +602,9 @@
         /* NUOVO: Layout per la griglia AI in evidenza su schermi grandi */
         @media (min-width: 992px) {
             .featured-ai-grid {
-                grid-template-columns: repeat(4, 1fr);
+                /* Le 4 AI in evidenza restano di dimensione normale sui computer */
+                grid-template-columns: repeat(4, minmax(0, 190px));
+                justify-content: start;
             }
         }
 
@@ -10076,6 +10078,16 @@
             padding-left: max(20px, calc((100% - 760px) / 2)) !important;
             padding-right: max(20px, calc((100% - 760px) / 2)) !important;
             animation: koda-modal-sheet-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        /* Modali con una colonna propria (es. Crea collezione): centrata anche sui computer */
+        .modal-overlay:not(#first-launch-modal) > div:not(.modal-content):not(.local-ai-consent-panel) {
+            margin-left: auto !important;
+            margin-right: auto !important;
+            box-sizing: border-box;
+        }
+        #create-collection-modal > div:not(.modal-content) {
+            padding-top: calc(env(safe-area-inset-top, 0px) + 72px) !important;
         }
 
         /* Il pulsante di chiusura resta fisso in alto anche scorrendo. */
