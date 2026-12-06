@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MarkitDown · Koda</title>
+<title>Doc2MD · Koda</title>
 <link rel="icon" href="markitdown-icon.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
 <style>
@@ -179,7 +179,7 @@
 <!-- Barra in alto, come in Koda -->
 <header class="topbar">
     <button type="button" class="icon-btn" id="appBack" aria-label="Indietro" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <h1 id="viewTitle">MarkitDown</h1>
+    <h1 id="viewTitle">Doc2MD</h1>
     <button type="button" class="icon-btn" id="appSettings" aria-label="Opzioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 </header>
 
@@ -246,7 +246,7 @@
         <img src="markitdown-icon.svg" alt="">
         <span class="splash-arrow">↓</span>
     </div>
-    <div class="splash-name">MarkitDown</div>
+    <div class="splash-name">Doc2MD</div>
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
@@ -295,7 +295,7 @@ document.documentElement.lang = LANG;
 
 const TEXT = {
     it: {
-        title: 'MarkitDown', subtitle: 'Converti documenti in Markdown. I file restano sul tuo dispositivo.',
+        title: 'Doc2MD', subtitle: 'Converti documenti in Markdown. I file restano sul tuo dispositivo.',
         dropTitle: 'Scegli o trascina i file', dropText: 'PDF (anche scansionati), Word, PowerPoint, Excel, EPUB, HTML, CSV, testo e immagini con OCR.',
         pick: 'Scegli file', ocr: 'OCR su immagini e PDF scansionati', merge: 'Unisci in un unico file', rendered: 'Vista',
         privacy: 'La conversione avviene nel browser: i documenti non vengono caricati su nessun server. Al primo uso vengono scaricati i lettori PDF e OCR.',
@@ -310,7 +310,7 @@ const TEXT = {
         conversion: 'Conversione', formats: 'Formati supportati', tabConvert: 'Converti', tabDocs: 'Documenti', tabOptions: 'Opzioni'
     },
     en: {
-        title: 'MarkitDown', subtitle: 'Convert documents to Markdown. Files stay on your device.',
+        title: 'Doc2MD', subtitle: 'Convert documents to Markdown. Files stay on your device.',
         dropTitle: 'Choose or drop files', dropText: 'PDF (scanned too), Word, PowerPoint, Excel, EPUB, HTML, CSV, text and images with OCR.',
         pick: 'Choose files', ocr: 'OCR on images and scanned PDFs', merge: 'Merge into one file', rendered: 'View',
         privacy: 'Conversion happens in the browser: documents are never uploaded to any server. The PDF and OCR readers are downloaded on first use.',
@@ -405,7 +405,7 @@ async function runOcr(imageSource, onProgress) {
         canvas.width = canvas.height = 0;
         return cleanOcrTextToMarkdown(data?.text || '');
     } catch (error) {
-        console.error('[MarkitDown] OCR non riuscito:', error);
+        console.error('[Doc2MD] OCR non riuscito:', error);
         throw new Error(TEXT.ocrFailed);
     } finally {
         ocrProgress = null;
@@ -1112,7 +1112,7 @@ document.getElementById('clear').addEventListener('click', () => { if (!running)
 const IN_KODA = window.parent !== window;
 const IN_HOME = new URLSearchParams(location.search).has('home');
 if (IN_HOME) document.documentElement.classList.add('in-home');
-const VIEW_TITLES = { convert: 'MarkitDown', docs: LANG === 'it' ? 'Documenti' : 'Documents', options: LANG === 'it' ? 'Opzioni' : 'Options' };
+const VIEW_TITLES = { convert: 'Doc2MD', docs: LANG === 'it' ? 'Documenti' : 'Documents', options: LANG === 'it' ? 'Opzioni' : 'Options' };
 let currentView = 'convert';
 function showView(view, updateHistory = true) {
     if (updateHistory && view === 'convert' && currentView !== 'convert') {

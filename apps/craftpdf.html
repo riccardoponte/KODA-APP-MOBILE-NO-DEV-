@@ -102,7 +102,7 @@
     .strip button.active { border-color: var(--accent); }
     .strip img { width: 100%; display: block; border-radius: 4px; background: #fff; }
     .strip span { display: block; font-size: 11px; font-weight: 800; color: var(--muted); text-align: center; margin-top: 2px; }
-    .stage { position: relative; margin: 4px auto 14px; max-width: 520px; border-radius: 6px; box-shadow: 0 8px 28px rgba(0,0,0,.4); background: #fff; touch-action: none; user-select: none; }
+    .stage { position: relative; margin: 4px auto 14px; max-width: 520px; border-radius: 6px; box-shadow: 0 8px 28px rgba(0,0,0,.4); background: #fff; touch-action: pan-y; user-select: none; }
     .stage canvas { display: block; width: 100%; height: auto; border-radius: 6px; }
     .overlay { position: absolute; inset: 0; overflow: hidden; border-radius: 6px; }
     .wm-preview { position: absolute; left: 50%; top: 50%; white-space: nowrap; font-family: Helvetica, Arial, sans-serif; font-weight: 700; pointer-events: none; transform-origin: center; }
@@ -606,7 +606,11 @@ async function renderEdit() {
     strip.querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
     const p = state.pages.find(x => x.id === state.current);
     const stage = $('stage');
-    const width = Math.min(stage.parentElement.clientWidth, 520);
+    // Anteprima limitata in altezza: con pagine verticali (es. screenshot) le opzioni restano visibili sotto
+    const d0 = displaySize(p);
+    const maxH = Math.max(220, Math.min(window.innerHeight * 0.48, 560));
+    const width = Math.round(Math.min(stage.parentElement.clientWidth, 520, maxH * d0.w / d0.h));
+    stage.style.width = width + 'px';
     try {
         const canvas = $('pageCanvas');
         await renderPage(p, Math.round(width * Math.min(2, window.devicePixelRatio || 1)), canvas);

@@ -1,7 +1,7 @@
 {
   "name": "Koda AI",
   "short_name": "Koda AI",
-  "description": "Scopri e confronta i migliori strumenti AI, guarda video in Cinema e usa mini-app 100% offline come MarkitDown e Allen.AI.",
+  "description": "Scopri e confronta i migliori strumenti AI, guarda video in Cinema e usa mini-app 100% offline come Doc2MD e Allen.AI.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
