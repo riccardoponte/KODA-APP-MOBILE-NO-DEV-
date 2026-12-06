@@ -399,11 +399,15 @@ function renderFocusedExercise(ex, idx, root) {
   const nextSetIdx = ex.sets.findIndex(s => !s.done);
 
   const colHead = el('div', { class: 'wp-set-row head' + (ex.timed ? ' timed' : '') });
+  const timerHead = ex.timed ? el('div', { class: 'center wp-head-ico', 'aria-label': 'Timer' }) : null;
+  if (timerHead) {
+    timerHead.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9.5 2h5"/></svg>';
+  }
   colHead.append(...[
     el('div', { class: 'center' }, 'Serie'),
     el('div', { class: 'center' }, 'kg'),
     el('div', { class: 'center' }, 'rep'),
-    ex.timed ? el('div', { class: 'center' }, '⏱') : null,
+    timerHead,
     el('div', { class: 'center' }, '✓')
   ].filter(Boolean));
   setsBox.appendChild(colHead);
@@ -493,8 +497,10 @@ function renderSetRow(ex, si, root, exIdx, isCurrent, lastSet) {
       type: 'button',
       class: 'btn-play' + (s.done ? ' done' : ''),
       title: `Avvia ${ex.timed}s`,
+      'aria-label': `Avvia ${ex.timed}s`,
       onclick: () => runTimedSet(ex, si, root, exIdx)
-    }, '▶');
+    });
+    t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8.5,5.5 19.5,12 8.5,18.5" fill="currentColor"/></svg>';
     row.appendChild(t);
   }
 

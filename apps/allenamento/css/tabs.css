@@ -684,11 +684,13 @@ body[data-screen="workout"] #view .wp-head-actions .btn.small { min-height: 30px
 /* Tabella serie nel Player */
 .wp-sets-box { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .wp-set-row {
-  display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 40px; gap: 8px; align-items: center; min-width: 0;
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 38px; gap: 8px; align-items: center; min-width: 0;
   padding: 6px 8px; border-radius: 12px; border: 1px solid transparent; transition: background .15s, border-color .15s;
 }
-.wp-set-row.timed { grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 38px 40px; gap: 6px; }
+.wp-set-row.timed { grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 38px 38px; gap: 6px; }
 .wp-set-row.head { padding: 0 8px 2px; font-size: .68rem; font-weight: 800; color: var(--text-faint); text-transform: uppercase; letter-spacing: .5px; }
+.wp-set-row.head > div { display: flex; align-items: center; justify-content: center; }
+.wp-head-ico svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
 .wp-set-row.current {
   background: color-mix(in srgb, var(--ec, var(--accent)) 11%, var(--bg));
   border-color: color-mix(in srgb, var(--ec, var(--accent)) 45%, var(--border));
@@ -704,9 +706,14 @@ body[data-screen="workout"] #view .wp-head-actions .btn.small { min-height: 30px
 .wp-set-badge.drop { background: color-mix(in srgb, #e67e22 20%, transparent); border-color: #e67e22; color: #e67e22; }
 .wp-set-badge.special { background: color-mix(in srgb, var(--accent) 20%, transparent); border-color: var(--accent); color: var(--accent); }
 .wp-set-row.done .wp-set-badge { background: var(--success); border-color: var(--success); color: #fff; }
+.wp-set-row .btn-play {
+  width: 38px; height: 38px; justify-self: center;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0;
+}
+.wp-set-row .btn-play svg { width: 16px; height: 16px; display: block; }
 .wp-set-row .check {
-  width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--border);
-  background: transparent; color: var(--text-dim); display: grid; place-items: center; font-size: 1.05rem; font-weight: 900;
+  width: 38px; height: 38px; justify-self: center; border-radius: 50%; border: 2px solid var(--border);
+  background: transparent; color: var(--text-dim); display: grid; place-items: center; font-size: 1.05rem; font-weight: 900; padding: 0;
 }
 .wp-set-row .check.done { background: var(--success); border-color: var(--success); color: #fff; }
 .wp-sets-foot { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
@@ -765,8 +772,8 @@ body[data-screen="workout"] #view .wp-head-actions .btn.small { min-height: 30px
 .wp-stat-lbl { font-size: .72rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: .5px; margin-top: 2px; }
 
 @media (max-width: 380px) {
-  .wp-set-row { grid-template-columns: 38px minmax(0, 1fr) minmax(0, 1fr) 36px; gap: 6px; padding: 6px; }
-  .wp-set-row.timed { grid-template-columns: 38px minmax(0, 1fr) minmax(0, 1fr) 34px 36px; gap: 5px; }
+  .wp-set-row { grid-template-columns: 38px minmax(0, 1fr) minmax(0, 1fr) 34px; gap: 6px; padding: 6px; }
+  .wp-set-row.timed { grid-template-columns: 38px minmax(0, 1fr) minmax(0, 1fr) 34px 34px; gap: 5px; }
   .wp-set-row .input { font-size: .88rem; padding: 8px 4px; }
-  .wp-set-row .check { width: 34px; height: 34px; }
+  .wp-set-row .btn-play, .wp-set-row .check { width: 34px; height: 34px; }
 }
