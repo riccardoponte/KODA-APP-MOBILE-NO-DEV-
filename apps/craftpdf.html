@@ -153,18 +153,21 @@
     .colors button[aria-pressed="true"] { border-color: var(--accent); }
 
     /* Storico */
-    .hist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-    .hcard { position: relative; display: flex; flex-direction: column; border-radius: 16px; background: var(--card); border: 1px solid var(--line); overflow: hidden; animation: in .3s ease both; }
-    .hcard .thumb { position: relative; display: grid; place-items: center; aspect-ratio: 3 / 4; padding: 10px; border: 0; background: var(--card-2); cursor: pointer; }
-    .hcard .thumb img { max-width: 100%; max-height: 100%; border-radius: 4px; background: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
-    .hcard .thumb .ph { font-weight: 900; font-size: 13px; color: #fff; background: #e5484d; padding: 10px 12px; border-radius: 10px; }
-    .hcard .meta { padding: 10px 12px 4px; min-width: 0; }
-    .hcard .meta b { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .hcard .meta span { display: block; color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .hcard .acts { display: flex; gap: 6px; padding: 8px 10px 10px; }
-    .hcard .acts .btn { flex: 1; min-height: 38px; padding: 0 10px; font-size: 13px; }
-    .hcard .acts .icon-btn { width: 38px; height: 38px; flex: 0 0 38px; color: var(--muted); }
-    .hcard .acts .icon-btn svg { width: 19px; height: 19px; }
+    .hist-search { position: relative; margin-bottom: 12px; }
+    .hist-search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    .hist-search .field { padding-left: 44px; }
+    .hist-list { display: flex; flex-direction: column; gap: 10px; }
+    .hrow { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 8px 10px 10px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); animation: in .3s ease both; }
+    .hrow .thumb { width: 52px; height: 68px; padding: 0; border: 0; border-radius: 8px; background: var(--card-2); display: grid; place-items: center; overflow: hidden; cursor: pointer; }
+    .hrow .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; background: #fff; }
+    .hrow .thumb .ph { font-weight: 900; font-size: 10.5px; color: #fff; background: #e5484d; padding: 8px 6px; border-radius: 8px; }
+    .hrow .meta { min-width: 0; cursor: pointer; }
+    .hrow .meta b { display: block; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hrow .meta span { display: block; color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hrow .acts { display: flex; gap: 2px; }
+    .hrow .acts .icon-btn { width: 40px; height: 40px; color: var(--muted); }
+    .hrow .acts .icon-btn.share { color: var(--accent); }
+    .hrow .acts .icon-btn svg { width: 20px; height: 20px; }
     .viewer-pages { display: flex; flex-direction: column; align-items: center; gap: 12px; }
     .viewer-pages canvas { width: 100%; max-width: 640px; height: auto; border-radius: 6px; background: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
     .viewer-bar { display: flex; gap: 8px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--bg); }
@@ -316,7 +319,9 @@
     <!-- STORICO -->
     <section class="view" data-view="history" hidden>
         <div class="section-title"><span data-t="historyTitle">PDF salvati</span><span id="histCount"></span></div>
-        <div class="hist-grid" id="history"></div>
+        <div class="hist-search" id="histSearchBox" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="field" id="histSearch" type="search" placeholder="Cerca per nome" autocomplete="off"></div>
+        <div class="hist-list" id="history"></div>
+        <p class="note" id="histNoMatch" hidden style="text-align:center" data-t="noMatch">Nessun PDF con questo nome.</p>
         <div class="card" id="histEmpty" style="text-align:center">
             <p class="note" data-t="historyEmpty" style="margin:0">I PDF che crei compaiono qui, pronti da aprire e condividere.</p>
         </div>
@@ -413,12 +418,13 @@ const EN = {
     size: 'Size', opacity: 'Opacity', angle: 'Angle', applyTo: 'Apply to', allPages: 'All pages', thisPage: 'This page', numbers: 'Page numbers', numOn: 'Add page numbers',
     position: 'Position', left: 'Left', center: 'Center', right: 'Right', format: 'Format', pageN: 'Page 1', summary: 'Summary', pagesLabel: 'pages', sigsLabel: 'signatures',
     filesLabel: 'merged files', fileName: 'File name', save: 'Create and download PDF', share: 'Share PDF', reset: 'Start over',
-    historyTitle: 'Saved PDFs', historyEmpty: 'PDFs you create appear here, ready to open and share.',
+    historyTitle: 'Saved PDFs', noMatch: 'No PDF with this name.', historyEmpty: 'PDFs you create appear here, ready to open and share.',
     exportNote: 'The signature is an image of your signature (like a scanned one), not a certificate-based digital signature.',
     tabFiles: 'Files', tabPages: 'Pages', tabEdit: 'Edit', tabExport: 'Export', tabHistory: 'History', shareBtn: 'Share', draw: 'Draw', type: 'Type', image: 'Image', clear: 'Clear',
     sigPick: 'Choose the photo of your signature', removeBg: 'Remove white background', noImage: 'No image', sigSave: 'Save and put on the page'
 };
 if (LANG === 'en') document.querySelectorAll('[data-t]').forEach(el => { if (EN[el.dataset.t]) el.textContent = EN[el.dataset.t]; });
+if (LANG === 'en') document.getElementById('histSearch')?.setAttribute('placeholder', 'Search by name');
 if (LANG === 'en') { ['viewerClose', 'viewerSave', 'viewerDel'].forEach((id, i) => document.getElementById(id)?.setAttribute('aria-label', ['Back', 'Download', 'Delete'][i])); document.getElementById('appBack')?.setAttribute('aria-label', 'Back'); document.getElementById('sigClose')?.setAttribute('aria-label', 'Close'); }
 const T = (it, en) => (LANG === 'en' ? en : it);
 const TITLES = { files: 'CraftPDF', pages: T('Pagine', 'Pages'), edit: T('Modifica', 'Edit'), export: T('Esporta', 'Export'), history: T('Storico', 'History') };
@@ -1048,16 +1054,21 @@ async function renderHistory() {
     $('histCount').textContent = histItems.length ? String(histItems.length) : '';
     $('histEmpty').hidden = histItems.length > 0;
     if (currentView !== 'history') return;
+    $('histSearchBox').hidden = !histItems.length;
+    const q = $('histSearch').value.trim().toLowerCase();
+    const shown = q ? histItems.filter(h => h.name.toLowerCase().includes(q)) : histItems;
+    $('histNoMatch').hidden = !(histItems.length && !shown.length);
     box.innerHTML = '';
-    histItems.forEach(h => {
-        const el = document.createElement('div'); el.className = 'hcard';
+    shown.forEach(h => {
+        const el = document.createElement('div'); el.className = 'hrow';
         el.innerHTML = `<button type="button" class="thumb" aria-label="${T('Apri', 'Open')} ${esc(h.name)}">${h.thumb ? `<img alt="" src="${h.thumb}">` : '<span class="ph">PDF</span>'}</button>
-            <div class="meta"><b title="${esc(h.name)}">${esc(h.name)}</b><span>${fmtDate(h.date)}</span><span>${h.pages} ${h.pages === 1 ? T('pagina', 'page') : T('pagine', 'pages')} · ${fmtSize(h.size)}</span></div>
+            <div class="meta"><b title="${esc(h.name)}">${esc(h.name)}</b><span>${fmtDate(h.date)} · ${h.pages} ${h.pages === 1 ? T('pag.', 'p.') : T('pag.', 'pp.')} · ${fmtSize(h.size)}</span></div>
             <div class="acts">
-                <button type="button" class="btn primary" data-a="share">${ICON_SHARE}<span>${T('Condividi', 'Share')}</span></button>
+                <button type="button" class="icon-btn share" data-a="share" aria-label="${T('Condividi', 'Share')}">${ICON_SHARE}</button>
                 <button type="button" class="icon-btn" data-a="del" aria-label="${T('Elimina', 'Delete')}">${ICON_DEL}</button>
             </div>`;
         el.querySelector('.thumb').addEventListener('click', () => openViewer(h));
+        el.querySelector('.meta').addEventListener('click', () => openViewer(h));
         el.querySelector('.acts').addEventListener('click', e => {
             const b = e.target.closest('button'); if (!b) return;
             if (b.dataset.a === 'del') void deleteHistory(h); else void histDeliver(h, true);
@@ -1070,6 +1081,7 @@ async function renderHistory() {
         }).catch(() => {});
     });
 }
+$('histSearch').addEventListener('input', () => void renderHistory());
 async function histDeliver(h, share) { await deliverPdf(new Uint8Array(await h.data.arrayBuffer()), h.name, share); }
 async function deleteHistory(h) {
     if (!confirm(T(`Eliminare ${h.name} dallo storico?`, `Delete ${h.name} from history?`))) return false;
