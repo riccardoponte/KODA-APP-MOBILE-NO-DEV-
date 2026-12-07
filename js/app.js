@@ -477,6 +477,8 @@ import { translations } from './translations.js';
             let exploreFilter = { type: null, value: null }; // Filter for Explore page
             let rankingFilter = 'All'; // Filter for Top AI page
             let libraryTab = 'favorites'; // Variabile per la scheda attiva in Libreria
+            let librarySearchQuery = ''; // Ricerca live in Preferiti / Collezioni
+            let collectionDetailSearchQuery = ''; // Ricerca live dentro una collezione
             let exploreMultiSelectMode = false; // Modalità selezione multipla per explore
             let exploreSelectedTools = []; // Array di ID degli strumenti selezionati in explore
             let collections = readStoredJSON('collections', []); // Array di collezioni
@@ -3615,6 +3617,7 @@ import { translations } from './translations.js';
 
             const openCollectionDetail = (collectionId) => {
                 activeCollectionId = collectionId;
+                collectionDetailSearchQuery = '';
                 renderView();
                 updateBottomNavFAB(); // Aggiorna il FAB per mostrare il pulsante Aggiungi AI
             };
@@ -4775,29 +4778,59 @@ ${filtersHTML}
                             </div>
                         `;
 
-                        contentArea.innerHTML = backButtonHTML + headerHTML;
+                        const searchDetailHTML = collection.toolIds.length > 0 ? `
+                            <div class="koda-library-search-wrap">
+                                <input type="search" id="collection-detail-search-input" class="modal-search-input"
+                                    placeholder="${currentLanguage === 'it' ? 'Cerca nella collezione...' : 'Search in collection...'}"
+                                    value="${escapeHTML(collectionDetailSearchQuery)}" autocomplete="off">
+                            </div>
+                        ` : '';
 
-                        // Renderizza gli strumenti della collezione come lista
+                        contentArea.innerHTML = backButtonHTML + headerHTML + searchDetailHTML;
+
+                        // Renderizza gli strumenti della collezione come lista filtrabile per nome
                         const toolsContainer = document.createElement('div');
                         toolsContainer.className = 'list-container';
+                        toolsContainer.id = 'collection-detail-tools-list';
 
-                        if (collection.toolIds.length > 0) {
-                            const allTools = getAllToolsForCurrentUser();
-                            const collectionTools = collection.toolIds
-                                .map(id => allTools.find(t => t.id === id))
-                                .filter(Boolean);
+                        const allTools = getAllToolsForCurrentUser();
+                        const collectionTools = collection.toolIds
+                            .map(id => allTools.find(t => t.id === id))
+                            .filter(Boolean);
 
-                            toolsContainer.innerHTML = collectionTools.map(tool => createListCard(tool, 'collection')).join('');
-                        } else {
-                            toolsContainer.innerHTML = `<div id="empty-state">${t.emptyCollection}</div>`;
-                        }
+                        const renderCollectionTools = () => {
+                            if (collectionTools.length === 0) {
+                                toolsContainer.innerHTML = `<div id="empty-state">${t.emptyCollection}</div>`;
+                                return;
+                            }
+                            const q = collectionDetailSearchQuery.trim().toLowerCase();
+                            const filtered = q
+                                ? collectionTools.filter(tool => (tool.name || '').toLowerCase().includes(q))
+                                : collectionTools;
+                            toolsContainer.innerHTML = filtered.length > 0
+                                ? filtered.map(tool => createListCard(tool, 'collection')).join('')
+                                : `<div id="empty-state">${t.noResultsFor} "${escapeHTML(collectionDetailSearchQuery.trim())}"</div>`;
+                        };
 
+                        renderCollectionTools();
                         contentArea.appendChild(toolsContainer);
                         el.mainContent.appendChild(contentArea);
+
+                        const detailSearchInput = document.getElementById('collection-detail-search-input');
+                        if (detailSearchInput) {
+                            detailSearchInput.addEventListener('input', (e) => {
+                                collectionDetailSearchQuery = e.target.value;
+                                renderCollectionTools();
+                            });
+                        }
                         return;
                     }
 
-                    // --- STRUTTURA LIBRERIA CON FILTRI ---
+                    // --- STRUTTURA LIBRERIA CON FILTRI E RICERCA ---
+                    const librarySearchPlaceholder = libraryTab === 'favorites'
+                        ? (currentLanguage === 'it' ? 'Cerca nei preferiti...' : 'Search favorites...')
+                        : (currentLanguage === 'it' ? 'Cerca nelle collezioni...' : 'Search collections...');
+
                     const filtersHTML = `
                         <div id="library-filters-container">
                             <div class="filter-pills" id="library-filters">
@@ -4805,36 +4838,109 @@ ${filtersHTML}
                                 <button class="pill-btn ${libraryTab === 'collections' ? 'active' : ''}" data-action="set-library-tab" data-tab="collections">${kodaIcon('library')} ${t.libraryCollections}</button>
                             </div>
                         </div>
+                        <div class="koda-library-search-wrap">
+                            <input type="search" id="library-search-input" class="modal-search-input"
+                                placeholder="${librarySearchPlaceholder}"
+                                value="${escapeHTML(librarySearchQuery)}" autocomplete="off">
+                        </div>
                     `;
 
-                    const contentListHTML = `<div id="library-content-list" class="${libraryTab === 'favorites' ? 'list-container' : 'grid-view-container'}"></div>`;
+                    const contentListHTML = `<div id="library-content-list" class="list-container"></div>`;
 
                     contentArea.innerHTML = filtersHTML + contentListHTML;
 
                     // NUOVO: Aggiorna il pulsante centrale della bottom nav in base al tab attivo
                     updateBottomNavFAB(libraryTab);
 
+                    let cachedFavoriteTools = null;
+
+                    const paintLibraryList = (tab) => {
+                        const listContainer = document.getElementById('library-content-list');
+                        if (!listContainer) return;
+
+                        listContainer.className = 'list-container';
+                        listContainer.style.padding = '';
+
+                        const q = librarySearchQuery.trim().toLowerCase();
+                        let contentHTML = '';
+
+                        if (tab === 'favorites') {
+                            const favoriteTools = cachedFavoriteTools || [];
+                            if (favoriteTools.length > 0) {
+                                const filtered = q
+                                    ? favoriteTools.filter(tool => (tool.name || '').toLowerCase().includes(q))
+                                    : favoriteTools;
+                                contentHTML = filtered.length > 0
+                                    ? filtered.map(tool => createListCard(tool, 'favorites')).join('')
+                                    : `<div id="empty-state">${t.noResultsFor} "${escapeHTML(librarySearchQuery.trim())}"</div>`;
+                            } else {
+                                contentHTML = `
+                                    <div id="empty-state" class="empty-state-rich">
+                                        <div class="empty-state-icon">${kodaIcon('star')}</div>
+                                        <div class="empty-state-title">${t.emptyFavorites}</div>
+                                        <div class="empty-state-text">${currentLanguage === 'it' ? 'Tocca la stella su un\u2019AI per ritrovarla qui in un attimo.' : 'Tap the star on any AI to find it here in a snap.'}</div>
+                                        <button class="empty-state-cta" data-action="go-to-page" data-page="explore">${currentLanguage === 'it' ? 'Esplora le AI' : 'Explore AIs'}</button>
+                                    </div>`;
+                            }
+                        } else if (tab === 'collections') {
+                            if (collections.length > 0) {
+                                const filteredCollections = q
+                                    ? collections.filter(c => (c.name || '').toLowerCase().includes(q))
+                                    : collections;
+
+                                if (filteredCollections.length > 0) {
+                                    const logoUrl = currentTheme === 'light'
+                                        ? 'https://i.postimg.cc/15Fy64s4/LOGO-KODA.png'
+                                        : 'https://i.postimg.cc/d03sh61v/LOGO-KODA-Copia-1.png';
+
+                                    contentHTML = filteredCollections.map(collection => {
+                                        const count = collection.toolIds.length;
+                                        const countText = count === 1 ? t.toolCount.replace('%d', count) : t.toolsCount.replace('%d', count);
+                                        const coverHTML = collection.coverImage
+                                            ? `<img src="${safeImageSrc(collection.coverImage)}" alt="${escapeHTML(collection.name)}">`
+                                            : `<img src="${logoUrl}" alt="Koda Logo">`;
+
+                                        return `
+                                            <div class="collection-card collection-card-list stagger-item" data-collection-id="${escapeHTML(collection.id)}">
+                                                <div class="collection-cover-list">${coverHTML}</div>
+                                                <div class="collection-info-list">
+                                                    <div class="collection-name">${escapeHTML(collection.name)}</div>
+                                                    <div class="collection-count">${countText}</div>
+                                                </div>
+                                                <button class="collection-menu-btn collection-menu-btn-list" data-action="open-collection-menu" data-collection-id="${escapeHTML(collection.id)}" aria-label="${currentLanguage === 'it' ? 'Opzioni collezione' : 'Collection options'}">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+                                                </button>
+                                            </div>
+                                        `;
+                                    }).join('');
+                                } else {
+                                    contentHTML = `<div id="empty-state">${t.noResultsFor} "${escapeHTML(librarySearchQuery.trim())}"</div>`;
+                                }
+                            } else {
+                                contentHTML = `
+                                    <div id="empty-state" class="empty-state-rich">
+                                        <div class="empty-state-icon">${kodaIcon('library')}</div>
+                                        <div class="empty-state-title">${t.emptyCollections}</div>
+                                        <div class="empty-state-text">${currentLanguage === 'it' ? 'Organizza le tue AI preferite in raccolte tematiche.' : 'Organize your favorite AIs into themed collections.'}</div>
+                                        <button class="empty-state-cta" data-action="create-collection">${currentLanguage === 'it' ? 'Crea collezione' : 'Create collection'}</button>
+                                    </div>`;
+                            }
+                        }
+                        listContainer.innerHTML = contentHTML;
+                    };
+
                     // --- FUNZIONE PER RENDERIZZARE IL CONTENUTO DELLA SCHEDA ATTIVA ---
                     const renderLibraryContent = async (tab) => {
                         const listContainer = document.getElementById('library-content-list');
                         if (!listContainer) return;
 
-                        if (tab === 'favorites') {
-                            listContainer.className = 'list-container';
-                            listContainer.style.padding = '';
-                            listContainer.innerHTML = getSkeletonHTML('list', 6);
-                        } else {
-                            listContainer.className = 'grid-view-container';
-                            listContainer.style.padding = '0';
-                            listContainer.innerHTML = getSkeletonHTML('grid', 6);
-                        }
-
-                        let contentHTML = '';
+                        listContainer.className = 'list-container';
+                        listContainer.style.padding = '';
+                        listContainer.innerHTML = getSkeletonHTML('list', 6);
 
                         if (tab === 'favorites') {
                             const favoriteIds = currentUser.favorites || [];
                             if (favoriteIds.length > 0) {
-                                // Logica asincrona per recuperare i dati completi dei preferiti
                                 const localTools = getAllToolsForCurrentUser();
                                 const fetchedUsersCache = new Map();
                                 const favoriteToolsPromises = favoriteIds.map(async (toolId) => {
@@ -4854,64 +4960,25 @@ ${filtersHTML}
                                     }
                                     return null;
                                 });
-                                const resolvedFavoriteTools = (await Promise.all(favoriteToolsPromises)).filter(Boolean);
-
-                                contentHTML = resolvedFavoriteTools.map(tool => createListCard(tool, 'favorites')).join('');
+                                cachedFavoriteTools = (await Promise.all(favoriteToolsPromises)).filter(Boolean);
                             } else {
-                                contentHTML = `
-                                    <div id="empty-state" class="empty-state-rich">
-                                        <div class="empty-state-icon">${kodaIcon('star')}</div>
-                                        <div class="empty-state-title">${t.emptyFavorites}</div>
-                                        <div class="empty-state-text">${currentLanguage === 'it' ? 'Tocca la stella su un\u2019AI per ritrovarla qui in un attimo.' : 'Tap the star on any AI to find it here in a snap.'}</div>
-                                        <button class="empty-state-cta" data-action="go-to-page" data-page="explore">${currentLanguage === 'it' ? 'Esplora le AI' : 'Explore AIs'}</button>
-                                    </div>`;
-                            }
-                        } else if (tab === 'collections') {
-                            // Renderizza le collezioni (senza card "Crea collezione")
-                            if (collections.length > 0) {
-                                const collectionsHTML = collections.map(collection => {
-                                    const count = collection.toolIds.length;
-                                    const countText = count === 1 ? t.toolCount.replace('%d', count) : t.toolsCount.replace('%d', count);
-                                    const logoUrl = currentTheme === 'light'
-                                        ? 'https://i.postimg.cc/15Fy64s4/LOGO-KODA.png'
-                                        : 'https://i.postimg.cc/d03sh61v/LOGO-KODA-Copia-1.png';
-
-                                    const coverHTML = collection.coverImage
-                                        ? `<img src="${safeImageSrc(collection.coverImage)}" alt="${escapeHTML(collection.name)}">`
-                                        : `<img src="${logoUrl}" alt="Koda Logo" style="width: 100%; height: 100%; object-fit: cover; background: var(--Koda-card);">`;
-
-                                    return `
-                                        <div class="collection-card stagger-item" data-collection-id="${escapeHTML(collection.id)}">
-                                            <div class="collection-cover">
-                                                ${coverHTML}
-                                                <button class="collection-menu-btn" data-action="open-collection-menu" data-collection-id="${escapeHTML(collection.id)}" aria-label="${currentLanguage === 'it' ? 'Opzioni collezione' : 'Collection options'}">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
-                                                </button>
-                                            </div>
-                                            <div class="collection-info">
-                                                <div class="collection-name">${escapeHTML(collection.name)}</div>
-                                                <div class="collection-count">${countText}</div>
-                                            </div>
-                                        </div>
-                                    `;
-                                }).join('');
-
-                                contentHTML = collectionsHTML;
-                            } else {
-                                contentHTML = `
-                                    <div id="empty-state" class="empty-state-rich">
-                                        <div class="empty-state-icon">${kodaIcon('library')}</div>
-                                        <div class="empty-state-title">${t.emptyCollections}</div>
-                                        <div class="empty-state-text">${currentLanguage === 'it' ? 'Organizza le tue AI preferite in raccolte tematiche.' : 'Organize your favorite AIs into themed collections.'}</div>
-                                        <button class="empty-state-cta" data-action="create-collection">${currentLanguage === 'it' ? 'Crea collezione' : 'Create collection'}</button>
-                                    </div>`;
+                                cachedFavoriteTools = [];
                             }
                         }
-                        listContainer.innerHTML = contentHTML;
+                        paintLibraryList(tab);
                     };
 
                     // Renderizza il contenuto della scheda iniziale, con un timeout per garantire che il DOM sia pronto
-                    setTimeout(() => renderLibraryContent(libraryTab), 0);
+                    setTimeout(() => {
+                        renderLibraryContent(libraryTab);
+                        const libSearchInput = document.getElementById('library-search-input');
+                        if (libSearchInput) {
+                            libSearchInput.addEventListener('input', (e) => {
+                                librarySearchQuery = e.target.value;
+                                paintLibraryList(libraryTab);
+                            });
+                        }
+                    }, 0);
                     el.mainContent.appendChild(contentArea);
                 }
 
@@ -8259,6 +8326,7 @@ ${filtersHTML}
                             const tab = actionTarget.dataset.tab;
                             if (tab && tab !== libraryTab) {
                                 libraryTab = tab;
+                                librarySearchQuery = '';
                                 renderView(); // Un re-render completo è il modo più semplice per aggiornare tutto
                             }
                             break;
@@ -8361,6 +8429,7 @@ ${filtersHTML}
                             break;
                         case 'back-to-collections':
                             activeCollectionId = null;
+                            collectionDetailSearchQuery = '';
                             selectionMode = false;
                             selectedTools.clear();
                             renderView();

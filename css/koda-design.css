@@ -1053,6 +1053,95 @@ body .koda-confirm-overlay {
     color: var(--Koda-bg) !important;
 }
 
+/* Barra di ricerca Libreria & Dettaglio Collezione */
+.koda-library-search-wrap {
+    margin: 0 0 14px;
+}
+
+/* Collezioni in vista lista (riga singola come Preferiti e Catalogo) */
+.collection-card.collection-card-list {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 14px !important;
+    padding: 12px 14px !important;
+    border-radius: var(--k-radius-lg) !important;
+    background: var(--k-surface) !important;
+    border: 1px solid var(--k-border) !important;
+    box-shadow: none !important;
+    cursor: pointer;
+    width: 100%;
+    box-sizing: border-box;
+    transition: border-color .15s ease, transform .15s ease;
+}
+.collection-card.collection-card-list:active {
+    transform: scale(.99);
+}
+.collection-cover-list {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: var(--k-surface-2);
+    border: 1px solid var(--k-border);
+}
+.collection-cover-list img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.collection-info-list {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    text-align: left;
+}
+.collection-info-list .collection-name {
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    color: var(--Koda-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.collection-info-list .collection-count {
+    font-size: 12.5px !important;
+    color: var(--Koda-text-secondary);
+}
+.collection-menu-btn.collection-menu-btn-list {
+    position: static !important;
+    top: auto !important;
+    right: auto !important;
+    opacity: 1 !important;
+    margin-left: auto;
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    border: none !important;
+    color: var(--Koda-text-secondary) !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+}
+.collection-menu-btn.collection-menu-btn-list:hover,
+.collection-menu-btn.collection-menu-btn-list:active {
+    background: color-mix(in srgb, var(--Koda-text) 10%, transparent) !important;
+    color: var(--Koda-text) !important;
+}
+.collection-menu-btn.collection-menu-btn-list svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+}
+
 /* Lista Preferiti & Collezioni: icone rimozione / selezione pulite */
 .tool-card-list.selected {
     border-color: var(--Koda-accent) !important;
