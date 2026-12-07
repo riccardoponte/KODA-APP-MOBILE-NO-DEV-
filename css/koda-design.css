@@ -1533,14 +1533,15 @@ body.light-mode .video-options-item.danger {
         box-sizing: border-box;
         transition: padding-left .22s cubic-bezier(.2, .8, .2, 1);
     }
-    #main-content {
-        padding-bottom: 48px !important;
+    #main-content,
+    #main-content.chatbot-view {
+        padding-bottom: 0 !important;
     }
     body:has(.cinema-bottom-nav) #content-area {
         padding-bottom: 56px !important;
     }
 
-    /* Topbar ampia e pulita */
+    /* Topbar ampia e pulita (Cinema e Impostazioni sono già nella sidebar sinistra) */
     .user-chat-header {
         padding: 16px 36px !important;
         min-height: 68px !important;
@@ -1549,10 +1550,9 @@ body.light-mode .video-options-item.danger {
         font-size: 26px !important;
         letter-spacing: -.6px !important;
     }
-    #global-controls .global-btn,
-    .user-chat-header .chat-header-btn {
-        width: 42px;
-        height: 42px;
+    #global-controls,
+    .user-chat-header .chat-header-btn[data-action="exit-cinema"] {
+        display: none !important;
     }
 
     /* Area contenuti vera da desktop */
