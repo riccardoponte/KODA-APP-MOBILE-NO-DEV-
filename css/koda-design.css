@@ -535,9 +535,11 @@ body.light-mode {
 .video-options-item.danger:active {
     background: rgba(248, 113, 113, .12) !important;
 }
-/* Modale Aggiungi AI alla collezione (niente spazio vuoto in alto, header inline) */
-#add-tools-modal > .modal-content {
+/* Modale Aggiungi AI alla collezione (niente spazio vuoto in alto/basso, header inline) */
+body #add-tools-modal.modal-overlay > .modal-content {
     padding: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
     padding-left: max(0px, calc((100% - 760px) / 2)) !important;
     padding-right: max(0px, calc((100% - 760px) / 2)) !important;
     text-align: left !important;
@@ -550,7 +552,7 @@ body.light-mode {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px 12px !important;
+    padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px !important;
     border-bottom: 1px solid var(--k-border);
     flex-shrink: 0;
 }
@@ -602,18 +604,30 @@ body.light-mode {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
     flex-wrap: nowrap;
+}
+#add-tools-modal .koda-add-tools-bar .filter-pills {
+    gap: 6px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+#add-tools-modal .koda-add-tools-bar .pill-btn {
+    min-height: 36px;
+    padding: 0 11px !important;
+    font-size: 12.5px !important;
+    gap: 5px;
+    white-space: nowrap;
 }
 #add-tools-modal #confirm-add-tools-btn {
     flex-shrink: 0;
-    min-height: 38px;
-    padding: 0 18px;
+    min-height: 36px;
+    padding: 0 14px;
     border-radius: var(--k-radius-pill);
     background: var(--Koda-accent);
     color: #000;
     border: none;
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 800;
     white-space: nowrap;
     cursor: pointer;
