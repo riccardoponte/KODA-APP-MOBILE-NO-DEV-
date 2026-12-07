@@ -233,6 +233,8 @@
   border-radius: 2px; margin: 0 auto 12px;
 }
 .modal h3 { margin-bottom: 12px; }
+.modal > .row { align-items: stretch; }
+.modal > .row > .btn { flex: 1 1 0; min-width: 0; }
 
 /* ===== Toast ===== */
 #toast-root {

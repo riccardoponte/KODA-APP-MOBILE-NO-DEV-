@@ -9,7 +9,7 @@
 <style>
     /* App "Markdown" di Koda: converte documenti in Markdown direttamente nel browser.
        Ispirata a MarkItDown Desktop (stessa logica di conversione della versione standalone).
-       I file non lasciano il dispositivo: si scaricano solo le librerie (PDF.js, Tesseract.js). */
+       I file non lasciano il dispositivo: si scaricano solo le librerie (PDF.js, PaddleOCR v5 / ONNX Runtime Web). */
     :root {
         --bg: #121212; --card: #1c1c1e; --card-2: #242426; --text: #f2f2f2; --muted: #a1a1a6;
         --line: rgba(255, 255, 255, .09); --accent: #1DB954; --accent-ink: #04140a; --danger: #ef6b6b; --warn: #f5b942;
@@ -370,10 +370,10 @@ const TEXT = {
         pick: 'Scegli file', ocr: 'OCR su immagini e PDF scansionati', merge: 'Unisci in un unico file', rendered: 'Vista',
         privacy: 'La conversione avviene nel browser: i documenti non vengono caricati su nessun server. Al primo uso vengono scaricati i lettori PDF e OCR.',
         queued: 'In coda', converting: 'Conversione…', done: (w, ocr) => `Pronto · ${w} parole${ocr ? ' · OCR' : ''}`, error: 'Errore',
-        preview: 'Anteprima', copy: 'Copia', save: 'Scarica .md', share: 'Condividi', remove: 'Rimuovi',
+        preview: 'Anteprima', copy: 'Copia', save: 'Scarica', share: 'Condividi', remove: 'Rimuovi',
         downloadAll: n => `Scarica tutto (${n})`, downloadMerged: n => `Scarica file unico (${n})`, clear: 'Svuota elenco',
         copied: 'Copiato negli appunti', saved: 'File salvato', page: (p, t) => `pagina ${p}/${t}`, slide: (p, t) => `slide ${p}/${t}`,
-        ocrLoading: 'preparazione OCR…', ocrRunning: p => `OCR ${p}%`, ocrFailed: 'OCR non riuscito: controlla la connessione e riprova', empty: '_Nessun testo trovato._', mergedTitle: 'Documenti uniti',
+        ocrLoading: 'preparazione OCR…', ocrDownloading: p => `modello OCR ${p}%`, ocrRunning: p => `OCR ${p}%`, ocrFailed: 'OCR non riuscito: controlla la connessione e riprova', empty: '_Nessun testo trovato._', mergedTitle: 'Documenti uniti',
         unsupported: 'Formato non supportato', close: 'Chiudi', pageLabel: 'Pagina', slideLabel: 'Slide', sheetLabel: 'Foglio',
         ocrImages: 'Testo OCR da immagini incorporate', ocrSlide: 'Testo OCR da immagini nella slide', imageMeta: 'Metadati immagine',
         emptyTitle: 'Nessun documento', emptyText: 'I file convertiti compariranno qui.', goConvert: 'Converti un file',
@@ -385,10 +385,10 @@ const TEXT = {
         pick: 'Choose files', ocr: 'OCR on images and scanned PDFs', merge: 'Merge into one file', rendered: 'View',
         privacy: 'Conversion happens in the browser: documents are never uploaded to any server. The PDF and OCR readers are downloaded on first use.',
         queued: 'Queued', converting: 'Converting…', done: (w, ocr) => `Ready · ${w} words${ocr ? ' · OCR' : ''}`, error: 'Error',
-        preview: 'Preview', copy: 'Copy', save: 'Download .md', share: 'Share', remove: 'Remove',
+        preview: 'Preview', copy: 'Copy', save: 'Download', share: 'Share', remove: 'Remove',
         downloadAll: n => `Download all (${n})`, downloadMerged: n => `Download merged file (${n})`, clear: 'Clear list',
         copied: 'Copied to clipboard', saved: 'File saved', page: (p, t) => `page ${p}/${t}`, slide: (p, t) => `slide ${p}/${t}`,
-        ocrLoading: 'preparing OCR…', ocrRunning: p => `OCR ${p}%`, ocrFailed: 'OCR failed: check your connection and try again', empty: '_No text found._', mergedTitle: 'Merged documents',
+        ocrLoading: 'preparing OCR…', ocrDownloading: p => `OCR model ${p}%`, ocrRunning: p => `OCR ${p}%`, ocrFailed: 'OCR failed: check your connection and try again', empty: '_No text found._', mergedTitle: 'Merged documents',
         unsupported: 'Unsupported format', close: 'Close', pageLabel: 'Page', slideLabel: 'Slide', sheetLabel: 'Sheet',
         ocrImages: 'OCR text from embedded images', ocrSlide: 'OCR text from images in the slide', imageMeta: 'Image metadata',
         emptyTitle: 'No documents', emptyText: 'Converted files will appear here.', goConvert: 'Convert a file',
@@ -404,43 +404,105 @@ document.getElementById('sheetClose').setAttribute('aria-label', TEXT.close);
 // ---------------------------------------------------------------------------
 const PDFJS_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
 const PDFJS_WORKER_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
-const TESSERACT_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+// PaddleOCR v5 (PP-OCRv5 Mobile ONNX — rilevamento DBNet + riconoscimento Latino 32 lingue, incl. italiano e inglese)
+const ORT_WASM_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+const ORT_WASM_URL = ORT_WASM_BASE + 'ort.wasm.min.js';
+const OCR_CACHE_NAME = 'koda-ocr-ppocrv5-v1';
+const OCR_MODEL_BASE = 'https://huggingface.co/ogkalu/ppocr-v5-onnx/resolve/main/';
+const OCR_DET_URL = OCR_MODEL_BASE + 'ch_PP-OCRv5_mobile_det.onnx';
+const OCR_REC_URL = OCR_MODEL_BASE + 'latin_PP-OCRv5_rec_mobile_infer.onnx';
+const OCR_DICT_URL = OCR_MODEL_BASE + 'ppocrv5_latin_dict.txt';
+const OCR_MAX_SIDE = 2400;
+const OCR_DET_MAX_SIDE = 1280;
+const OCR_REC_HEIGHT = 48;
+
 let pdfjsPromise = null;
 const ensurePdfJs = () => pdfjsPromise ||= import(PDFJS_URL).then(lib => {
     lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
     return lib;
 }).catch(error => { pdfjsPromise = null; throw error; });
 
-let ocrWorkerPromise = null;
-let ocrProgress = null;
+let ocrEnginePromise = null;
 const loadScript = src => new Promise((resolve, reject) => {
     const script = document.createElement('script');
     script.src = src; script.async = true; script.crossOrigin = 'anonymous';
     script.onload = resolve; script.onerror = () => reject(new Error('SCRIPT_LOAD_FAILED'));
     document.head.appendChild(script);
 });
-const getOcrWorker = () => ocrWorkerPromise ||= (async () => {
-    if (!window.Tesseract) await loadScript(TESSERACT_URL);
-    // Modelli standard per italiano e inglese (più precisi dei "fast" sulle foto).
-    return window.Tesseract.createWorker(['ita', 'eng'], 1, {
-        logger: message => {
-            if (!ocrProgress) return;
-            if (message.status === 'recognizing text') ocrProgress(TEXT.ocrRunning(Math.round(message.progress * 100)));
-            else if (/loading|initializ/i.test(message.status || '')) ocrProgress(TEXT.ocrLoading);
-        }
-    });
-})().catch(error => { ocrWorkerPromise = null; throw error; });
 
-// Preparazione dell'immagine per l'OCR:
-//  - raddrizza le foto ruotate solo nei dati EXIF;
-//  - porta il testo a una dimensione che Tesseract legge bene (ingrandisce le immagini piccole,
-//    riduce quelle enormi);
-//  - scala di grigi, inversione automatica per gli screenshot in modalità scura;
-//  - due varianti: una "pulita" (contrasto normalizzato) e una binarizzata in modo adattivo,
-//    utile contro ombre e luce non uniforme nelle foto dei documenti.
-const OCR_MAX_SIDE = 3200;
-const OCR_MIN_SIDE = 1800;
-async function prepareForOcr(source) {
+async function fetchCachedOcrAsset(url, asText, onBytes) {
+    let cache = null;
+    try { if ('caches' in window) cache = await caches.open(OCR_CACHE_NAME); } catch (e) {}
+    let res = cache ? await cache.match(url) : null;
+    if (!res) {
+        const net = await fetch(url, { mode: 'cors' });
+        if (!net.ok) throw new Error(`OCR_DOWNLOAD_${net.status}`);
+        if (!asText && net.body && onBytes) {
+            const total = Number(net.headers.get('content-length')) || 0;
+            const reader = net.body.getReader();
+            const chunks = [];
+            let loaded = 0;
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                chunks.push(value);
+                loaded += value.byteLength;
+                onBytes(loaded, total);
+            }
+            const buf = new Uint8Array(loaded);
+            let off = 0;
+            for (const c of chunks) { buf.set(c, off); off += c.byteLength; }
+            if (cache) {
+                try { await cache.put(url, new Response(buf, { headers: { 'Content-Type': 'application/octet-stream' } })); } catch (e) {}
+            }
+            return buf;
+        }
+        if (cache) { try { await cache.put(url, net.clone()); } catch (e) {} }
+        res = net;
+    }
+    return asText ? await res.text() : new Uint8Array(await res.arrayBuffer());
+}
+
+const getOcrEngine = (onStatus) => ocrEnginePromise ||= (async () => {
+    if (onStatus) onStatus(TEXT.ocrLoading);
+    if (!window.ort) await loadScript(ORT_WASM_URL);
+    window.ort.env.wasm.wasmPaths = ORT_WASM_BASE;
+    window.ort.env.wasm.numThreads = 1;
+    window.ort.env.wasm.simd = true;
+    window.ort.env.logLevel = 'error';
+
+    const dl = { det: 0, rec: 0, total: 12724089 };
+    const reportDl = () => {
+        if (!onStatus) return;
+        const pct = Math.min(99, Math.round(((dl.det + dl.rec) / dl.total) * 100));
+        onStatus(TEXT.ocrDownloading(pct));
+    };
+    const [detBytes, recBytes, dictText] = await Promise.all([
+        fetchCachedOcrAsset(OCR_DET_URL, false, loaded => { dl.det = loaded; reportDl(); }),
+        fetchCachedOcrAsset(OCR_REC_URL, false, loaded => { dl.rec = loaded; reportDl(); }),
+        fetchCachedOcrAsset(OCR_DICT_URL, true)
+    ]);
+    if (onStatus) onStatus(TEXT.ocrLoading);
+    const dictLines = dictText.replace(/\r\n/g, '\n').split('\n').filter(l => l.length > 0);
+    // Alfabeto CTC di PaddleOCR v5: 0 = blank, 1..N = dizionario, N+1 = spazio
+    const alphabet = ['', ...dictLines, ' '];
+    const opts = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' };
+    const detSession = await window.ort.InferenceSession.create(detBytes, opts);
+    const recSession = await window.ort.InferenceSession.create(recBytes, opts);
+    return {
+        detSession,
+        recSession,
+        detInput: detSession.inputNames[0],
+        detOutput: detSession.outputNames[0],
+        recInput: recSession.inputNames[0],
+        recOutput: recSession.outputNames[0],
+        alphabet
+    };
+})().catch(error => { ocrEnginePromise = null; throw error; });
+
+// Carica l'immagine a colori su un canvas (gestendo EXIF e trasparenze).
+// A differenza di Tesseract, PP-OCRv5 lavora direttamente su immagini a colori (anche in tema scuro).
+async function sourceToCanvas(source) {
     let bitmap;
     if (source instanceof HTMLCanvasElement) {
         bitmap = source;
@@ -450,139 +512,272 @@ async function prepareForOcr(source) {
     }
     const w = bitmap.width; const h = bitmap.height;
     const longSide = Math.max(w, h);
-    let scale = 1;
-    if (longSide > OCR_MAX_SIDE) scale = OCR_MAX_SIDE / longSide;
-    else if (longSide < OCR_MIN_SIDE) scale = Math.min(3, OCR_MIN_SIDE / longSide);
-    const W = Math.max(1, Math.round(w * scale)); const H = Math.max(1, Math.round(h * scale));
+    const scale = longSide > OCR_MAX_SIDE ? OCR_MAX_SIDE / longSide : 1;
+    const W = Math.max(1, Math.round(w * scale));
+    const H = Math.max(1, Math.round(h * scale));
     const canvas = document.createElement('canvas');
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, H);
     ctx.drawImage(bitmap, 0, 0, W, H);
-    if (bitmap.close) bitmap.close();
+    if (bitmap !== source && bitmap.close) bitmap.close();
+    return canvas;
+}
 
-    const img = ctx.getImageData(0, 0, W, H);
-    const d = img.data;
-    const n = W * H;
-    const gray = new Uint8ClampedArray(n);
-    const hist = new Uint32Array(256);
-    let sum = 0;
-    for (let i = 0, j = 0; j < n; i += 4, j++) {
-        const g = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) | 0;
-        gray[j] = g; hist[g]++; sum += g;
+// Fase 1: rilevamento righe di testo con DBNet (PP-OCRv5 Mobile Det)
+async function detectTextBoxes(engine, srcCanvas) {
+    const W = srcCanvas.width; const H = srcCanvas.height;
+    const longSide = Math.max(W, H);
+    let scale = 1;
+    if (longSide > OCR_DET_MAX_SIDE) scale = OCR_DET_MAX_SIDE / longSide;
+    else if (longSide < 320) scale = Math.min(2, 640 / longSide);
+    const detW = Math.max(32, Math.round((W * scale) / 32) * 32);
+    const detH = Math.max(32, Math.round((H * scale) / 32) * 32);
+
+    const detCanvas = document.createElement('canvas');
+    detCanvas.width = detW; detCanvas.height = detH;
+    const dctx = detCanvas.getContext('2d', { willReadFrequently: true });
+    dctx.imageSmoothingEnabled = true; dctx.imageSmoothingQuality = 'high';
+    dctx.drawImage(srcCanvas, 0, 0, detW, detH);
+    const px = dctx.getImageData(0, 0, detW, detH).data;
+    detCanvas.width = detCanvas.height = 0;
+
+    const hw = detW * detH;
+    const data = new Float32Array(3 * hw);
+    for (let i = 0, p = 0; i < hw; i++, p += 4) {
+        data[i] = (px[p + 2] / 255 - 0.485) / 0.229;           // B
+        data[hw + i] = (px[p + 1] / 255 - 0.456) / 0.224;      // G
+        data[2 * hw + i] = (px[p] / 255 - 0.406) / 0.225;      // R
     }
-    // Sfondo scuro (es. screenshot in modalità scura): inverti, Tesseract vuole testo scuro su chiaro.
-    if (sum / n < 110) { for (let j = 0; j < n; j++) gray[j] = 255 - gray[j]; hist.reverse(); }
-    // Riduzione del rumore (foto con grana): media 3x3, leggera.
-    {
-        const src = gray.slice();
-        for (let y = 1; y < H - 1; y++) {
-            for (let x = 1; x < W - 1; x++) {
-                const k = y * W + x;
-                gray[k] = (src[k - W - 1] + src[k - W] + src[k - W + 1] + src[k - 1] + src[k] + src[k + 1] + src[k + W - 1] + src[k + W] + src[k + W + 1]) / 9;
+    const tensor = new window.ort.Tensor('float32', data, [1, 3, detH, detW]);
+    const out = await engine.detSession.run({ [engine.detInput]: tensor });
+    const prob = out[engine.detOutput].data;
+
+    // Estrazione componenti connesse (4-connettività) + espansione unclip DBNet
+    const thresh = 0.3;
+    const visited = new Uint8Array(hw);
+    const queue = new Int32Array(hw);
+    const sx = W / detW;
+    const sy = H / detH;
+    const rawBoxes = [];
+
+    for (let idx = 0; idx < hw; idx++) {
+        if (visited[idx] || prob[idx] <= thresh) continue;
+        visited[idx] = 1;
+        let head = 0, tail = 0;
+        queue[tail++] = idx;
+        let minX = detW, minY = detH, maxX = 0, maxY = 0;
+        let count = 0, probSum = 0;
+        let sumX = 0, sumY = 0, sumXX = 0, sumYY = 0, sumXY = 0;
+
+        while (head < tail) {
+            const cur = queue[head++];
+            const y = (cur / detW) | 0;
+            const x = cur - y * detW;
+            const pv = prob[cur];
+            count++; probSum += pv;
+            sumX += x; sumY += y; sumXX += x * x; sumYY += y * y; sumXY += x * y;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+
+            if (x > 0 && !visited[cur - 1] && prob[cur - 1] > thresh) { visited[cur - 1] = 1; queue[tail++] = cur - 1; }
+            if (x + 1 < detW && !visited[cur + 1] && prob[cur + 1] > thresh) { visited[cur + 1] = 1; queue[tail++] = cur + 1; }
+            if (y > 0 && !visited[cur - detW] && prob[cur - detW] > thresh) { visited[cur - detW] = 1; queue[tail++] = cur - detW; }
+            if (y + 1 < detH && !visited[cur + detW] && prob[cur + detW] > thresh) { visited[cur + detW] = 1; queue[tail++] = cur + detW; }
+        }
+
+        const bw = maxX - minX + 1;
+        const bh = maxY - minY + 1;
+        const score = probSum / count;
+        if (bw < 3 || bh < 3 || count < 6 || score < 0.5) continue;
+
+        // Unclip DBNet: ripristina il margine reale del testo dal nucleo ridotto
+        const unclip = (bw * bh * 1.6) / (2 * (bw + bh));
+        const padX = Math.max(2, unclip * 1.25);
+        const padY = Math.max(2, unclip * 1.08);
+        const x1 = Math.max(0, Math.floor((minX - padX) * sx));
+        const y1 = Math.max(0, Math.floor((minY - padY) * sy));
+        const x2 = Math.min(W, Math.ceil((maxX + 1 + padX) * sx));
+        const y2 = Math.min(H, Math.ceil((maxY + 1 + padY) * sy));
+        if (x2 - x1 < 4 || y2 - y1 < 4) continue;
+
+        // Stima inclinazione tramite momenti centrali (per foto leggermente storte)
+        let angle = 0;
+        if (bw > bh * 2.5) {
+            const mx = sumX / count, my = sumY / count;
+            const mu20 = sumXX / count - mx * mx;
+            const mu02 = sumYY / count - my * my;
+            const mu11 = sumXY / count - mx * my;
+            const theta = 0.5 * Math.atan2(2 * mu11, mu20 - mu02);
+            if (Math.abs(theta) > 0.04 && Math.abs(theta) < 0.55) angle = theta;
+        }
+        rawBoxes.push({ x1, y1, x2, y2, w: x2 - x1, h: y2 - y1, cx: (x1 + x2) / 2, cy: (y1 + y2) / 2, score, angle });
+    }
+
+    // Rimuove eventuali box duplicati contenuti quasi interamente in un box più grande
+    rawBoxes.sort((a, b) => (b.w * b.h) - (a.w * a.h));
+    const kept = [];
+    for (const b of rawBoxes) {
+        const bArea = b.w * b.h;
+        const inside = kept.some(k => {
+            const ix = Math.max(0, Math.min(b.x2, k.x2) - Math.max(b.x1, k.x1));
+            const iy = Math.max(0, Math.min(b.y2, k.y2) - Math.max(b.y1, k.y1));
+            return (ix * iy) / bArea > 0.85;
+        });
+        if (!inside) kept.push(b);
+    }
+    return kept;
+}
+
+// Fase 2: riconoscimento di una singola riga/riquadro con PP-OCRv5 Latin Mobile Rec
+async function recognizeTextBox(engine, srcCanvas, box, cropCanvas) {
+    const isVertical = box.h > box.w * 1.8 && box.h > 40;
+    const cropW = isVertical ? box.h : box.w;
+    const cropH = isVertical ? box.w : box.h;
+    const targetW = Math.max(16, Math.min(2048, Math.ceil((OCR_REC_HEIGHT * cropW) / Math.max(1, cropH))));
+    cropCanvas.width = targetW;
+    cropCanvas.height = OCR_REC_HEIGHT;
+    const ctx = cropCanvas.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, targetW, OCR_REC_HEIGHT);
+
+    if (isVertical) {
+        ctx.save();
+        ctx.translate(targetW / 2, OCR_REC_HEIGHT / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.drawImage(srcCanvas, box.x1, box.y1, box.w, box.h, -OCR_REC_HEIGHT / 2, -targetW / 2, OCR_REC_HEIGHT, targetW);
+        ctx.restore();
+    } else if (box.angle) {
+        const sx = targetW / box.w;
+        const sy = OCR_REC_HEIGHT / box.h;
+        ctx.save();
+        ctx.translate(targetW / 2, OCR_REC_HEIGHT / 2);
+        ctx.scale(sx, sy);
+        ctx.rotate(-box.angle);
+        ctx.drawImage(srcCanvas, -box.cx, -box.cy);
+        ctx.restore();
+    } else {
+        ctx.drawImage(srcCanvas, box.x1, box.y1, box.w, box.h, 0, 0, targetW, OCR_REC_HEIGHT);
+    }
+
+    const px = ctx.getImageData(0, 0, targetW, OCR_REC_HEIGHT).data;
+    const hw = targetW * OCR_REC_HEIGHT;
+    const data = new Float32Array(3 * hw);
+    for (let i = 0, p = 0; i < hw; i++, p += 4) {
+        data[i] = px[p + 2] / 127.5 - 1;           // B -> [-1, 1]
+        data[hw + i] = px[p + 1] / 127.5 - 1;      // G
+        data[2 * hw + i] = px[p] / 127.5 - 1;      // R
+    }
+    const tensor = new window.ort.Tensor('float32', data, [1, 3, OCR_REC_HEIGHT, targetW]);
+    const out = await engine.recSession.run({ [engine.recInput]: tensor });
+    const logits = out[engine.recOutput].data;
+    const dims = out[engine.recOutput].dims;
+    const seqLen = dims[1];
+    const numClasses = dims[2];
+
+    let text = '';
+    let prev = 0;
+    let confSum = 0;
+    let confCount = 0;
+    for (let t = 0; t < seqLen; t++) {
+        const off = t * numClasses;
+        let bestIdx = 0;
+        let bestVal = logits[off];
+        for (let c = 1; c < numClasses; c++) {
+            const v = logits[off + c];
+            if (v > bestVal) { bestVal = v; bestIdx = c; }
+        }
+        if (bestIdx !== 0 && bestIdx !== prev) {
+            if (bestIdx < engine.alphabet.length) text += engine.alphabet[bestIdx];
+            confSum += bestVal;
+            confCount++;
+        }
+        prev = bestIdx;
+    }
+    return { text: text.trim(), confidence: confCount ? confSum / confCount : 0 };
+}
+
+// Ricompone i riquadri rilevati in righe visive ordinate (alto->basso, sinistra->destra) con titoli e paragrafi.
+function assembleOcrLines(items) {
+    if (!items.length) return '';
+    const sorted = items.slice().sort((a, b) => a.cy - b.cy || a.x1 - b.x1);
+    const lines = [];
+    for (const it of sorted) {
+        let bestLine = null;
+        let bestOverlap = 0;
+        for (const ln of lines) {
+            const overlap = Math.min(it.y2, ln.y2) - Math.max(it.y1, ln.y1);
+            const minH = Math.min(it.h, ln.h);
+            const centerClose = Math.abs(it.cy - ln.cy) < minH * 0.55;
+            if ((overlap > minH * 0.4 || centerClose) && overlap >= bestOverlap) {
+                bestOverlap = overlap;
+                bestLine = ln;
             }
         }
-    }
-    // Contrasto: stira l'istogramma tra l'1% e il 99%.
-    let lo = 0, hi = 255, acc = 0;
-    for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= n * 0.01) { lo = v; break; } }
-    acc = 0;
-    for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= n * 0.01) { hi = v; break; } }
-    const range = Math.max(1, hi - lo);
-    for (let j = 0; j < n; j++) gray[j] = ((gray[j] - lo) * 255) / range;
-
-    const toCanvas = values => {
-        const c = document.createElement('canvas'); c.width = W; c.height = H;
-        const cx = c.getContext('2d');
-        const out = cx.createImageData(W, H); const o = out.data;
-        for (let i = 0, j = 0; j < n; i += 4, j++) { o[i] = o[i + 1] = o[i + 2] = values[j]; o[i + 3] = 255; }
-        cx.putImageData(out, 0, 0);
-        return c;
-    };
-    const clean = toCanvas(gray);
-
-    // Binarizzazione adattiva (Bradley): ogni pixel confrontato con la media della sua zona.
-    const integral = new Float64Array((W + 1) * (H + 1));
-    for (let y = 1; y <= H; y++) {
-        let row = 0;
-        for (let x = 1; x <= W; x++) {
-            row += gray[(y - 1) * W + (x - 1)];
-            integral[y * (W + 1) + x] = integral[(y - 1) * (W + 1) + x] + row;
+        if (bestLine) {
+            bestLine.items.push(it);
+            bestLine.y1 = Math.min(bestLine.y1, it.y1);
+            bestLine.y2 = Math.max(bestLine.y2, it.y2);
+            bestLine.cy = bestLine.items.reduce((s, x) => s + x.cy, 0) / bestLine.items.length;
+            bestLine.h = bestLine.items.reduce((s, x) => s + x.h, 0) / bestLine.items.length;
+        } else {
+            lines.push({ y1: it.y1, y2: it.y2, cy: it.cy, h: it.h, items: [it] });
         }
     }
-    const half = Math.max(8, Math.round(Math.max(W, H) / 32));
-    const bin = new Uint8ClampedArray(n);
-    for (let y = 0; y < H; y++) {
-        const y1 = Math.max(0, y - half), y2 = Math.min(H - 1, y + half);
-        for (let x = 0; x < W; x++) {
-            const x1 = Math.max(0, x - half), x2 = Math.min(W - 1, x + half);
-            const count = (x2 - x1 + 1) * (y2 - y1 + 1);
-            const total = integral[(y2 + 1) * (W + 1) + (x2 + 1)] - integral[y1 * (W + 1) + (x2 + 1)]
-                - integral[(y2 + 1) * (W + 1) + x1] + integral[y1 * (W + 1) + x1];
-            bin[y * W + x] = gray[y * W + x] * count < total * 0.85 ? 0 : 255;
-        }
+    lines.sort((a, b) => a.cy - b.cy);
+
+    const heights = lines.map(l => l.h).sort((a, b) => a - b);
+    const medianH = heights[Math.floor(heights.length / 2)] || 24;
+    const out = [];
+    let prevLine = null;
+
+    for (const ln of lines) {
+        ln.items.sort((a, b) => a.x1 - b.x1);
+        const text = ln.items.map(x => x.text).join(' ').replace(/\s{2,}/g, ' ').trim();
+        if (!text) continue;
+        if (prevLine && (ln.y1 - prevLine.y2) > medianH * 0.85) out.push('');
+        const isHeading = lines.length >= 3 && ln.h >= medianH * 1.4 && text.length >= 3 && text.length <= 90 && !/[.,;:]$/.test(text);
+        out.push(isHeading ? '## ' + text : text);
+        prevLine = ln;
     }
-    const binary = toCanvas(bin);
-    return { clean, binary };
+    return out.join('\n');
 }
 
 const ocrEnabled = () => document.getElementById('ocr').checked;
-let ocrParamsSet = false;
-async function recognizeCanvas(worker, canvas) {
-    const { data } = await worker.recognize(canvas, { rotateAuto: true }, { text: true, blocks: true });
-    return data || {};
-}
 async function runOcr(imageSource, onProgress) {
-    ocrProgress = message => onProgress && onProgress(message);
     if (onProgress) onProgress(TEXT.ocrLoading);
-    let variants = null;
+    let srcCanvas = null;
+    const cropCanvas = document.createElement('canvas');
     try {
-        const worker = await getOcrWorker();
-        if (!ocrParamsSet) {
-            await worker.setParameters({ preserve_interword_spaces: '1', user_defined_dpi: '300', tessedit_pageseg_mode: '3' });
-            ocrParamsSet = true;
+        const engine = await getOcrEngine(onProgress);
+        if (onProgress) onProgress(TEXT.ocrRunning(5));
+        srcCanvas = await sourceToCanvas(imageSource);
+        let boxes = await detectTextBoxes(engine, srcCanvas);
+        if (!boxes.length) {
+            // Immagine ritagliata stretta su una sola riga/parola: riconoscimento diretto
+            boxes = [{ x1: 0, y1: 0, x2: srcCanvas.width, y2: srcCanvas.height, w: srcCanvas.width, h: srcCanvas.height, cx: srcCanvas.width / 2, cy: srcCanvas.height / 2, score: 1, angle: 0 }];
         }
-        variants = await prepareForOcr(imageSource);
-        // Prima la versione binarizzata (regge ombre e grana delle foto); se trova poco testo
-        // o è incerta prova quella pulita e tiene quella che legge più testo affidabile.
-        const quality = text => (text.match(/[\p{L}\p{N}]{2,}/gu) || []).join('').length;
-        let best = await recognizeCanvas(worker, variants.binary);
-        let bestText = ocrTextFromData(best);
-        if ((best.confidence || 0) < 80 || quality(bestText) < 40) {
-            const alt = await recognizeCanvas(worker, variants.clean);
-            const altText = ocrTextFromData(alt);
-            if (quality(altText) * (alt.confidence || 1) > quality(bestText) * (best.confidence || 1) * 1.05) { best = alt; bestText = altText; }
+        const recognized = [];
+        for (let i = 0; i < boxes.length; i++) {
+            const res = await recognizeTextBox(engine, srcCanvas, boxes[i], cropCanvas);
+            if (res.text && res.confidence >= 0.35) recognized.push({ ...boxes[i], text: res.text, confidence: res.confidence });
+            if (onProgress) onProgress(TEXT.ocrRunning(Math.min(99, Math.round(15 + ((i + 1) / boxes.length) * 84))));
+            if ((i & 3) === 3) await new Promise(r => setTimeout(r, 0));
         }
-        return cleanOcrTextToMarkdown(bestText);
+        const assembled = assembleOcrLines(recognized);
+        return cleanOcrTextToMarkdown(assembled);
     } catch (error) {
         console.error('[Doc2MD] OCR non riuscito:', error);
         throw new Error(TEXT.ocrFailed);
     } finally {
-        if (variants) { variants.clean.width = variants.clean.height = 0; variants.binary.width = variants.binary.height = 0; }
-        ocrProgress = null;
+        if (srcCanvas) srcCanvas.width = srcCanvas.height = 0;
+        cropCanvas.width = cropCanvas.height = 0;
     }
-}
-// Testo riga per riga, scartando le righe "spazzatura" (bordi, ombre, macchie lette come simboli).
-function ocrTextFromData(data) {
-    const lines = [];
-    (data.blocks || []).forEach(block => {
-        (block.paragraphs || []).forEach(par => {
-            (par.lines || []).forEach(line => {
-                const t = (line.text || '').replace(/\s+$/, '');
-                const letters = (t.match(/[\p{L}\p{N}]/gu) || []).length;
-                const visible = (t.match(/\S/g) || []).length;
-                if (!visible) return;
-                if (line.confidence < 30 && letters / visible < 0.6) return;
-                if (letters === 0) return;
-                lines.push(t.trim());
-            });
-            lines.push('');
-        });
-    });
-    const text = lines.join('\n').trim();
-    return text || data.text || '';
 }
 
 // ---------------------------------------------------------------------------
@@ -967,6 +1162,7 @@ function cleanOcrTextToMarkdown(raw) {
     for (let i = 0; i < lines.length; i++) {
         const ln = lines[i];
         if (!ln) { flush(); continue; }
+        if (/^#{1,4}\s+/.test(ln)) { flush(); out.push(ln); continue; }
         if (bullet.test(ln)) {
             flush();
             const m = ln.match(bullet)[1];

@@ -67,7 +67,7 @@ export function renderSettings() {
 
   const danger = el('div', { class: 'opt-group' });
   const wipe = linkRow('trash', 'Cancella tutti i dati', null, async () => {
-    if (await confirm({ title: 'Cancellare tutto?', message: 'TUTTI i workout, dati food e impostazioni verranno persi. Azione irreversibile.', danger: true, confirmLabel: 'Cancella tutto' })) {
+    if (await confirm({ title: 'Cancellare tutto?', message: 'TUTTI i workout, dati food e impostazioni verranno persi. Azione irreversibile.', danger: true, confirmLabel: 'Elimina' })) {
       wipeAll(); toast('Tutto azzerato'); setTimeout(() => location.reload(), 500);
     }
   });

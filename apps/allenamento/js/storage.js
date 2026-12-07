@@ -163,6 +163,14 @@ export function importAll(data) {
 }
 export function wipeAll() {
   ['settings','progress','workouts','customPrograms','food','foodCache','foodGoals','active'].forEach(remove);
+  try {
+    const extra = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(PREFIX)) extra.push(k);
+    }
+    extra.forEach(k => localStorage.removeItem(k));
+  } catch {}
 }
 
 // uid
