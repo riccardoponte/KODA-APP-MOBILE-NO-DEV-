@@ -853,3 +853,261 @@ body #add-tools-modal.modal-overlay > .modal-content {
     text-transform: uppercase;
     letter-spacing: .6px;
 }
+
+/* ----- Sistema Modali Koda Unificato (Dark & Light mode) ----- */
+body .koda-sheet-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    background: var(--Koda-bg) !important;
+    z-index: 10006 !important;
+    display: flex !important;
+    align-items: stretch !important;
+    justify-content: center !important;
+    padding: 0 !important;
+}
+body #create-collection-modal.koda-sheet-overlay > .koda-sheet,
+body .koda-sheet-overlay > .koda-sheet {
+    width: 100% !important;
+    max-width: 680px !important;
+    height: 100dvh !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    background: var(--Koda-bg) !important;
+    overflow: hidden !important;
+}
+.koda-sheet-header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px 12px;
+    border-bottom: 1px solid var(--k-border);
+    background: var(--Koda-bg);
+}
+.koda-sheet-header h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -.4px;
+    color: var(--Koda-text);
+    text-align: left;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.koda-sheet-close {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--k-surface);
+    border: 1px solid var(--k-border);
+    color: var(--Koda-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    line-height: 1;
+    padding: 0;
+    cursor: pointer;
+    transition: transform .15s ease, border-color .15s ease;
+}
+.koda-sheet-close:active {
+    transform: scale(.93);
+}
+.koda-sheet-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px;
+}
+.koda-sheet-empty {
+    text-align: center;
+    color: var(--Koda-text-secondary);
+    padding: 40px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0;
+}
+.koda-sheet-footer {
+    flex-shrink: 0;
+    padding: 14px 16px calc(env(safe-area-inset-bottom, 0px) + 18px);
+    border-top: 1px solid var(--k-border);
+    background: var(--Koda-bg);
+}
+.koda-center-sheet-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 20px calc(env(safe-area-inset-bottom, 0px) + 32px);
+    gap: 28px;
+}
+.koda-underline-input {
+    width: 100%;
+    max-width: 440px;
+    background: var(--k-surface);
+    border: 1px solid var(--k-border-strong);
+    border-radius: var(--k-radius-lg);
+    color: var(--Koda-text);
+    font-size: 20px;
+    font-weight: 700;
+    text-align: center;
+    padding: 16px 18px;
+    outline: none;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+.koda-underline-input:focus {
+    border-color: var(--Koda-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--Koda-accent) 18%, transparent);
+}
+.koda-center-actions {
+    width: 100%;
+    max-width: 440px;
+}
+
+/* Pulsanti Koda primari/secondari riutilizzabili */
+.koda-btn-primary,
+.koda-btn-secondary {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 46px;
+    padding: 12px 14px;
+    border-radius: var(--k-radius-pill);
+    font-size: 14.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform .15s ease, border-color .15s ease, background .15s ease;
+}
+.koda-btn-primary {
+    background: var(--Koda-accent);
+    color: #000;
+    border: none;
+}
+.koda-btn-secondary {
+    background: var(--k-surface);
+    color: var(--Koda-text);
+    border: 1px solid var(--k-border-strong);
+}
+.koda-btn-primary:active,
+.koda-btn-secondary:active {
+    transform: scale(.97);
+}
+
+/* Modale di conferma unificato (Dark & Light) */
+body .koda-confirm-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    background: rgba(0, 0, 0, .62) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 20px !important;
+    z-index: 10007 !important;
+}
+.koda-confirm-card {
+    width: 100%;
+    max-width: 360px;
+    background: var(--k-surface);
+    border: 1px solid var(--k-border-strong);
+    border-radius: var(--k-radius-xl);
+    padding: 28px 22px 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .45);
+}
+.koda-confirm-title {
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: -.5px;
+    line-height: 1.2;
+    margin: 0 0 10px;
+    color: var(--Koda-text);
+}
+.koda-confirm-message {
+    color: var(--Koda-text-secondary);
+    font-size: 14.5px;
+    line-height: 1.45;
+    margin: 0 0 24px;
+}
+.koda-confirm-card .koda-modal-btn-row {
+    width: 100%;
+}
+
+/* Pulsante "Aggiungi a collezione" nel dettaglio AI (contrasto perfetto Dark & Light) */
+.koda-detail-collection-btn {
+    background: var(--Koda-text) !important;
+    color: var(--Koda-bg) !important;
+}
+
+/* Lista Preferiti & Collezioni: icone rimozione / selezione pulite */
+.tool-card-list.selected {
+    border-color: var(--Koda-accent) !important;
+    background: color-mix(in srgb, var(--Koda-accent) 10%, var(--k-surface)) !important;
+}
+.remove-favorite-icon-list {
+    width: 34px;
+    height: 34px;
+    padding: 0 !important;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: transparent;
+}
+.remove-favorite-icon-list:active {
+    background: rgba(248, 113, 113, .14);
+}
+.remove-favorite-icon-list svg {
+    width: 18px !important;
+    height: 18px !important;
+}
+.selection-checkbox-list {
+    width: 26px !important;
+    height: 26px !important;
+    border-radius: 8px !important;
+    flex-shrink: 0;
+}
+.selection-checkbox-list svg {
+    width: 16px !important;
+    height: 16px !important;
+}
+
+/* ----- Rifinitura Contrasto Light Mode ----- */
+body.light-mode .koda-confirm-overlay {
+    background: rgba(15, 23, 42, .42) !important;
+}
+body.light-mode .koda-confirm-card {
+    box-shadow: 0 18px 44px rgba(15, 23, 42, .16);
+}
+body.light-mode .collection-context-menu,
+body.light-mode .video-options-menu {
+    box-shadow: 0 12px 32px rgba(15, 23, 42, .16) !important;
+}
+body.light-mode .pricing-badge.free {
+    background-color: rgba(21, 128, 61, .12) !important;
+    color: #15803d !important;
+}
+body.light-mode .pricing-badge.freemium {
+    background-color: rgba(180, 83, 9, .12) !important;
+    color: #b45309 !important;
+}
+body.light-mode .pricing-badge.paid {
+    background-color: rgba(185, 28, 28, .12) !important;
+    color: #b91c1c !important;
+}
+body.light-mode .collection-context-menu-item.danger,
+body.light-mode .video-options-item.danger {
+    color: #dc2626 !important;
+}

@@ -1881,7 +1881,9 @@ import { translations } from './translations.js';
 
                 const pricingHTML = getPricingBadgeHTML(tool.pricing);
                 const newBadgeHTML = isToolNew(tool) ? `<div class="new-badge-overlay" style="font-size: 8px; padding: 1px 4px; top: 4px; left: 4px;">${t.newBadge || 'NEW'}</div>` : '';
-                return `<div class="tool-card-list stagger-item" data-id="${toolIdAttr}"><div class="logo-container"><img src="${toolLogoSrc}" class="tool-logo" alt="${toolNameHTML}" loading="lazy">${newBadgeHTML}${editIconHTML}</div><div class="info"><div class="tool-name">${toolNameHTML}</div><div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><div class="tool-subtext">${getTranslatedCategoryName(tool.category)}</div>${pricingHTML}</div></div>${favoriteIconHTML}</div>`;
+                const isSelectedInCollection = context === 'collection' && selectionMode && selectedTools.has(tool.id);
+                const extraClass = isSelectedInCollection ? ' selected' : '';
+                return `<div class="tool-card-list stagger-item${extraClass}" data-id="${toolIdAttr}"><div class="logo-container"><img src="${toolLogoSrc}" class="tool-logo" alt="${toolNameHTML}" loading="lazy">${newBadgeHTML}${editIconHTML}</div><div class="info"><div class="tool-name">${toolNameHTML}</div><div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><div class="tool-subtext">${getTranslatedCategoryName(tool.category)}</div>${pricingHTML}</div></div>${favoriteIconHTML}</div>`;
             };
 
             const createCategoryCard = (category) => {
@@ -2003,7 +2005,7 @@ import { translations } from './translations.js';
                             <div class="detail-actions">
                                 ${userToolActionsHTML}
                                 <button class="button" data-action="toggle-favorite" data-id="${toolIdAttr}">${isFavorited ? t.detailModalRemoveFavorite : t.detailModalAddFavorite}</button>
-                                <button class="button" data-action="add-to-collection" data-tool-id="${toolIdAttr}" style="background: white; color: #000;">${t.addToCollection}</button>
+                                <button class="button koda-detail-collection-btn" data-action="add-to-collection" data-tool-id="${toolIdAttr}">${t.addToCollection}</button>
                                 <a href="${toolWebsiteHref}" target="_blank" rel="noopener noreferrer" class="button" style="text-decoration: none; display: flex; justify-content: center; align-items: center; background: #8b5cf6; color: white;">${t.visitWebsite}</a>
                                 <button class="button" data-action="share-tool" data-id="${toolIdAttr}" style="display: flex; justify-content: center; align-items: center; gap: 8px; background: rgba(128,128,128,0.18); color: var(--Koda-text);">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
@@ -2236,24 +2238,24 @@ import { translations } from './translations.js';
                     const cancelTextHTML = escapeHTML(cancelText);
 
                     const modalHTML = `
-                        <div class="confirm-modal visible" role="dialog" aria-modal="true" aria-label="${titleHTML}" style="background: rgba(0,0,0,0.9); align-items: center; justify-content: center; padding: 20px; z-index: 10007;">
-                            <div style="width: 100%; max-width: 350px; display: flex; flex-direction: column; align-items: center; text-align: center;">
+                        <div class="confirm-modal koda-confirm-overlay visible" role="dialog" aria-modal="true" aria-label="${titleHTML}">
+                            <div class="koda-confirm-card">
                                 ${iconMarkup}
 
-                                <h2 style="font-size: clamp(24px, 7vw, 32px); font-weight: 900; letter-spacing: -1px; line-height: 1.2; margin-bottom: 16px; color: var(--Koda-text);">
+                                <h2 class="koda-confirm-title">
                                     ${titleHTML}
                                 </h2>
 
-                                <p style="color: #a7a7a7; font-size: 15px; margin-bottom: 40px; line-height: 1.5;">
+                                <p class="koda-confirm-message">
                                     ${messageHTML}
                                 </p>
 
-                                <div class="koda-modal-btn-row" style="width: 100%; display: flex; flex-direction: row; gap: 10px;">
-                                    <button data-action="confirm-cancel" style="flex: 1 1 0; min-width: 0; padding: 13px 12px; border-radius: 500px; background-color: transparent; border: 1px solid #727272; color: var(--Koda-text); font-size: 15px; font-weight: 700; cursor: pointer; transition: border-color 0.2s ease;" onmouseover="this.style.borderColor='#fff';" onmouseout="this.style.borderColor='#727272';">
+                                <div class="koda-modal-btn-row">
+                                    <button data-action="confirm-cancel" class="koda-btn-secondary">
                                         ${cancelTextHTML}
                                     </button>
 
-                                    <button data-action="confirm-ok" style="flex: 1 1 0; min-width: 0; padding: 13px 12px; border-radius: 500px; background-color: ${btnColor}; color: ${btnTextColor}; font-size: 15px; font-weight: 700; border: none; cursor: pointer; transition: transform 0.2s ease;" onmouseover="this.style.transform='scale(1.03)';" onmouseout="this.style.transform='scale(1)';">
+                                    <button data-action="confirm-ok" class="koda-btn-primary" style="background-color: ${btnColor}; color: ${btnTextColor};">
                                         ${confirmTextHTML}
                                     </button>
                                 </div>
@@ -2929,32 +2931,27 @@ import { translations } from './translations.js';
                 const hasCollections = collections.length > 0;
 
                 const modalHTML = `
-                    <div class="add-to-collection-modal visible" style="background: var(--Koda-bg); z-index: 10006; align-items: flex-start; padding: 0;">
-                        <div style="width: 100%; max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; height: 100vh;">
-
-                            <!-- Sticky Header -->
-                            <div style="position: sticky; top: 0; background: var(--Koda-bg); padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; z-index: 10; border-bottom: 1px solid rgba(128,128,128,0.1);">
-                                <h2 style="font-size: 24px; font-weight: 900; margin: 0; color: var(--Koda-text);">${t.addToCollection}</h2>
-                                <button data-action="close-add-to-collection-modal" style="background: none; border: none; color: var(--Koda-text-secondary); font-size: 32px; cursor: pointer;">&times;</button>
+                    <div class="add-to-collection-modal koda-sheet-overlay visible">
+                        <div class="koda-sheet">
+                            <div class="koda-sheet-header">
+                                <h2>${t.addToCollection}</h2>
+                                <button class="koda-sheet-close" data-action="close-add-to-collection-modal" aria-label="${currentLanguage === 'it' ? 'Chiudi' : 'Close'}">&times;</button>
                             </div>
 
-                            <!-- List Content -->
-                            <div style="flex: 1; overflow-y: auto; padding: 24px;">
-                                ${hasCollections ? `<div class="collections-list">${collectionsListHTML}</div>` : `<p style="text-align: center; color: #a7a7a7; padding: 40px 20px; font-size: 16px; font-weight: 600;">${t.emptyCollections}</p>`}
+                            <div class="koda-sheet-body">
+                                ${hasCollections ? `<div class="collections-list">${collectionsListHTML}</div>` : `<p class="koda-sheet-empty">${t.emptyCollections}</p>`}
                             </div>
 
-                            <!-- Sticky Footer Buttons -->
-                            <div class="koda-modal-btn-row" style="position: sticky; bottom: 0; background: linear-gradient(to top, var(--Koda-bg) 80%, transparent); padding: 16px 20px; display: flex; flex-direction: row; gap: 10px; padding-bottom: max(20px, env(safe-area-inset-bottom));">
-                                <button data-action="create-collection-from-modal" style="flex: 1 1 0; min-width: 0; padding: 13px 12px; border-radius: 500px; background-color: transparent; border: 1px solid #727272; color: var(--Koda-text); font-size: 14.5px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: border-color 0.2s ease;" onmouseover="this.style.borderColor='#fff';" onmouseout="this.style.borderColor='#727272';">
+                            <div class="koda-sheet-footer koda-modal-btn-row">
+                                <button data-action="create-collection-from-modal" class="koda-btn-secondary">
                                     ${t.createCollection}
                                 </button>
                                 ${hasCollections ? `
-                                    <button data-action="close-add-to-collection-modal" style="flex: 1 1 0; min-width: 0; padding: 13px 12px; border-radius: 500px; background-color: var(--Koda-accent); color: #000; font-size: 14.5px; font-weight: 700; border: none; cursor: pointer; white-space: nowrap; transition: transform 0.2s ease;">
+                                    <button data-action="close-add-to-collection-modal" class="koda-btn-primary">
                                         ${currentLanguage === 'it' ? 'Fine' : 'Done'}
                                     </button>
                                 ` : ''}
                             </div>
-
                         </div>
                     </div>
                 `;
@@ -4780,10 +4777,9 @@ ${filtersHTML}
 
                         contentArea.innerHTML = backButtonHTML + headerHTML;
 
-                        // Renderizza gli strumenti della collezione
+                        // Renderizza gli strumenti della collezione come lista
                         const toolsContainer = document.createElement('div');
-                        toolsContainer.className = 'grid-view-container';
-                        toolsContainer.style.padding = '0 16px';
+                        toolsContainer.className = 'list-container';
 
                         if (collection.toolIds.length > 0) {
                             const allTools = getAllToolsForCurrentUser();
@@ -4791,7 +4787,7 @@ ${filtersHTML}
                                 .map(id => allTools.find(t => t.id === id))
                                 .filter(Boolean);
 
-                            toolsContainer.innerHTML = collectionTools.map(tool => createGridCard(tool, 'collection')).join('');
+                            toolsContainer.innerHTML = collectionTools.map(tool => createListCard(tool, 'collection')).join('');
                         } else {
                             toolsContainer.innerHTML = `<div id="empty-state">${t.emptyCollection}</div>`;
                         }
@@ -4811,7 +4807,7 @@ ${filtersHTML}
                         </div>
                     `;
 
-                    const contentListHTML = `<div id="library-content-list" class="grid-view-container" style="padding: 0 16px;"></div>`;
+                    const contentListHTML = `<div id="library-content-list" class="${libraryTab === 'favorites' ? 'list-container' : 'grid-view-container'}"></div>`;
 
                     contentArea.innerHTML = filtersHTML + contentListHTML;
 
@@ -4823,11 +4819,15 @@ ${filtersHTML}
                         const listContainer = document.getElementById('library-content-list');
                         if (!listContainer) return;
 
-                        listContainer.className = 'grid-view-container';
-                        listContainer.style.padding = '0 16px';
-
-                        // UI/UX: Inserisce gli Skeleton Loaders fluidi invece dei pallini
-                        listContainer.innerHTML = getSkeletonHTML('grid', 8);
+                        if (tab === 'favorites') {
+                            listContainer.className = 'list-container';
+                            listContainer.style.padding = '';
+                            listContainer.innerHTML = getSkeletonHTML('list', 6);
+                        } else {
+                            listContainer.className = 'grid-view-container';
+                            listContainer.style.padding = '0';
+                            listContainer.innerHTML = getSkeletonHTML('grid', 6);
+                        }
 
                         let contentHTML = '';
 
@@ -4856,7 +4856,7 @@ ${filtersHTML}
                                 });
                                 const resolvedFavoriteTools = (await Promise.all(favoriteToolsPromises)).filter(Boolean);
 
-                                contentHTML = resolvedFavoriteTools.map(tool => createGridCard(tool, 'favorites')).join('');
+                                contentHTML = resolvedFavoriteTools.map(tool => createListCard(tool, 'favorites')).join('');
                             } else {
                                 contentHTML = `
                                     <div id="empty-state" class="empty-state-rich">
@@ -5418,24 +5418,19 @@ ${filtersHTML}
             const openCreateCollectionModal = () => {
                 const t = translations[currentLanguage];
                 const modalHTML = `
-                <div id="create-collection-modal" class="modal-overlay visible" style="background: var(--Koda-bg); z-index: 10006; align-items: center; justify-content: center;">
-                    <button class="modal-close-btn" data-action="close-modal" style="position: absolute; top: 20px; right: 24px; font-size: 32px; color: var(--Koda-text-secondary);">×</button>
-
-                    <div style="width: 100%; max-width: 600px; padding: 20px; display: flex; flex-direction: column; align-items: center; text-align: center;">
-                        <h2 style="font-size: clamp(32px, 8vw, 48px); font-weight: 900; letter-spacing: -1px; margin-bottom: 40px; color: var(--Koda-text);">
-                            ${t.createCollection}
-                        </h2>
-
-                        <input type="text" id="new-collection-name" placeholder="${t.collectionNamePlaceholder}" 
-                            style="width: 100%; background: transparent; border: none; border-bottom: 2px solid #727272; color: var(--Koda-text); font-size: clamp(24px, 6vw, 36px); font-weight: 700; text-align: center; padding-bottom: 12px; outline: none; transition: border-color 0.3s; margin-bottom: 40px;"
-                            onfocus="this.style.borderBottomColor='var(--Koda-accent)'" 
-                            onblur="this.style.borderBottomColor='#727272'"
-                            onkeyup="if(event.key === 'Enter') document.querySelector('[data-action=submit-create-collection]').click()">
-
-                        <div style="width: 100%; max-width: 300px; display: flex; flex-direction: column; gap: 16px;">
-                            <button data-action="submit-create-collection" style="width: 100%; padding: 14px; border-radius: 500px; background-color: var(--Koda-accent); color: #000; font-size: 16px; font-weight: 700; border: none; cursor: pointer; transition: transform 0.2s ease;" onmouseover="this.style.transform='scale(1.04)';" onmouseout="this.style.transform='scale(1)';">
-                                ${t.createCollectionButton}
-                            </button>
+                <div id="create-collection-modal" class="modal-overlay koda-sheet-overlay visible" role="dialog" aria-modal="true" aria-label="${escapeHTML(t.createCollection)}">
+                    <div class="koda-sheet">
+                        <div class="koda-sheet-header">
+                            <h2>${t.createCollection}</h2>
+                            <button class="koda-sheet-close" data-action="close-modal" aria-label="${currentLanguage === 'it' ? 'Chiudi' : 'Close'}">×</button>
+                        </div>
+                        <div class="koda-center-sheet-body">
+                            <input type="text" id="new-collection-name" class="koda-underline-input" maxlength="80" placeholder="${t.collectionNamePlaceholder}"
+                                onkeyup="if(event.key === 'Enter') document.querySelector('[data-action=submit-create-collection]').click()">
+                            <div class="koda-modal-btn-row koda-center-actions">
+                                <button data-action="close-modal" class="koda-btn-secondary">${t.cancel}</button>
+                                <button data-action="submit-create-collection" class="koda-btn-primary">${t.createCollectionButton}</button>
+                            </div>
                         </div>
                     </div>
                 </div>`;
@@ -5447,22 +5442,27 @@ ${filtersHTML}
             const openRenameCollectionModal = (collectionId, currentName) => {
                 const t = translations[currentLanguage];
                 const modalHTML = `
-                <div id="rename-collection-modal" class="modal-overlay visible" role="dialog" aria-modal="true" aria-label="${escapeHTML(t.renameCollection)}">
-                    <div class="modal-content" style="text-align: left; max-width: 400px;">
-                        <button class="modal-close-btn" data-action="close-modal" aria-label="${currentLanguage === 'it' ? 'Chiudi' : 'Close'}">×</button>
-                        <h2 style="font-size: 20px; margin-bottom: 24px;">${t.renameCollection}</h2>
-                        <div class="input-group">
-                            <label for="rename-collection-name">${t.collectionName}</label>
-                            <input type="text" id="rename-collection-name" maxlength="80" value="${escapeHTML(currentName)}" placeholder="${t.collectionNamePlaceholder}" style="margin-top: 8px;">
+                <div id="rename-collection-modal" class="modal-overlay koda-sheet-overlay visible" role="dialog" aria-modal="true" aria-label="${escapeHTML(t.renameCollection)}">
+                    <div class="koda-sheet">
+                        <div class="koda-sheet-header">
+                            <h2>${t.renameCollection}</h2>
+                            <button class="koda-sheet-close" data-action="close-modal" aria-label="${currentLanguage === 'it' ? 'Chiudi' : 'Close'}">×</button>
                         </div>
-                        <div class="koda-modal-btn-row" style="display: flex; flex-direction: row; gap: 10px; margin-top: 24px;">
-                            <button class="pill-btn" data-action="close-modal" style="flex: 1 1 0; min-width: 0; justify-content: center; min-height: 44px;">${t.cancel}</button>
-                            <button class="button" data-action="submit-rename-collection" data-collection-id="${escapeHTML(collectionId)}" style="flex: 1 1 0; min-width: 0; padding: 12px 14px;">${t.saveChanges}</button>
+                        <div class="koda-center-sheet-body">
+                            <input type="text" id="rename-collection-name" class="koda-underline-input" maxlength="80" value="${escapeHTML(currentName)}" placeholder="${t.collectionNamePlaceholder}"
+                                onkeyup="if(event.key === 'Enter') document.querySelector('[data-action=submit-rename-collection]').click()">
+                            <div class="koda-modal-btn-row koda-center-actions">
+                                <button class="koda-btn-secondary" data-action="close-modal">${t.cancel}</button>
+                                <button class="koda-btn-primary" data-action="submit-rename-collection" data-collection-id="${escapeHTML(collectionId)}">${t.saveChanges}</button>
+                            </div>
                         </div>
                     </div>
                 </div>`;
                 el.modalContainer.innerHTML = modalHTML;
-                document.getElementById('rename-collection-name')?.focus();
+                setTimeout(() => {
+                    const input = document.getElementById('rename-collection-name');
+                    if (input) { input.focus(); input.select(); }
+                }, 100);
             };
 
             // NEW FUNCTION: Handle Add App submission (Firestore)
@@ -5567,16 +5567,22 @@ ${filtersHTML}
                 if (!playlist) return;
 
                 const modalHTML = `
-                    <div class="playlist-modal visible" role="dialog" aria-modal="true" aria-label="${currentLanguage === 'it' ? 'Modifica playlist' : 'Edit playlist'}">
-                        <div class="playlist-modal-content">
-                            <div class="playlist-modal-header">
-                                <h3 class="playlist-modal-title">${currentLanguage === 'it' ? 'Modifica playlist' : 'Edit playlist'}</h3>
-                                <button class="playlist-modal-close" data-action="close-playlist-modal" aria-label="${currentLanguage === 'it' ? 'Chiudi' : 'Close'}">×</button>
+                    <div class="playlist-modal koda-sheet-overlay visible" role="dialog" aria-modal="true" aria-label="${currentLanguage === 'it' ? 'Modifica playlist' : 'Edit playlist'}">
+                        <div class="koda-sheet">
+                            <div class="koda-sheet-header">
+                                <h2>${currentLanguage === 'it' ? 'Modifica playlist' : 'Edit playlist'}</h2>
+                                <button class="koda-sheet-close" data-action="close-playlist-modal" aria-label="${currentLanguage === 'it' ? 'Chiudi' : 'Close'}">×</button>
                             </div>
-                            <input type="text" class="playlist-input" id="edit-playlist-name" maxlength="80" value="${escapeHTML(playlist.name)}" placeholder="${currentLanguage === 'it' ? 'Nome playlist' : 'Playlist name'}">
-                            <button class="create-playlist-btn" data-action="save-playlist-name" data-playlist-id="${escapeHTML(playlistId)}">
-                                ${currentLanguage === 'it' ? 'Salva' : 'Save'}
-                            </button>
+                            <div class="koda-center-sheet-body">
+                                <input type="text" class="koda-underline-input" id="edit-playlist-name" maxlength="80" value="${escapeHTML(playlist.name)}" placeholder="${currentLanguage === 'it' ? 'Nome playlist' : 'Playlist name'}"
+                                    onkeyup="if(event.key === 'Enter') document.querySelector('[data-action=save-playlist-name]').click()">
+                                <div class="koda-modal-btn-row koda-center-actions">
+                                    <button class="koda-btn-secondary" data-action="close-playlist-modal">${currentLanguage === 'it' ? 'Annulla' : 'Cancel'}</button>
+                                    <button class="koda-btn-primary" data-action="save-playlist-name" data-playlist-id="${escapeHTML(playlistId)}">
+                                        ${currentLanguage === 'it' ? 'Salva' : 'Save'}
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 `;
@@ -6453,34 +6459,32 @@ ${filtersHTML}
                          onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='none'">
                         <div style="flex: 1;">
                             <div style="font-size: 16px; font-weight: 700; color: var(--Koda-text);">${escapeHTML(playlist.name)}</div>
-                            <div style="font-size: 13px; color: #a7a7a7;">${playlist.videos.length} video</div>
+                            <div style="font-size: 13px; color: var(--Koda-text-secondary);">${playlist.videos.length} video</div>
                         </div>
                         <span style="color: var(--Koda-accent); font-weight: 800; font-size: 20px;">+</span>
                     </div>
                 `).join('');
 
                 const modalHTML = `
-                    <div class="playlist-modal visible" style="position: fixed; inset: 0; background: var(--Koda-bg); z-index: 10006; display: flex; flex-direction: column;">
+                    <div class="playlist-modal koda-sheet-overlay visible">
+                        <div class="koda-sheet">
+                            <div class="koda-sheet-header">
+                                <h2>${currentLanguage === 'it' ? 'Salva in playlist' : 'Add to playlist'}</h2>
+                                <button class="koda-sheet-close" data-action="close-playlist-modal" aria-label="${currentLanguage === 'it' ? 'Chiudi' : 'Close'}">&times;</button>
+                            </div>
 
-                        <!-- Header -->
-                        <div style="position: sticky; top: 0; background: var(--Koda-bg); padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; z-index: 10; border-bottom: 1px solid rgba(128,128,128,0.1);">
-                            <h2 style="font-size: 24px; font-weight: 900; margin: 0;">${currentLanguage === 'it' ? 'Salva in playlist' : 'Add to playlist'}</h2>
-                            <button data-action="close-playlist-modal" style="background: none; border: none; color: var(--Koda-text-secondary); font-size: 32px; cursor: pointer;">&times;</button>
-                        </div>
+                            <div class="koda-sheet-body">
+                                ${playlists.length > 0 ? playlistsHTML : `<p class="koda-sheet-empty">${currentLanguage === 'it' ? 'Nessuna playlist creata' : 'No playlists yet'}</p>`}
+                            </div>
 
-                        <!-- Playlist List -->
-                        <div style="flex: 1; overflow-y: auto; padding: 24px;">
-                            ${playlists.length > 0 ? playlistsHTML : `<p style="text-align: center; color: #a7a7a7; padding: 40px 0; font-size: 16px; font-weight: 600;">${currentLanguage === 'it' ? 'Nessuna playlist creata' : 'No playlists yet'}</p>`}
-                        </div>
-
-                        <!-- Footer Actions -->
-                        <div class="koda-modal-btn-row" style="padding: 16px 20px; display: flex; flex-direction: row; gap: 10px; background: linear-gradient(to top, var(--Koda-bg) 80%, transparent); padding-bottom: max(20px, env(safe-area-inset-bottom));">
-                            <button data-action="close-playlist-modal" style="flex: 1 1 0; min-width: 0; padding: 13px 12px; border-radius: 500px; background-color: transparent; border: 1px solid #727272; color: var(--Koda-text); font-size: 14.5px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: border-color 0.2s ease;" onmouseover="this.style.borderColor='#fff';" onmouseout="this.style.borderColor='#727272';">
-                                ${currentLanguage === 'it' ? 'Chiudi' : 'Close'}
-                            </button>
-                            <button data-action="create-playlist-from-modal" data-video-id="${videoId}" style="flex: 1 1 0; min-width: 0; padding: 13px 12px; border-radius: 500px; background-color: var(--Koda-accent); color: #000; font-size: 14.5px; font-weight: 700; border: none; cursor: pointer; white-space: nowrap; transition: transform 0.2s ease;" onmouseover="this.style.transform='scale(1.03)';" onmouseout="this.style.transform='scale(1)';">
-                                ${currentLanguage === 'it' ? 'Nuova Playlist' : 'New Playlist'}
-                            </button>
+                            <div class="koda-sheet-footer koda-modal-btn-row">
+                                <button data-action="close-playlist-modal" class="koda-btn-secondary">
+                                    ${currentLanguage === 'it' ? 'Chiudi' : 'Close'}
+                                </button>
+                                <button data-action="create-playlist-from-modal" data-video-id="${videoId}" class="koda-btn-primary">
+                                    ${currentLanguage === 'it' ? 'Nuova Playlist' : 'New Playlist'}
+                                </button>
+                            </div>
                         </div>
                     </div>
                 `;
@@ -6492,24 +6496,21 @@ ${filtersHTML}
                 history.pushState({ modal: 'create-playlist', page: currentView }, '', '');
 
                 const modalHTML = `
-                    <div class="playlist-modal visible modal-overlay" style="background: var(--Koda-bg); z-index: 10006; align-items: center; justify-content: center;">
-                        <button class="playlist-modal-close" data-action="close-playlist-modal" style="position: absolute; top: 20px; right: 24px; font-size: 32px; color: var(--Koda-text-secondary); background: none; border: none; cursor: pointer;">×</button>
-
-                        <div style="width: 100%; max-width: 600px; padding: 20px; display: flex; flex-direction: column; align-items: center; text-align: center;">
-                            <h2 style="font-size: clamp(32px, 8vw, 48px); font-weight: 900; letter-spacing: -1px; margin-bottom: 40px; color: var(--Koda-text);">
-                                ${currentLanguage === 'it' ? 'Dai un nome alla<br>tua playlist' : 'Name your<br>playlist'}
-                            </h2>
-
-                            <input type="text" id="new-playlist-name" placeholder="${currentLanguage === 'it' ? 'La mia playlist' : 'My playlist'}" 
-                                style="width: 100%; background: transparent; border: none; border-bottom: 2px solid #727272; color: var(--Koda-text); font-size: clamp(24px, 6vw, 36px); font-weight: 700; text-align: center; padding-bottom: 12px; outline: none; transition: border-color 0.3s; margin-bottom: 40px;"
-                                onfocus="this.style.borderBottomColor='var(--Koda-accent)'" 
-                                onblur="this.style.borderBottomColor='#727272'"
-                                onkeyup="if(event.key === 'Enter') document.querySelector('[data-action=save-new-playlist]').click()">
-
-                            <div style="width: 100%; max-width: 300px; display: flex; flex-direction: column; gap: 16px;">
-                                <button data-action="save-new-playlist" data-video-id="${videoIdToAdd || ''}" style="width: 100%; padding: 14px; border-radius: 500px; background-color: var(--Koda-accent); color: #000; font-size: 16px; font-weight: 700; border: none; cursor: pointer; transition: transform 0.2s ease;" onmouseover="this.style.transform='scale(1.04)';" onmouseout="this.style.transform='scale(1)';">
-                                    ${currentLanguage === 'it' ? 'Crea' : 'Create'}
-                                </button>
+                    <div class="playlist-modal modal-overlay koda-sheet-overlay visible" role="dialog" aria-modal="true" aria-label="${currentLanguage === 'it' ? 'Nuova Playlist' : 'New Playlist'}">
+                        <div class="koda-sheet">
+                            <div class="koda-sheet-header">
+                                <h2>${currentLanguage === 'it' ? 'Nuova Playlist' : 'New Playlist'}</h2>
+                                <button class="koda-sheet-close" data-action="close-playlist-modal" aria-label="${currentLanguage === 'it' ? 'Chiudi' : 'Close'}">×</button>
+                            </div>
+                            <div class="koda-center-sheet-body">
+                                <input type="text" id="new-playlist-name" class="koda-underline-input" maxlength="80" placeholder="${currentLanguage === 'it' ? 'La mia playlist' : 'My playlist'}"
+                                    onkeyup="if(event.key === 'Enter') document.querySelector('[data-action=save-new-playlist]').click()">
+                                <div class="koda-modal-btn-row koda-center-actions">
+                                    <button data-action="close-playlist-modal" class="koda-btn-secondary">${currentLanguage === 'it' ? 'Annulla' : 'Cancel'}</button>
+                                    <button data-action="save-new-playlist" data-video-id="${videoIdToAdd || ''}" class="koda-btn-primary">
+                                        ${currentLanguage === 'it' ? 'Crea' : 'Create'}
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -8813,9 +8814,13 @@ ${filtersHTML}
 
                 // 5. Handle clicks on tool/ranking cards (excluding favorite icon and edit icon which have data-actions)
                 const toolCard = target.closest('.tool-card-grid, .tool-card-list, .ranking-item, .tool-item-horizontal, .tool-shelf-item');
-                if (toolCard && !target.closest('.favorite-icon') && !target.closest('.edit-icon') && !target.closest('.select-checkbox')) {
-                    // Se siamo in modalità multi-select, seleziona/Annulla invece di aprire il modale
-                    if (exploreMultiSelectMode && toolCard.classList.contains('tool-card-list')) {
+                if (toolCard && !target.closest('.favorite-icon') && !target.closest('.remove-favorite-icon-list') && !target.closest('.selection-checkbox-list') && !target.closest('.edit-icon') && !target.closest('.select-checkbox')) {
+                    // Se siamo in modalità selezione dentro una collezione, seleziona/deseleziona la riga
+                    if (activeCollectionId && selectionMode && toolCard.classList.contains('tool-card-list')) {
+                        toggleToolSelection(toolCard.dataset.id);
+                    }
+                    // Se siamo in modalità multi-select nel catalogo, seleziona/Annulla invece di aprire il modale
+                    else if (exploreMultiSelectMode && toolCard.classList.contains('tool-card-list')) {
                         const toolId = toolCard.dataset.id;
                         const index = exploreSelectedTools.indexOf(toolId);
                         if (index > -1) {
