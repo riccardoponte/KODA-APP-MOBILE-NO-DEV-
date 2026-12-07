@@ -38,10 +38,10 @@
     .icon-btn:active { background: var(--card-2); }
     /* Barra di navigazione (come Koda) */
     .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: flex; height: calc(66px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--bg); border-top: 1px solid var(--line); }
-    .tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; color: var(--muted); font-size: 11.5px; font-weight: 700; cursor: pointer; transition: color .2s; }
-    .tabbar button svg { width: 24px; height: 24px; transition: transform .2s; }
-    .tabbar button.active { color: var(--accent); }
-    .tabbar button.active svg { transform: translateY(-1px) scale(1.08); }
+    .tabbar button[data-tab] { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; color: var(--muted); font-size: 11.5px; font-weight: 700; cursor: pointer; transition: color .2s; }
+    .tabbar button[data-tab] svg { width: 24px; height: 24px; transition: transform .2s; }
+    .tabbar button[data-tab].active { color: var(--accent); }
+    .tabbar button[data-tab].active svg { transform: translateY(-1px) scale(1.08); }
     .tab-icon { position: relative; display: inline-flex; }
     .badge { position: absolute; top: -5px; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 800; display: grid; place-items: center; }
     .view { animation: in .25s ease both; }
@@ -199,16 +199,16 @@
         }
         .sidebar-toggle:hover { color: var(--text); }
         .sidebar-toggle svg { width: 17px; height: 17px; }
-        .tabbar button {
+        .tabbar button[data-tab] {
             flex: 0 0 auto !important; width: 100%; height: 44px; flex-direction: row !important;
             justify-content: flex-start !important; gap: 12px !important; padding: 0 14px !important;
             border-radius: 12px !important; font-size: 14.5px !important;
         }
-        .tabbar button:hover { background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); }
-        .tabbar button.active { background: color-mix(in srgb, var(--accent) 16%, transparent) !important; color: var(--accent) !important; }
-        .tabbar button.active svg { transform: none !important; }
-        body.sb-collapsed .tabbar button { width: 44px !important; padding: 0 !important; justify-content: center !important; gap: 0 !important; }
-        body.sb-collapsed .tabbar button > span:not(.tab-icon) { display: none !important; }
+        .tabbar button[data-tab]:hover { background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); }
+        .tabbar button[data-tab].active { background: color-mix(in srgb, var(--accent) 16%, transparent) !important; color: var(--accent) !important; }
+        .tabbar button[data-tab].active svg { transform: none !important; }
+        body.sb-collapsed .tabbar button[data-tab] { width: 44px !important; padding: 0 !important; justify-content: center !important; gap: 0 !important; }
+        body.sb-collapsed .tabbar button[data-tab] > span:not(.tab-icon) { display: none !important; }
         .topbar {
             margin-left: var(--sb-w); width: calc(100% - var(--sb-w)); min-height: 64px;
             padding: 0 28px !important; border-bottom: 1px solid var(--line);
@@ -226,7 +226,9 @@
         .drop strong { font-size: 20px; }
         .drop small { font-size: 14px; max-width: 560px; }
         .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-        .footer-actions { max-width: 520px; }
+        .options { max-width: 600px; }
+        .info-card { max-width: 720px; }
+        .footer-actions { max-width: 440px; }
         .sheet { inset: auto; top: 50%; left: 50%; width: min(92vw, 900px); height: min(88vh, 780px); border-radius: 22px; border: 1px solid var(--line); box-shadow: 0 24px 64px rgba(0,0,0,.55); transform: translate(-50%, -46%) scale(.96); opacity: 0; pointer-events: none; transition: transform .22s ease, opacity .22s ease; }
         .sheet.open { transform: translate(-50%, -50%) scale(1); opacity: 1; pointer-events: auto; }
         .toast { left: calc(var(--sb-w) + (100% - var(--sb-w)) / 2); }
@@ -1320,7 +1322,7 @@ function showView(view, updateHistory = true) {
     }
     currentView = view;
     document.querySelectorAll('.view').forEach(v => { v.hidden = v.dataset.view !== view; });
-    document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === view));
+    document.querySelectorAll('.tabbar button[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === view));
     document.getElementById('viewTitle').textContent = VIEW_TITLES[view];
     // Indietro: dalle altre viste torna a "Converti"; da "Converti" chiude l'app (dentro Koda).
     document.getElementById('appBack').hidden = view === 'convert' && (!IN_KODA || IN_HOME);
@@ -1336,7 +1338,7 @@ window.addEventListener('popstate', event => {
         showView(targetView, false);
     }
 });
-document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('click', () => showView(b.dataset.tab)));
+document.querySelectorAll('.tabbar button[data-tab]').forEach(b => b.addEventListener('click', () => showView(b.dataset.tab)));
 document.getElementById('appSettings').addEventListener('click', () => showView('options'));
 document.getElementById('goConvert').addEventListener('click', () => showView('convert'));
 document.getElementById('appBack').addEventListener('click', () => {

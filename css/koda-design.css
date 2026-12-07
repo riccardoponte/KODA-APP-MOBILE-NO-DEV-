@@ -1792,36 +1792,39 @@ body.light-mode .video-options-item.danger {
     .koda-launcher {
         margin: -28px -36px -56px !important;
         min-height: calc(100dvh - 68px) !important;
-        padding: 72px 40px 48px !important;
+        padding: 64px 40px 48px !important;
         justify-content: center;
     }
     .koda-launcher-grid {
-        width: min(100%, 820px) !important;
-        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-        gap: 22px !important;
+        width: auto !important;
+        max-width: 100%;
+        grid-template-columns: repeat(4, 152px) !important;
+        justify-content: center;
+        gap: 20px !important;
     }
     .koda-launcher-app {
-        padding: 28px 20px !important;
-        border-radius: 24px !important;
+        width: 152px;
+        padding: 22px 14px !important;
+        border-radius: 22px !important;
         background: color-mix(in srgb, var(--k-surface) 80%, transparent) !important;
         border: 1px solid var(--k-border-strong) !important;
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
-        gap: 14px !important;
+        gap: 12px !important;
         transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
     }
     .koda-launcher-app:not(.is-soon):hover {
-        transform: translateY(-5px);
+        transform: translateY(-4px);
         border-color: var(--Koda-accent) !important;
-        box-shadow: 0 16px 36px rgba(0, 0, 0, .3);
+        box-shadow: 0 14px 32px rgba(0, 0, 0, .28);
     }
     .koda-launcher-icon {
-        width: 80px !important;
-        height: 80px !important;
-        border-radius: 22px !important;
+        width: 72px !important;
+        height: 72px !important;
+        border-radius: 20px !important;
     }
     .koda-launcher-label {
-        font-size: 15.5px !important;
+        font-size: 14.5px !important;
         font-weight: 800 !important;
     }
 
