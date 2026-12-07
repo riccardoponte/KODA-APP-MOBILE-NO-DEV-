@@ -15,6 +15,13 @@
     --k-radius-pill: 999px;
 }
 
+/* Le superfici vanno ricalcolate su body: è lì che il tema chiaro cambia i colori di Koda.
+   Definite solo su :root resterebbero scure anche in modalità chiara. */
+body {
+    --k-surface: var(--Koda-bg-light, #1b1b1e);
+    --k-surface-2: var(--Koda-card, #242428);
+}
+
 body.light-mode {
     --k-border: rgba(0, 0, 0, .09);
     --k-border-strong: rgba(0, 0, 0, .16);
@@ -3034,3 +3041,8 @@ body.light-mode .koda-admin-price-btn.is-freemium {
         padding: 32px 28px 32px !important;
     }
 }
+
+/* Tema chiaro: scritta della voce attiva nella barra in basso un po' più scura,
+   così il colore principale resta leggibile anche su fondo bianco */
+body.light-mode #bottom-nav .nav-btn.active,
+body.light-mode .cinema-bottom-nav .cinema-nav-btn.active { color: color-mix(in srgb, var(--Koda-accent) 72%, #000) !important; }

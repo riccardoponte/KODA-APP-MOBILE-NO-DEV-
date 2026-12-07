@@ -234,6 +234,8 @@
         .toast { left: calc(var(--sb-w) + (100% - var(--sb-w)) / 2); }
     }
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    /* Tema chiaro: voce attiva della barra leggibile su fondo bianco */
+    html.light .tabbar button.active { color: color-mix(in srgb, var(--accent) 72%, #000); }
 </style>
 </head>
 <body>

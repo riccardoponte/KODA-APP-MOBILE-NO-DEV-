@@ -777,3 +777,6 @@ body[data-screen="workout"] #view .wp-head-actions .btn.small { min-height: 30px
   .wp-set-row .input { font-size: .88rem; padding: 8px 4px; }
   .wp-set-row .btn-play, .wp-set-row .check { width: 34px; height: 34px; }
 }
+
+/* Tema chiaro: voce attiva della barra leggibile su fondo bianco */
+:root[data-theme="light"] #tabbar a.active { color: color-mix(in srgb, var(--accent) 72%, #000); }

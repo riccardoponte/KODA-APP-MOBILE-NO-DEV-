@@ -265,6 +265,24 @@
     </div>
 </div>
 
+<!-- Animazione di apertura: la P compare, la stella creativa brilla, poi il nome -->
+<div id="psSplash" aria-hidden="true">
+    <div class="ps-splash-ring"></div>
+    <svg class="ps-splash-logo" viewBox="0 0 64 64">
+        <polygon class="ps-p" points="15,14 38,14 48,22 48,34 38,40 23,40 23,50 15,50"/>
+        <polygon class="ps-cut" points="23,21 36,21 40,25 40,30 36,33 23,33"/>
+        <path class="ps-star" d="M45 38 L47.2 43.8 L53 46 L47.2 48.2 L45 54 L42.8 48.2 L37 46 L42.8 43.8 Z"/>
+    </svg>
+    <div class="ps-splash-name">Pix<span>Studio</span></div>
+</div>
+<script>
+    // Resta visibile ~1,1 s e poi sfuma (subito se l'utente preferisce meno movimento)
+    (function () {
+        var el = document.getElementById('psSplash');
+        var fast = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 400); }, fast ? 120 : 1150);
+    })();
+</script>
 <div class="toast" id="toast"></div>
 <div class="busy-overlay" id="busy" hidden>
     <div class="spinner"></div>

@@ -42,6 +42,17 @@ jobs:
             --exclude 'android' --exclude 'tests' --exclude 'chiave-vecchia-non-usata' --exclude 'play-store-assets' \
             --exclude '*.apk' --exclude '*.aab' --exclude '*.jks' --exclude '*.keystore' --exclude '*.pem' \
             --exclude 'keystore.properties' --exclude '*.md'
+      # Versione online più leggera: JS e CSS compressi (minificati) solo nella copia pubblicata.
+      # I file sorgente nel repository restano leggibili. Se la compressione fallisce si pubblicano gli originali.
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Minify JS and CSS
+        run: |
+          cd _site
+          FILES=$(find . -type f \( -name '*.js' -o -name '*.css' \) ! -name '*.min.*' | sed 's|^\./||')
+          npx --yes esbuild@0.24.2 $FILES --minify --charset=utf8 --log-level=error --outdir=. --allow-overwrite             || echo "Minificazione non riuscita: pubblico i file originali"
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

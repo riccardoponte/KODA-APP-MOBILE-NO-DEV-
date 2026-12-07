@@ -3005,7 +3005,7 @@ import { createKodaAdmin } from './admin.js';
                             <div class="collection-list-item-cover">${coverHTML}</div>
                             <div class="collection-list-item-info">
                                 <div class="collection-list-item-name" style="font-size: 16px; font-weight: 700;">${collection.name}</div>
-                                <div class="collection-list-item-count" style="font-size: 13px; color: #a7a7a7;">${countText}</div>
+                                <div class="collection-list-item-count" style="font-size: 13px; color: var(--Koda-text-secondary);">${countText}</div>
                             </div>
                             <div class="collection-list-item-check" style="${isInCollection ? 'background: var(--Koda-accent); border-color: var(--Koda-accent);' : 'border-color: #727272;'}">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${isInCollection ? '#000' : 'transparent'}"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>

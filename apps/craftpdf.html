@@ -295,6 +295,8 @@
     @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
     @keyframes name-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+    /* Tema chiaro: voce attiva della barra leggibile su fondo bianco */
+    html.light .tabbar button.active { color: color-mix(in srgb, var(--accent) 72%, #000); }
 </style>
 </head>
 <body>

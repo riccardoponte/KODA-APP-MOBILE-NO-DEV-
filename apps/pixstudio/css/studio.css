@@ -1273,3 +1273,32 @@ svg.i {
     background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 800; display: grid; place-items: center;
 }
 .hud-pill { white-space: nowrap; }
+
+/* Tema chiaro: voci attive leggibili su fondo chiaro */
+html.light .home-tabbar button.active, html.light .dock-btn.active { color: color-mix(in srgb, var(--accent) 72%, #000); }
+
+/* ---------------- Animazione di apertura ---------------- */
+#psSplash {
+    position: fixed; inset: 0; z-index: 200;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+    background: radial-gradient(80% 60% at 50% 42%, color-mix(in srgb, var(--accent) 22%, var(--bg)), var(--bg) 70%);
+    transition: opacity .35s ease;
+}
+#psSplash.out { opacity: 0; pointer-events: none; }
+.ps-splash-ring {
+    position: absolute; width: 150px; height: 150px; border-radius: 50%; top: 50%; left: 50%;
+    margin: -105px 0 0 -75px; border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    animation: ps-ring 1s .15s ease-out both;
+}
+.ps-splash-logo { width: 96px; height: 96px; overflow: visible; filter: drop-shadow(0 12px 28px rgba(0,0,0,.35)); }
+.ps-p { fill: var(--text); transform-origin: 32px 32px; animation: ps-p-in .6s cubic-bezier(.2,.9,.3,1.2) both; }
+.ps-cut { fill: var(--bg); transform-origin: 32px 27px; animation: ps-cut-in .45s .25s ease-out both; }
+.ps-star { fill: var(--accent); transform-origin: 45px 46px; animation: ps-star-in .55s .45s cubic-bezier(.2,1.5,.4,1) both; }
+.ps-splash-name { font-size: 26px; font-weight: 900; letter-spacing: -.5px; color: var(--text); animation: ps-name-in .5s .55s ease both; }
+.ps-splash-name span { color: var(--accent); }
+@keyframes ps-p-in { from { opacity: 0; transform: scale(.4) rotate(-12deg); } to { opacity: 1; transform: none; } }
+@keyframes ps-cut-in { from { transform: scale(0); } to { transform: none; } }
+@keyframes ps-star-in { 0% { opacity: 0; transform: scale(0) rotate(-90deg); } 70% { opacity: 1; transform: scale(1.35) rotate(10deg); } 100% { opacity: 1; transform: none; } }
+@keyframes ps-ring { from { opacity: .9; transform: scale(.5); } to { opacity: 0; transform: scale(1.6); } }
+@keyframes ps-name-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ps-p, .ps-cut, .ps-star, .ps-splash-name, .ps-splash-ring { animation: none; } }
