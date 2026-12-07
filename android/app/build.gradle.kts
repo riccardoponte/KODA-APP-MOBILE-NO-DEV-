@@ -23,7 +23,7 @@ android {
         // ATTENZIONE: deve restare identico a quello pubblicato su Google Play,
         // altrimenti Play lo considera un'app diversa.
         applicationId = "co.median.android.bnapkra"
-        minSdk = 23
+        minSdk = 24 // richiesto dalla protezione automatica di Play
         targetSdk = 36
         // Ogni nuova pubblicazione su Play: aumenta versionCode di 1 (l'ultima Median era 5).
         versionCode = 6
