@@ -113,11 +113,19 @@ export function toast(msg, type = '') {
 
 // ===== Modal =====
 let modalSeq = 0;
+let pendingPop = null;
 export function modal({ title, body, actions, onClose, onAfterClose, className = '' }) {
   const root = $('#modal-root');
   const modalId = ++modalSeq;
   let closed = false;
-  history.pushState({ ...(history.state || {}), allenModal: modalId }, '');
+  if (pendingPop) {
+    const prev = pendingPop;
+    pendingPop = null;
+    history.replaceState({ ...(history.state || {}), allenModal: modalId }, '');
+    prev.callbacks.forEach(fn => fn());
+  } else {
+    history.pushState({ ...(history.state || {}), allenModal: modalId }, '');
+  }
 
   const backdrop = el('div', { class: 'modal-backdrop' + (className ? ' ' + className + '-backdrop' : ''), onclick: e => {
     if (e.target === backdrop) close(false);
@@ -135,18 +143,28 @@ export function modal({ title, body, actions, onClose, onAfterClose, className =
     const shouldPop = !fromHistory && history.state?.allenModal === modalId;
     if (onClose) onClose();
     if (shouldPop) {
-      if (onAfterClose) {
-        let done = false;
-        const finish = () => {
-          if (done) return;
-          done = true;
-          window.removeEventListener('popstate', finish);
-          onAfterClose();
-        };
-        window.addEventListener('popstate', finish, { once: true });
-        setTimeout(finish, 120);
-      }
-      history.back();
+      const entry = { modalId, callbacks: onAfterClose ? [onAfterClose] : [] };
+      pendingPop = entry;
+      queueMicrotask(() => {
+        if (pendingPop !== entry) return;
+        pendingPop = null;
+        if (history.state?.allenModal !== modalId) {
+          entry.callbacks.forEach(fn => fn());
+          return;
+        }
+        if (entry.callbacks.length) {
+          let done = false;
+          const finish = () => {
+            if (done) return;
+            done = true;
+            window.removeEventListener('popstate', finish);
+            entry.callbacks.forEach(fn => fn());
+          };
+          window.addEventListener('popstate', finish, { once: true });
+          setTimeout(finish, 120);
+        }
+        history.back();
+      });
     } else if (onAfterClose) {
       onAfterClose();
     }
