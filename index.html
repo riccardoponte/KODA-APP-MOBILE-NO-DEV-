@@ -20,7 +20,19 @@
     <link rel="stylesheet" href="css/koda.css">
     <link rel="stylesheet" href="css/koda-overlays.css">
     <link rel="stylesheet" href="css/koda-design.css">
-    <script defer src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js"></script>
+    <script>
+        // Libreria per il trascinamento: si scarica solo quando serve (Personalizza barra, console admin)
+        window.kodaLoadSortable = function () {
+            if (window.Sortable) return Promise.resolve(window.Sortable);
+            return window.__kodaSortableP || (window.__kodaSortableP = new Promise(function (resolve, reject) {
+                var sc = document.createElement('script');
+                sc.src = 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js';
+                sc.onload = function () { resolve(window.Sortable); };
+                sc.onerror = function () { window.__kodaSortableP = null; reject(new Error('Sortable')); };
+                document.head.appendChild(sc);
+            }));
+        };
+    </script>
     <!-- PWA & Apple Meta Tags -->
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#121212">
@@ -85,32 +97,6 @@
         <!-- Authentication content will be dynamically generated here by JS -->
     </div>
 
-    <!-- NUOVO: Menu Laterale per la cronologia chat -->
-    <div id="side-menu-overlay" class="hidden">
-        <div id="side-menu" class="hidden">
-            <div class="menu-header">
-                <h3>Menu</h3>
-                <button class="new-chat-btn" data-action="new-chat" data-translate="newChat">Nuova chat</button>
-            </div>
-            
-            <section id="history-menu-section">
-                <button class="side-menu-section-toggle" id="history-section-title" type="button" data-action="toggle-side-menu-section" data-section="history" aria-expanded="false" aria-controls="history-section-content">
-                    <span class="section-toggle-label"><span data-translate="history">Cronologia</span></span>
-                    <svg class="section-toggle-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
-                </button>
-                <div id="history-section-content" class="side-menu-section-content" hidden>
-                    <div id="conversation-list-container" class="conversation-list">
-                        <!-- Le conversazioni verranno popolate da JS -->
-                    </div>
-                    <button id="delete-all-btn" data-action="delete-all-chats" data-translate="deleteAll">Elimina tutto</button>
-                </div>
-            </section>
-            <div class="menu-footer">
-                <a href="https://mega.nz/file/ohYS0CYB#oLZnprvBFxWQpDqPDiqWzqHo6yTA_P1a34Qk_VAgqxA" target="_blank" rel="noopener noreferrer"
-                    class="menu-footer-link" data-translate="discoverMoreLink">Clicca per scoprire di piu'</a>
-            </div>
-        </div>
-    </div>
 
     <div id="initial-loader"
         style="display: flex; justify-content: center; align-items: center; height: 100vh; position: fixed; top: 0; left: 0; width: 100vw; z-index: 9999; background-color: var(--Koda-bg);">

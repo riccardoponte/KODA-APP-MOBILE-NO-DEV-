@@ -525,62 +525,6 @@ function runTimedSet(ex, si, root, exIdx) {
 }
 
 // ===== Dock inferiore compatto =====
-function renderBottomDock(root, stats) {
-  const dock = el('div', { class: 'wp-dock' });
-  const inner = el('div', { class: 'wp-dock-inner' });
-
-  const ctrl = el('div', { class: 'wp-dock-ctrl' });
-  const ex = state.exercises[state.activeIdx];
-
-  // CTA essenziale da 1 parola (Fatto / Avvia / Prossimo / Termina)
-  let ctaLabel = 'Termina';
-  let ctaClass = 'btn primary wp-main-cta';
-  let ctaAction = () => openFinishSummary(root);
-
-  if (ex) {
-    const nextUndoneSet = ex.skipped ? -1 : ex.sets.findIndex(s => !s.done);
-    if (nextUndoneSet >= 0) {
-      if (ex.superset) {
-        ctaLabel = 'Avvia';
-        ctaAction = () => runSupersetRound(ex, nextUndoneSet, root);
-      } else if (ex.timed) {
-        ctaLabel = 'Avvia';
-        ctaAction = () => runTimedSet(ex, nextUndoneSet, root, state.activeIdx);
-      } else {
-        ctaLabel = 'Fatto';
-        ctaAction = () => toggleSet(ex, nextUndoneSet, root, state.activeIdx);
-      }
-    } else {
-      const nextExIdx = findNextIncompleteExercise(state.activeIdx);
-      if (nextExIdx >= 0) {
-        ctaLabel = 'Prossimo';
-        ctaAction = () => { state.activeIdx = nextExIdx; save(); render(root); };
-      } else {
-        ctaLabel = 'Termina';
-        ctaClass = 'btn success wp-main-cta';
-        ctaAction = () => openFinishSummary(root);
-      }
-    }
-  } else if (stats.doneSets === 0) {
-    ctaLabel = 'Esercizio';
-    ctaAction = () => openAddExercise(root);
-  }
-
-  ctrl.appendChild(el('button', { type: 'button', class: ctaClass, onclick: ctaAction }, ctaLabel));
-  inner.appendChild(ctrl);
-  dock.appendChild(inner);
-  return dock;
-}
-
-function findNextIncompleteExercise(fromIdx) {
-  for (let i = fromIdx + 1; i < state.exercises.length; i++) {
-    if (!isExerciseDone(state.exercises[i])) return i;
-  }
-  for (let i = 0; i < fromIdx; i++) {
-    if (!isExerciseDone(state.exercises[i])) return i;
-  }
-  return -1;
-}
 
 // ===== Completamento serie + logica intelligente Superset & Drop Set =====
 function toggleSet(ex, si, root, exIdx) {

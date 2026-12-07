@@ -1,101 +1,73 @@
 export const translations = {
     it: {
         // Auth
-        createAccount: "Crea il tuo account", registerEmailLabel: "Email", registerEmailPlaceholder: "nome@esempio.com",
-        registerPasswordLabel: "Password", registerPasswordPlaceholder: "Minimo 6 caratteri", registerButton: "Registrati",
-        switchToLogin: "Hai già un account? Accedi", loginTitle: "Accedi", loginButton: "Accedi",
-        switchToRegister: "Non hai un account? Registrati", forgotPasswordLink: "Password dimenticata?",
-        resetPasswordTitle: "Reimposta Password", resetPasswordInfo: "Inserisci la tua email e ti invieremo un link per reimpostare la password.",
-        sendLinkButton: "Invia Link", backToLogin: "Torna al Login",
-        passwordResetSent: "Se l'utente esiste, un link per il reset è stato inviato a %s.",
-        registerNicknameLabel: "Nickname",
+        
+        
+        
+        
         registerNicknamePlaceholder: "Es. Koda",
-        registerFullNameLabel: "Nome Completo",
-        registerFullNamePlaceholder: "Es. Mario Rossi",
+        
         nicknameRequired: "Il nickname è obbligatorio.",
-        fullNameRequired: "Il nome completo è obbligatorio.",
         // App
         navHome: "Home", navTopAI: "Classifiche", navSearch: "Catalogo", navLibrary: "Libreria",
-        pageTitleHome: "Home", pageTitleTopAI: "Classifiche", pageTitleSearch: "Catalogo", pageTitleLibrary: "Libreria", pageTitleCinema: "Cinema", pageTitleNews: "Notizie", navNews: "Notizie", pageTitleApps: "Apps", navApps: "Apps",
+        pageTitleHome: "Home", pageTitleTopAI: "Classifiche", pageTitleSearch: "Catalogo", pageTitleLibrary: "Libreria", pageTitleCinema: "Cinema", pageTitleNews: "Notizie", pageTitleApps: "Apps", navApps: "Apps",
         navCinemaVideos: "Video", navCinemaFavorites: "Preferiti", navCinemaPlaylists: "Playlist",
         logout: "Logout", featured: "In evidenza", featuredDisclaimer: "Preferenze personali", rankingsTitle: "Classifiche TOP AI", filterAll: "Tutti",
-        searchPlaceholder: "Cerca strumenti, categorie...", browseAll: "Sfoglia tutto", browseByOrigin: "Sfoglia per nazionalità", newArrivals: "Nuovi Arrivi", newBadge: "NUOVO",
-        multiSelect: "Selezione", cancelSelection: "Annulla", addToFavorites: "Aggiungi ai preferiti", addToCollection: "Aggiungi a collezione", itemsSelected: "%d selezionati",
-        backToSearch: "Indietro", toolsFrom: "Strumenti da", libraryPromptTitle: "Salva i tuoi preferiti",
+        searchPlaceholder: "Cerca strumenti, categorie...", browseAll: "Sfoglia tutto", newArrivals: "Nuovi Arrivi", newBadge: "NUOVO",
+        multiSelect: "Selezione", addToFavorites: "Aggiungi ai preferiti", addToCollection: "Aggiungi a collezione", itemsSelected: "%d selezionati",
+        backToSearch: "Indietro", toolsFrom: "Strumenti da", 
         pricingFree: "Gratuito", pricingFreemium: "Freemium", pricingPaid: "A Pagamento",
         categoryTutorial: "Tutorial", categoryEducation: "Educazione", categoryDevelopment: "Sviluppo", categoryNews: "Notizie",
-        libraryPromptText: "Accedi o registrati per salvare i preferiti.", emptyFavorites: "Aggiungi AI ai tuoi preferiti",
+        emptyFavorites: "Aggiungi AI ai tuoi preferiti",
         noResultsFor: "Nessun risultato per",
         // Rankings
-        rankingTextTitle: "Classifica per il testo", rankingCodeTitle: "Classifica per il codice",
-        rankingImagesTitle: "Classifica per le immagini", rankingWebSearchTitle: "Classifica per la Ricerca Web",
+        
         // Modal
         detailModalRemoveFavorite: "Rimuovi dai Preferiti", detailModalAddFavorite: "Aggiungi ai Preferiti",
-        visitWebsite: "Visita Sito Web", alternativeSuggestion: "In alternativa prova:",
+        visitWebsite: "Visita Sito Web", 
         // Settings Modal
-        settingsTitle: "Impostazioni", changePasswordTitle: "Cambia password", newPasswordLabel: "Nuova password",
-        newPasswordPlaceholder: "Minimo 6 caratteri", confirmPasswordLabel: "Conferma password", confirmPasswordPlaceholder: "Reinserisci la Nuova password",
-        savePasswordButton: "Salva Password", passwordUpdateSuccess: "Password aggiornata con successo!",
-        passwordTooShort: "La password deve contenere almeno 6 caratteri.", passwordsDoNotMatch: "Le password non coincidono.",
-        updatePasswordError: "Errore: %s. Potrebbe essere necessario effettuare nuovamente il login.",
+        settingsTitle: "Impostazioni", 
+        
+        
         // Side Menu
-        history: "Cronologia", newChat: "Nuova chat", deleteAll: "Elimina tutto", discoverMoreLink: "Clicca per scoprire di piu'",
-        confirmDeleteAll: "Vuoi eliminare tutte le conversazioni? Questa azione è irreversibile.",
-        newChatTitle: "Nuova chat",
+        history: "Cronologia", 
+        
         // New Privileged User Translations (Local Storage)
-        privilegedUnlocked: "Modalità privilegiata sbloccata!",
         addCustomApp: "Aggiungi app personalizzata", // New translation for the button
         addAppTitle: "Aggiungi nuova app",
-        addAppDisclaimer: "Aggiungi siti web e applicazioni",
         appNameLabel: "Nome App", appNamePlaceholder: "Es. ChatGPT",
         appDescriptionLabel: "Descrizione", appDescriptionPlaceholder: "Breve descrizione dell'app...",
         appWebsiteLabel: "Link Web", appWebsitePlaceholder: "https://sito.com",
-        appLogoLabel: "Logo (File Immagine)", // Updated label for file input
+        // Updated label for file input
         addAppButton: "Aggiungi",
         addAppSuccess: "App aggiunta con successo!",
-        appUpdateSuccess: "App aggiornata con successo!",
         favoriteAdded: "Preferito aggiunto alla Libreria!",
         favoriteRemoved: "Preferito rimosso dalla Libreria!",
         addAppError: "Errore nell'aggiunta dell'app: %s",
         markAsFeatured: "Segna come In evidenza",
         unmarkAsFeatured: "Rimuovi da In evidenza",
-        featuredByYou: "In evidenza",
         appNameRequired: "Il nome dell'app è obbligatorio.",
         appWebsiteRequired: "Il link del sito web è obbligatorio.",
         appLogoRequired: "Il logo è obbligatorio.", // Updated required message
         category: "Categoria", // Added missing category translation
         country: "Paese",
-        editUserTool: "Modifica App Custom",
-        editAppTitle: "Modifica App",
-        deleteButton: "Elimina",
+        
         saveChanges: "Salva Modifiche",
-        confirmDeleteApp: "Sei sicuro di voler eliminare questa app? L'azione è irreversibile.",
-        changeNicknameTitle: "Cambia nickname",
-        saveNicknameButton: "Salva Nickname",
+        
         nicknameUpdateSuccess: "Nickname aggiornato con successo!",
-        aiSuggestionsTitle: "I tuoi suggerimenti AI",
-        aiSuggestionLabel: "Suggerimento AI",
-        aiSuggestionPlaceholder: "Scrivi il tuo suggerimento per un'AI...",
-        selectCategory: "Seleziona categoria",
-        selectCountry: "Seleziona paese",
+        
+        
         cancel: "Annulla",
-        allFieldsRequired: "Tutti i campi sono obbligatori",
-        removeAiSuggestion: "Rimuovi suggerimento",
-        aiSuggestionAdded: "Suggerimento aggiunto con successo!",
-        aiSuggestionRemoved: "Suggerimento rimosso con successo!",
-        noUsersFound: "Nessun utente trovato.",
-        userSuggestionsTitle: "Suggerimenti di %s",
-        noSuggestions: "Nessun suggerimento disponibile.",
-        suggestion: "suggerimento",
-        suggestions: "suggerimenti",
-        filterHidden: "Nascoste", // NUOVO
-        restoreChat: "Ripristina chat", // NUOVO
+        
+        
+        
+        
+        // NUOVO
+        // NUOVO
         // NUOVE TRADUZIONI LIBRERIA
         libraryFavorites: "Preferiti",
-        libraryCustom: "Custom",
         libraryCollections: "Collezioni",
-        editProfile: "Modifica profilo",
-        viewChats: "Visualizza chat",
+        
         // Traduzioni Collezioni
         createCollection: "Crea collezione",
         collectionName: "Nome collezione",
@@ -105,7 +77,6 @@ export const translations = {
         changeCover: "Cambia copertina",
         deleteCollection: "Elimina collezione",
         addToCollection: "Aggiungi a collezione",
-        removeFromCollection: "Rimuovi da collezione",
         collectionCreated: "Collezione creata!",
         collectionDeleted: "Collezione eliminata!",
         collectionRenamed: "Collezione rinominata!",
@@ -120,38 +91,25 @@ export const translations = {
         confirmDeleteCollection: "Sei sicuro di eliminare questa collezione?",
         toolsCount: "%d strumenti",
         toolCount: "%d strumento",
-        viewList: "Vista lista",
-        viewGrid: "Vista griglia",
-        viewChats: "Visualizza chat",
-        newsForYou: "Per te",
-        newsLiked: "Piaciuti",
-        newsSaved: "Salvati",
-        newsSearchPlaceholder: "Cerca tra i post...",
-        noNewsFound: "Nessuna notizia trovata.",
+        
+        
+        
+        
 
         // Admin translations
-        addAI: "Aggiungi AI",
-        addAIToDatabase: "Aggiungi AI al Database",
-        aiNameLabel: "Nome AI",
-        aiNamePlaceholder: "Es. ChatGPT",
-        descriptionITLabel: "Descrizione (IT)",
-        descriptionITPlaceholder: "Descrizione in italiano...",
-        descriptionENLabel: "Descrizione (EN)",
-        descriptionENPlaceholder: "Descrizione in inglese...",
-        websiteLinkLabel: "Link Sito Web",
-        websiteLinkPlaceholder: "https://sito.com",
+        
+        
+        
+        
+        
         logoURLLabel: "Link Logo URL",
         logoURLPlaceholder: "https://sito.com/logo.png",
         categoryLabel: "Categoria",
-        countryLabel: "Paese",
-        countryPlaceholder: "USA, Cina...",
-        saveToDatabase: "Salva nel Database",
-        editAIInDatabase: "Modifica AI nel Database",
-        documentIdLabel: "ID Documento (non modificabile)",
+        
+        
         saveChanges: "Salva Modifiche",
         // NUOVE TRADUZIONI PER CATALOGO VIDEO (UTENTE)
         videoCatalogTitle: "Cinema",
-        watchVideo: "Guarda",
         backToApp: "Torna all'app",
         videoDetail: "Dettaglio Video",
         back: "Indietro",
@@ -214,101 +172,73 @@ export const translations = {
     },
     en: {
         // Auth
-        createAccount: "Create Your Account", registerEmailLabel: "Email", registerEmailPlaceholder: "name@example.com",
-        registerPasswordLabel: "Password", registerPasswordPlaceholder: "Minimum 6 characters", registerButton: "Sign Up",
-        switchToLogin: "Already have an account? Log In", loginTitle: "Log In", loginButton: "Log In",
-        switchToRegister: "Don't have an account? Sign Up", forgotPasswordLink: "Forgot password?",
-        resetPasswordTitle: "Reset Password", resetPasswordInfo: "Enter your email and we'll send you a link to reset your password.",
-        sendLinkButton: "Send Link", backToLogin: "Back to Login",
-        passwordResetSent: "If the user exists, a reset link has been sent to %s.",
-        registerNicknameLabel: "Nickname",
+        
+        
+        
+        
         registerNicknamePlaceholder: "Ex. Koda",
-        registerFullNameLabel: "Full Name",
-        registerFullNamePlaceholder: "Ex. John Doe",
+        
         nicknameRequired: "Nickname is required.",
-        fullNameRequired: "Full name is required.",
         // App
         navHome: "Home", navTopAI: "TOP AI", navSearch: "Catalogue", navLibrary: "Library",
-        pageTitleHome: "Home", pageTitleTopAI: "TOP AI", pageTitleSearch: "Catalogue", pageTitleLibrary: "Library", pageTitleCinema: "Cinema", pageTitleNews: "News", navNews: "News", pageTitleApps: "Apps", navApps: "Apps",
+        pageTitleHome: "Home", pageTitleTopAI: "TOP AI", pageTitleSearch: "Catalogue", pageTitleLibrary: "Library", pageTitleCinema: "Cinema", pageTitleNews: "News", pageTitleApps: "Apps", navApps: "Apps",
         navCinemaVideos: "Videos", navCinemaFavorites: "Favorites", navCinemaPlaylists: "Playlists",
         logout: "Logout", featured: "Featured", featuredDisclaimer: "Personal preferences", rankingsTitle: "TOP AI Rankings", filterAll: "All",
-        searchPlaceholder: "Search tools, categories...", browseAll: "Browse All", browseByOrigin: "Browse by County", newArrivals: "New Arrivals", newBadge: "NEW",
-        multiSelect: "Multi-select", cancelSelection: "Cancel", addToFavorites: "Add to favorites", addToCollection: "Add to collection", itemsSelected: "%d selected",
-        backToSearch: "Back", toolsFrom: "Tools from", libraryPromptTitle: "Save your favorites",
+        searchPlaceholder: "Search tools, categories...", browseAll: "Browse All", newArrivals: "New Arrivals", newBadge: "NEW",
+        multiSelect: "Multi-select", addToFavorites: "Add to favorites", addToCollection: "Add to collection", itemsSelected: "%d selected",
+        backToSearch: "Back", toolsFrom: "Tools from", 
         pricingFree: "Free", pricingFreemium: "Freemium", pricingPaid: "Paid",
         categoryTutorial: "Tutorial", categoryEducation: "Education", categoryDevelopment: "Development", categoryNews: "News",
-        libraryPromptText: "Log in or sign up to save your favorites.", emptyFavorites: "Add AI to your favorites",
+        emptyFavorites: "Add AI to your favorites",
         noResultsFor: "No results for",
         // Rankings
-        rankingTextTitle: "Ranking for Text", rankingCodeTitle: "Ranking for Code",
-        rankingImagesTitle: "Ranking for Images", rankingWebSearchTitle: "Ranking for Web Search",
+        
         // Modal
         detailModalRemoveFavorite: "Remove from Favorites", detailModalAddFavorite: "Add to Favorites",
-        visitWebsite: "Visit Website", alternativeSuggestion: "Alternatively, try:",
+        visitWebsite: "Visit Website", 
         // Settings Modal
-        settingsTitle: "Settings", changePasswordTitle: "Change Password", newPasswordLabel: "New Password",
-        newPasswordPlaceholder: "Minimum 6 characters", confirmPasswordLabel: "Confirm Password", confirmPasswordPlaceholder: "Re-enter new password",
-        savePasswordButton: "Save Password", passwordUpdateSuccess: "Password updated successfully!",
-        passwordTooShort: "Password must be at least 6 characters long.", passwordsDoNotMatch: "Passwords do not match.",
-        updatePasswordError: "Error: %s. You might need to log in again.",
+        settingsTitle: "Settings", 
+        
+        
         // Side Menu
-        history: "History", newChat: "New Chat", deleteAll: "Delete All", discoverMoreLink: "Click to find out more",
-        confirmDeleteAll: "Do you want to delete all conversations? This action is irreversible.",
-        newChatTitle: "New Chat",
+        history: "History", 
+        
         // New Privileged User Translations (Local Storage)
-        privilegedUnlocked: "Privileged mode unlocked!",
         addCustomApp: "Add Custom App", // New translation for the button
         addAppTitle: "Add New App",
-        addAppDisclaimer: "Add your favorite AI tools to keep them handy in your personal library.",
         appNameLabel: "App Name", appNamePlaceholder: "Ex. ChatGPT",
         appDescriptionLabel: "Description", appDescriptionPlaceholder: "Brief description of the app...",
         appWebsiteLabel: "Website Link", appWebsitePlaceholder: "https://yourwebsite.com",
-        appLogoLabel: "Logo (Image File)", // Updated label for file input
+        // Updated label for file input
         addAppButton: "Add",
         addAppSuccess: "App added successfully!",
-        appUpdateSuccess: "App updated successfully!",
         favoriteAdded: "Favorite added to Library!",
         favoriteRemoved: "Favorite removed from Library!",
         addAppError: "Error adding app: %s",
         markAsFeatured: "Mark as Featured",
         unmarkAsFeatured: "Unmark as Featured",
-        featuredByYou: "Featured by You",
         appNameRequired: "App name is required.",
         appWebsiteRequired: "Website link is required.",
         appLogoRequired: "Logo is required.", // Updated required message
         category: "Category", // Added missing category translation
         country: "Country",
-        editUserTool: "Edit Custom App",
-        editAppTitle: "Edit App",
-        deleteButton: "Delete",
+        
         saveChanges: "Save Changes",
-        confirmDeleteApp: "Are you sure you want to delete this app? This action is irreversible.",
-        changeNicknameTitle: "Change Nickname",
-        saveNicknameButton: "Save Nickname",
+        
         nicknameUpdateSuccess: "Nickname updated successfully!",
-        aiSuggestionsTitle: "Your AI Suggestions",
-        aiSuggestionLabel: "AI Suggestion",
-        aiSuggestionPlaceholder: "Write your AI suggestion...",
-        selectCategory: "Select category",
-        selectCountry: "Select country",
+        
+        
         cancel: "Cancel",
-        allFieldsRequired: "All fields are required",
-        removeAiSuggestion: "Remove suggestion",
-        aiSuggestionAdded: "Suggestion added successfully!",
-        aiSuggestionRemoved: "Suggestion removed successfully!",
-        noUsersFound: "No users found.",
-        userSuggestionsTitle: "Suggestions by %s",
-        noSuggestions: "No suggestions available.",
-        suggestion: "suggestion",
-        suggestions: "suggestions",
-        filterHidden: "Hidden", // NEW
-        restoreChat: "Restore chat", // NEW
+        
+        
+        
+        
+        // NEW
+        // NEW
         // NEW LIBRARY TRANSLATIONS
         libraryFavorites: "Favorites",
-        libraryCustom: "Custom",
         libraryCollections: "Collections",
-        editProfile: "Edit profile",
-        viewChats: "View chats",
+        
         // Collections Translations
         createCollection: "Create collection",
         collectionName: "Collection name",
@@ -318,7 +248,6 @@ export const translations = {
         changeCover: "Change cover",
         deleteCollection: "Delete collection",
         addToCollection: "Add to collection",
-        removeFromCollection: "Remove from collection",
         collectionCreated: "Collection created!",
         collectionDeleted: "Collection deleted!",
         collectionRenamed: "Collection renamed!",
@@ -333,32 +262,21 @@ export const translations = {
         confirmDeleteCollection: "Do you want to delete this collection?",
         toolsCount: "%d tools",
         toolCount: "%d tool",
-        viewList: "List view",
-        viewGrid: "Grid view",
-        viewChats: "View chats",
+        
         // Admin translations
-        addAI: "Add AI",
-        addAIToDatabase: "Add AI to Database",
-        aiNameLabel: "AI Name",
-        aiNamePlaceholder: "Ex. ChatGPT",
-        descriptionITLabel: "Description (IT)",
-        descriptionITPlaceholder: "Description in Italian...",
-        descriptionENLabel: "Description (EN)",
-        descriptionENPlaceholder: "Description in English...",
-        websiteLinkLabel: "Website Link",
-        websiteLinkPlaceholder: "https://website.com",
+        
+        
+        
+        
+        
         logoURLLabel: "Logo URL Link",
         logoURLPlaceholder: "https://website.com/logo.png",
         categoryLabel: "Category",
-        countryLabel: "Country",
-        countryPlaceholder: "USA, China...",
-        saveToDatabase: "Save to Database",
-        editAIInDatabase: "Edit AI in Database",
-        documentIdLabel: "Document ID (not editable)",
+        
+        
         saveChanges: "Save Changes",
         // NEW TRANSLATIONS FOR VIDEO CATALOG (USER)
         videoCatalogTitle: "Cinema",
-        watchVideo: "Watch",
         backToApp: "Back to app",
         videoDetail: "Video Detail",
         back: "Back",

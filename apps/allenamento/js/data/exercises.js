@@ -39,10 +39,4 @@ export function getDay(programId, weekNum, dayNum) {
   return w.days.find(d => d.number === dayNum) || null;
 }
 
-export function getWeek(programId, weekNum) {
-  const p = getProgram(programId);
-  if (!p) return null;
-  return p.weeks.find(w => w.number === weekNum) || null;
-}
-
 export { techniqueLegend };

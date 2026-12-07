@@ -26,13 +26,6 @@ export function fmtDate(ts) {
   const d = new Date(ts);
   return d.toLocaleDateString((window.KODA_LOCALE || 'it-IT'), { day: '2-digit', month: 'short', year: 'numeric' });
 }
-export function fmtDateShort(ts) {
-  const d = new Date(ts);
-  return d.toLocaleDateString((window.KODA_LOCALE || 'it-IT'), { day: '2-digit', month: '2-digit' });
-}
-export function fmtTime(ts) {
-  return new Date(ts).toLocaleTimeString((window.KODA_LOCALE || 'it-IT'), { hour: '2-digit', minute: '2-digit' });
-}
 export function fmtDuration(sec) {
   sec = Math.max(0, Math.round(sec));
   const h = Math.floor(sec / 3600);
@@ -202,12 +195,6 @@ export function confirm({ title, message, confirmLabel = 'Conferma', danger = fa
 }
 
 // ===== Parse recupero (es. "60''", "60-90''") =====
-export function parseRest(s) {
-  if (typeof s === 'number') return s;
-  if (!s) return 0;
-  const m = String(s).match(/(\d+)/);
-  return m ? parseInt(m[1], 10) : 0;
-}
 
 // ===== Range helpers =====
 export function startOfWeek(d = new Date()) {

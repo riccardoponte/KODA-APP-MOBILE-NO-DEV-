@@ -252,9 +252,6 @@ import { createKodaAdmin } from './admin.js';
             let aiToolsData = []; // Questa variabile verrà popolata dinamicamente da Firestore
             let aiRankingsData = []; // NUOVO: Questa variabile conterrà i dati delle classifiche da Firestore
             let youtubeVideosData = []; // NUOVO: Conterrà i video da Firebase
-            const newsData = [];
-            const getLocalizedNewsValue = () => '';
-            const getNewsHashtags = () => [];
             const FIRESTORE_LIMITS = { rankings: 100 };
             const FIRESTORE_PAGE_SIZES = { tools: 48, videos: 24 };
             const firestorePageState = {
@@ -550,9 +547,6 @@ import { createKodaAdmin } from './admin.js';
             let activeCollectionId = null; // ID della collezione attualmente visualizzata
             let selectionMode = false; // Modalità selezione multipla
             let selectedTools = new Set(); // Set di tool IDs selezionati
-            let conversations = {};
-            const sideMenuSectionsExpanded = { history: false };
-            let activeConversationId = null;
             let currentLanguage = readStoredValue('koda-lang', 'it', value => ['it', 'en'].includes(value));
             let currentTheme = readStoredValue('koda-theme', 'dark', value => ['dark', 'light'].includes(value));
             let searchTimeout = null; // For debouncing user search
@@ -599,14 +593,6 @@ import { createKodaAdmin } from './admin.js';
                     name: { it: 'Allen.AI', en: 'Allen.AI' },
                     background: 'transparent',
                     icon: '<img src="apps/allenamento-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
-                }
-                ,{
-                    id: 'pixstudio',
-                    url: 'apps/pixstudio/index.html',
-                    iconUrl: 'apps/pixstudio-icon.svg',
-                    name: { it: 'PixStudio', en: 'PixStudio' },
-                    background: 'transparent',
-                    icon: '<img src="apps/pixstudio-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
                 }
             ];
             const closeKodaApp = (fromHistory = false, iframeDepth = 0) => {
@@ -697,9 +683,6 @@ import { createKodaAdmin } from './admin.js';
                 modalContainer: document.getElementById('modal-container'),
                 appContainer: document.getElementById('app-container'),
                 authOverlay: document.getElementById('auth-overlay'),
-                sideMenuOverlay: document.getElementById('side-menu-overlay'),
-                sideMenu: document.getElementById('side-menu'),
-                conversationListContainer: document.getElementById('conversation-list-container'),
             };
 
             const ACCESSIBLE_MODAL_SELECTOR = [
@@ -756,7 +739,7 @@ import { createKodaAdmin } from './admin.js';
             const syncAccessibleModals = () => {
                 const nextModal = getTopVisibleModal();
                 if (nextModal) prepareAccessibleModal(nextModal);
-                const hasBlockingSurface = Boolean(nextModal || document.querySelector('#side-menu.visible, #notifications-modal.visible'));
+                const hasBlockingSurface = Boolean(nextModal || document.querySelector('#notifications-modal.visible'));
                 document.body.classList.toggle('koda-scroll-locked', hasBlockingSurface);
 
                 let focusOrigin = null;
@@ -831,56 +814,6 @@ import { createKodaAdmin } from './admin.js';
                 }
             });
 
-            const getStorageKey = () => `conversations_${currentUser.uid || 'guest'}`;
-
-            // Le bolle "sta caricando" sono temporanee: non vanno salvate né ripristinate
-            // (se l'app si chiude a metà risposta resterebbero bloccate per sempre).
-            const withoutLoadingBubbles = source => {
-                const clean = {};
-                for (const [id, conversation] of Object.entries(source || {})) {
-                    clean[id] = conversation && Array.isArray(conversation.messages)
-                        ? { ...conversation, messages: conversation.messages.filter(message => message?.sender !== 'loading') }
-                        : conversation;
-                }
-                return clean;
-            };
-
-            const loadConversations = () => {
-                conversations = withoutLoadingBubbles(readStoredJSON(getStorageKey(), {}));
-                const savedActiveId = readStoredValue(`activeConversationId_${currentUser.uid || 'guest'}`, null, value => value.length <= 200);
-                activeConversationId = savedActiveId && conversations[savedActiveId] ? savedActiveId : null;
-
-                if (Object.keys(conversations).length === 0 || !activeConversationId) {
-                    startNewChat(false);
-                }
-            };
-
-            const saveConversations = (newConversations) => {
-                if (!writeStoredJSON(getStorageKey(), withoutLoadingBubbles(newConversations))) {
-                    conversations = readStoredJSON(getStorageKey(), {});
-                    return false;
-                }
-                conversations = newConversations;
-                return true;
-            };
-
-            const saveActiveConversationId = () => {
-                return writeStoredValue(`activeConversationId_${currentUser.uid || 'guest'}`, activeConversationId);
-            }
-
-            const startNewChat = (remountApp = true) => {
-                const newId = `chat-${Date.now()}`;
-                const t = translations[currentLanguage];
-                conversations[newId] = { id: newId, title: t.newChatTitle, messages: [], timestamp: Date.now() };
-                activeConversationId = newId;
-                saveConversations(conversations);
-                saveActiveConversationId();
-                if (remountApp) {
-                    renderView();
-                }
-                toggleSideMenu(false);
-            };
-            window.startNewKodaChat = () => startNewChat(true);
 
             const showToast = (message) => {
                 // Disabilitato per richiesta
@@ -1077,15 +1010,6 @@ import { createKodaAdmin } from './admin.js';
                     canonical === normalizedName && catalogTextContainsTerm(normalizedText, alias));
             };
 
-            const getMentionedToolsForContent = (item, suppliedText = '', maxItems = 6) => {
-                const allTools = getAllToolsForCurrentUser();
-                const explicitIds = getExplicitContentToolIds(item);
-                const explicitTools = explicitIds.map(id => allTools.find(tool => String(tool.id) === id)).filter(Boolean);
-                const matchedTools = allTools
-                    .filter(tool => !explicitIds.includes(String(tool.id)) && contentMentionsTool(item, tool, suppliedText))
-                    .sort((left, right) => String(right.name || '').length - String(left.name || '').length);
-                return [...new Map([...explicitTools, ...matchedTools].map(tool => [String(tool.id), tool])).values()].slice(0, maxItems);
-            };
 
             const getToolSpecializationTypes = tool => [...new Set((Array.isArray(tool?.specializations) ? tool.specializations : [])
                 .map(item => normalizeCatalogMatchText(typeof item === 'string' ? item : item?.type))
@@ -1183,7 +1107,6 @@ import { createKodaAdmin } from './admin.js';
 
             const buildToolConnectionsHTML = (tool, recommendations = getExplainableRecommendations(tool)) => {
                 const relatedVideos = youtubeVideosData.filter(video => contentMentionsTool(video, tool)).slice(0, 3);
-                const relatedNews = newsData.filter(item => contentMentionsTool(item, tool)).slice(0, 3);
                 const prompts = getRelevantPromptsForTool(tool);
                 const section = (icon, title, content) => content
                     ? `<section class="tool-connection-section"><h3 class="tool-connection-heading">${kodaIcon(icon, 18)} ${title}</h3><div class="tool-connection-grid">${content}</div></section>`
@@ -1193,11 +1116,9 @@ import { createKodaAdmin } from './admin.js';
                     const thumbnail = youtubeId ? `https://img.youtube.com/vi/${youtubeId}/mqdefault.jpg` : safeImageSrc(video.thumbnailUrl || '');
                     return `<button class="tool-connection-card" data-action="open-video-detail" data-video-id="${escapeHTML(video.id)}"><img class="tool-connection-thumb" src="${thumbnail}" alt=""><span class="tool-connection-copy"><span class="tool-connection-kicker">Video</span><span class="tool-connection-title">${escapeHTML(getLocalizedCatalogField(video, 'title'))}</span></span></button>`;
                 }).join('');
-                const newsHTML = relatedNews.map(item => `<button class="tool-connection-card" data-action="open-news-detail" data-id="${escapeHTML(item.id)}"><img class="tool-connection-thumb" src="${safeImageSrc(item.imageUrl || 'https://i.postimg.cc/bN4DrwdT/Sfondo-website-koda.png')}" alt=""><span class="tool-connection-copy"><span class="tool-connection-kicker">News</span><span class="tool-connection-title">${escapeHTML(getLocalizedCatalogField(item, 'title'))}</span></span></button>`).join('');
                 const promptsHTML = prompts.map(prompt => `<button class="tool-connection-card tool-prompt-card" data-action="copy-related-prompt" data-prompt="${escapeHTML(prompt)}"><span class="tool-connection-copy"><span class="tool-connection-kicker">${currentLanguage === 'it' ? 'Copia prompt' : 'Copy prompt'}</span><span class="tool-connection-title">${escapeHTML(prompt)}</span></span>${kodaIcon('copy', 18)}</button>`).join('');
                 return `<div class="tool-connections">
                     ${section('video', currentLanguage === 'it' ? 'Video pertinenti' : 'Related videos', videosHTML)}
-                    ${section('news', currentLanguage === 'it' ? 'News pertinenti' : 'Related news', newsHTML)}
                     ${section('prompt', currentLanguage === 'it' ? 'Prompt pronti' : 'Ready-to-use prompts', promptsHTML)}
                 </div>`;
             };
@@ -1370,7 +1291,6 @@ import { createKodaAdmin } from './admin.js';
             const buildToolShareLink = (toolId) => `${getShareBaseUrl()}?tool=${encodeURIComponent(toolId)}`;
 
             const buildVideoShareLink = (videoId) => `${getShareBaseUrl()}?video=${encodeURIComponent(videoId)}`;
-            const buildNewsShareLink = (newsId) => `${getShareBaseUrl()}?news=${encodeURIComponent(newsId)}`;
 
             // Link di sola lettura di una collezione (dati incorporati nel link)
             const buildCollectionShareLink = (collection) => {
@@ -1606,18 +1526,6 @@ import { createKodaAdmin } from './admin.js';
                 );
             };
 
-            const shareNews = (newsId) => {
-                const news = newsData.find(item => item.id === newsId);
-                if (!news) return;
-                const isIT = currentLanguage === 'it';
-                const newsTitle = getLocalizedNewsValue(news, 'title');
-                if (window.triggerHaptic) window.triggerHaptic('light');
-                shareWithNeutralLink(
-                    `Koda · ${newsTitle}`,
-                    isIT ? `Leggi "${newsTitle}" su Koda` : `Read "${newsTitle}" on Koda`,
-                    buildNewsShareLink(newsId)
-                );
-            };
 
             const sharePlaylist = (playlistId) => {
                 const playlist = readStoredJSON('video-playlists', []).find(item => item.id === playlistId);
@@ -1775,7 +1683,6 @@ import { createKodaAdmin } from './admin.js';
                 const params = new URLSearchParams(window.location.search);
                 const toolId = params.get('tool');
                 const videoId = params.get('video');
-                const newsId = params.get('news');
                 const sharedCollection = params.get('c');
                 const sharedPlaylist = params.get('p');
 
@@ -1797,24 +1704,6 @@ import { createKodaAdmin } from './admin.js';
                         setTimeout(() => window.openVideoDetailPage(videoId), 300);
                     } else {
                         showToast(currentLanguage === 'it' ? 'Video non disponibile.' : 'Video unavailable.');
-                    }
-                    return;
-                }
-                if (newsId) {
-                    const news = newsData.find(item => item.id === newsId);
-                    cleanUrl();
-                    if (news) {
-                        setTimeout(() => {
-                            const trigger = document.createElement('button');
-                            trigger.hidden = true;
-                            trigger.dataset.action = 'open-news-detail';
-                            trigger.dataset.id = newsId;
-                            document.body.appendChild(trigger);
-                            trigger.click();
-                            trigger.remove();
-                        }, 300);
-                    } else {
-                        showToast(currentLanguage === 'it' ? 'Notizia non disponibile.' : 'News item unavailable.');
                     }
                     return;
                 }
@@ -1963,13 +1852,6 @@ import { createKodaAdmin } from './admin.js';
                 return `<div class="tool-card-list stagger-item${extraClass}" data-id="${toolIdAttr}"><div class="logo-container"><img src="${toolLogoSrc}" class="tool-logo" alt="${toolNameHTML}" loading="lazy">${newBadgeHTML}${editIconHTML}</div><div class="info"><div class="tool-name">${toolNameHTML}</div><div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><div class="tool-subtext">${getTranslatedCategoryName(tool.category)}</div>${pricingHTML}</div></div>${adminEditBtnHTML}${favoriteIconHTML}</div>`;
             };
 
-            const createCategoryCard = (category) => {
-                const currentTools = window.getLocalizedToolsData(currentLanguage);
-                const toolForLogo = currentTools.find(t => t.category === category.id) || { logoUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcBAMAAACAI8KnAAAAFVBMVEX///+ZmZkZGRlZWVmRkZEAAABGRkb6Me63AAAAHElEQVR4AWMYUCBkwKyIxHVNYAsZVFyEIwcSAADWIQrDIppSoAAAAABJRU5ErkJggg==' }; // Fallback per logo
-                // Usa category.id per il filtro e category.name per la visualizzazione
-                return `<div class="category-card stagger-item" style="background-color: ${category.color};" data-action="set-explore-filter" data-filter-type="category" data-filter-value="${category.id}"><h3>${category.name[currentLanguage]}</h3><div class="logo-container"><img src="${toolForLogo.logoUrl}" class="tool-logo" loading="lazy"></div></div>`;
-            };
-            const createCountryCard = (country) => `<div class="category-card stagger-item" style="background-color: #333;" data-action="set-explore-filter" data-filter-type="country" data-filter-value="${country.name}"><h3 style="font-size: 24px;">${country.flag} ${country.name}</h3></div>`;
 
             window.openDetailModal = async (toolId, addToHistory = true) => {
                 // NUOVO: Aggiungi alla cronologia del browser
@@ -2784,50 +2666,8 @@ import { createKodaAdmin } from './admin.js';
 
 
 
-            const renderSideMenu = () => {
-                const sortedConversations = Object.values(conversations)
-                    .filter(conv => conv.messages && conv.messages.length > 0) // Nascondi le chat vuote (evita doppione "Nuova chat")
-                    .sort((a, b) => b.timestamp - a.timestamp);
-                el.conversationListContainer.innerHTML = sortedConversations.map(conv => `
-                <button class="conversation-item" data-action="select-conversation" data-id="${escapeHTML(conv.id)}">
-                    ${escapeHTML(conv.title)}
-                </button>
-            `).join('');
-                const histTitle = document.getElementById('history-section-title');
-                const historyContent = document.getElementById('history-section-content');
-                if (histTitle) {
-                    histTitle.style.display = sortedConversations.length ? '' : 'none';
-                    histTitle.setAttribute('aria-expanded', String(sideMenuSectionsExpanded.history));
-                }
-                if (historyContent) historyContent.hidden = !sideMenuSectionsExpanded.history;
-                el.conversationListContainer.querySelector(`[data-id="${activeConversationId}"]`)?.classList.add('active');
 
-                applyTranslations(currentLanguage); // Apply translations to menu items
-            };
 
-            const toggleSideMenuSection = (section) => {
-                if (!Object.hasOwn(sideMenuSectionsExpanded, section)) return;
-                sideMenuSectionsExpanded[section] = !sideMenuSectionsExpanded[section];
-                renderSideMenu();
-            };
-
-            const toggleSideMenu = (show) => {
-                if (show) {
-                    renderSideMenu(); // Render menu content before showing
-                    el.sideMenuOverlay.classList.add('visible');
-                    el.sideMenu.classList.remove('hidden'); /* Ensure it's not hidden by mistake */
-                    el.sideMenu.classList.add('visible');
-                    // Aggiungi alla cronologia del browser
-                    history.pushState({ sideMenu: true, page: currentView }, '', '');
-                } else {
-                    el.sideMenuOverlay.classList.remove('visible');
-                    el.sideMenu.classList.remove('visible');
-                    // Add a small delay before hiding overlay completely to allow transition
-                    setTimeout(() => {
-                        el.sideMenuOverlay.classList.add('hidden');
-                    }, 300); // Match CSS transition duration
-                }
-            };
 
             // User Profile Dropdown Functions
             const toggleUserProfileDropdown = () => {
@@ -3280,247 +3120,6 @@ import { createKodaAdmin } from './admin.js';
                     }
                 });
             };
-
-            // RIMOSSO: Modali per aggiungere AI/Video alle collezioni/playlist
-            /*
-            const openAddMultipleToolsModal = (collectionId) => {
-                const t = translations[currentLanguage];
-                const collection = collections.find(c => c.id === collectionId);
-                if (!collection) return;
-
-                const allTools = getAllToolsForCurrentUser();
-                const availableTools = allTools.filter(tool => !collection.toolIds.includes(tool.id));
-
-                // Get unique categories from available tools
-                const categories = [...new Set(availableTools.map(tool => tool.category))].filter(Boolean);
-
-                // Initialize filter state for this modal
-                if (!window.collectionModalFilters) {
-                    window.collectionModalFilters = {
-                        categories: [],
-                        pricing: []
-                    };
-                }
-
-                const hasActiveFilters = window.collectionModalFilters.categories.length > 0 || window.collectionModalFilters.pricing.length > 0;
-                const categoryCountText = window.collectionModalFilters.categories.length > 0 ? ` (${window.collectionModalFilters.categories.length})` : '';
-                const pricingCountText = window.collectionModalFilters.pricing.length > 0 ? ` (${window.collectionModalFilters.pricing.length})` : '';
-
-                const categoryFiltersHTML = `
-                    <div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 16px;">
-                        <button class="filter-btn ${!hasActiveFilters ? 'active' : ''}" data-action="clear-collection-filters">
-                            ${currentLanguage === 'it' ? 'Tutti' : 'All'}
-                        </button>
-                        <button class="filter-btn ${window.collectionModalFilters.categories.length > 0 ? 'active' : ''}" data-action="open-collection-category-page" data-collection-id="${collectionId}">
-                            ${kodaIcon('categories')}
-                            ${currentLanguage === 'it' ? 'Categorie' : 'Categories'}${categoryCountText}
-                        </button>
-                        <button class="filter-btn ${window.collectionModalFilters.pricing.length > 0 ? 'active' : ''}" data-action="open-collection-pricing-page" data-collection-id="${collectionId}">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
-                            ${currentLanguage === 'it' ? 'Prezzo' : 'Price'}${pricingCountText}
-                        </button>
-                    </div>
-                `;
-
-                const toolsListHTML = availableTools.map(tool => `
-                    <div class="collection-list-item tool-item-selectable" data-action="toggle-tool-selection-for-add" data-tool-id="${tool.id}" data-category="${tool.category || ''}" data-pricing="${tool.pricing || ''}" style="cursor: pointer;">
-                        <div class="collection-list-item-cover">
-                            <img src="${safeImageSrc(tool.logoUrl)}" alt="${escapeHTML(tool.name)}" style="width: 100%; height: 100%; object-fit: cover;">
-                        </div>
-                        <div class="collection-list-item-info">
-                            <div class="collection-list-item-name">${escapeHTML(tool.name)}</div>
-                            ${tool.category ? `<div class="collection-list-item-count" style="font-size: 11px;">${escapeHTML(tool.category)}</div>` : ''}
-                        </div>
-                        <div class="collection-list-item-check">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-                        </div>
-                    </div>
-                `).join('');
-
-                const modalHTML = `
-                    <div class="add-to-collection-modal visible" id="add-multiple-tools-modal" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--Koda-bg); z-index: 10000; display: flex; flex-direction: column;">
-                        <div class="add-to-collection-content" style="max-width: 100%; width: 100%; height: 100%; border-radius: 0; display: flex; flex-direction: column;">
-                            <div class="add-to-collection-header" style="flex-shrink: 0;">
-                                <h3 class="add-to-collection-title">${currentLanguage === 'it' ? 'Aggiungi AI a' : 'Add AI to'} "${collection.name}"</h3>
-                                <button class="add-to-collection-close" data-action="close-add-multiple-tools-modal">×</button>
-                            </div>
-                            ${availableTools.length > 0 ? `
-                                <div style="padding: 0 16px; flex-shrink: 0;">
-                                    <input type="text" id="search-tools-input" placeholder="${currentLanguage === 'it' ? 'Cerca AI...' : 'Search AI...'}" style="width: 100%; padding: 12px 16px; border-radius: 8px; border: 1px solid rgba(128, 128, 128, 0.2); background: var(--Koda-card); color: var(--Koda-text); font-size: 14px; margin-bottom: 16px;">
-                                    ${categoryFiltersHTML}
-                                </div>
-                            ` : ''}
-                            <div class="collections-list" id="tools-list-container" style="flex: 1; overflow-y: auto; padding: 0 16px;">
-                                ${availableTools.length > 0 ? toolsListHTML : `<p style="text-align: center; color: var(--Koda-text-secondary); padding: 20px;">${currentLanguage === 'it' ? 'Tutti gli AI sono già nella collezione' : 'All AI tools are already in the collection'}</p>`}
-                            </div>
-                            ${availableTools.length > 0 ? `
-                                <div style="display: flex; gap: 12px; padding: 16px; border-top: 1px solid rgba(128, 128, 128, 0.2); flex-shrink: 0;">
-                                    <button class="create-new-collection-btn" data-action="close-add-multiple-tools-modal" style="flex: 1; background: var(--Koda-card); color: var(--Koda-text);">
-                                        ${currentLanguage === 'it' ? 'Annulla' : 'Cancel'}
-                                    </button>
-                                    <button class="create-new-collection-btn" data-action="confirm-add-multiple-tools" data-collection-id="${collectionId}" style="flex: 1;">
-                                        ${currentLanguage === 'it' ? 'Aggiungi' : 'Add'}
-                                    </button>
-                                </div>
-                            ` : ''}
-                        </div>
-                    </div>
-                `;
-
-                el.modalContainer.insertAdjacentHTML('beforeend', modalHTML);
-
-                // Add search functionality and apply initial filters
-                if (availableTools.length > 0) {
-                    const searchInput = document.getElementById('search-tools-input');
-
-                    // Function to apply all filters
-                    const applyCollectionFilters = () => {
-                        const query = searchInput ? searchInput.value.toLowerCase() : '';
-                        const toolItems = document.querySelectorAll('.tool-item-selectable');
-                        const selectedCategories = window.collectionModalFilters.categories;
-                        const selectedPricing = window.collectionModalFilters.pricing;
-
-                        toolItems.forEach(item => {
-                            const name = item.querySelector('.collection-list-item-name').textContent.toLowerCase();
-                            const matchesSearch = !query || name.includes(query);
-                            const matchesCategory = selectedCategories.length === 0 || selectedCategories.includes(item.dataset.category);
-                            const matchesPricing = selectedPricing.length === 0 || selectedPricing.includes(item.dataset.pricing);
-                            item.style.display = (matchesSearch && matchesCategory && matchesPricing) ? '' : 'none';
-                        });
-                    };
-
-                    // Store the filter function globally so it can be called from modal actions
-                    window.applyCollectionFilters = applyCollectionFilters;
-
-                    // Apply initial filters
-                    applyCollectionFilters();
-
-                    searchInput?.addEventListener('input', applyCollectionFilters);
-                }
-
-                el.modalContainer.insertAdjacentHTML('beforeend', modalHTML);
-            };
-
-            // NUOVO: Modal per aggiungere multipli video a una playlist
-            const openAddMultipleVideosModal = (playlistId) => {
-                const playlists = readStoredJSON('video-playlists', []);
-                const playlist = playlists.find(p => p.id === playlistId);
-                if (!playlist) return;
-
-                const availableVideos = youtubeVideosData.filter(video => !playlist.videos.includes(video.id));
-
-                // Get unique categories from available videos
-                const videoCategories = [...new Set(availableVideos.map(video => video.category))].filter(Boolean);
-
-                // Initialize filter state for video modal
-                if (!window.playlistModalFilters) {
-                    window.playlistModalFilters = {
-                        categories: []
-                    };
-                }
-
-                const hasActiveVideoFilters = window.playlistModalFilters.categories.length > 0;
-                const videoCategoryCountText = window.playlistModalFilters.categories.length > 0 ? ` (${window.playlistModalFilters.categories.length})` : '';
-
-                const categoryFiltersHTML = `
-                    <div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 16px;">
-                        <button class="filter-btn ${!hasActiveVideoFilters ? 'active' : ''}" data-action="clear-playlist-filters">
-                            ${currentLanguage === 'it' ? 'Tutti' : 'All'}
-                        </button>
-                        <button class="filter-btn ${window.playlistModalFilters.categories.length > 0 ? 'active' : ''}" data-action="open-playlist-category-page" data-playlist-id="${playlistId}">
-                            ${kodaIcon('categories')}
-                            ${currentLanguage === 'it' ? 'Categorie' : 'Categories'}${videoCategoryCountText}
-                        </button>
-                    </div>
-                `;
-
-                const videosListHTML = availableVideos.map(video => {
-                    let videoIdYT = '';
-                    try {
-                        const url = new URL(video.youtubeUrl);
-                        videoIdYT = url.hostname === 'youtu.be' ? url.pathname.slice(1) : url.searchParams.get('v');
-                    } catch (e) { }
-                    const thumbnailUrl = videoIdYT ? `https://img.youtube.com/vi/${videoIdYT}/mqdefault.jpg` : '';
-
-                    return `
-                        <div class="collection-list-item video-item-selectable" data-action="toggle-video-selection-for-add" data-video-id="${video.id}" data-category="${video.category || ''}" style="cursor: pointer;">
-                            <div class="collection-list-item-cover">
-                                <img src="${thumbnailUrl}" alt="${video.title}" style="width: 100%; height: 100%; object-fit: cover;">
-                            </div>
-                            <div class="collection-list-item-info">
-                                <div class="collection-list-item-name">${video.title}</div>
-                                ${video.category ? `<div class="collection-list-item-count" style="font-size: 11px;">${video.category}</div>` : ''}
-                            </div>
-                            <div class="collection-list-item-check">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-
-                const modalHTML = `
-                    <div class="add-to-collection-modal visible" id="add-multiple-videos-modal" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--Koda-bg); z-index: 10000; display: flex; flex-direction: column;">
-                        <div class="add-to-collection-content" style="max-width: 100%; width: 100%; height: 100%; border-radius: 0; display: flex; flex-direction: column;">
-                            <div class="add-to-collection-header" style="flex-shrink: 0;">
-                                <h3 class="add-to-collection-title">${currentLanguage === 'it' ? 'Aggiungi Video a' : 'Add Videos to'} "${playlist.name}"</h3>
-                                <button class="add-to-collection-close" data-action="close-add-multiple-videos-modal">×</button>
-                            </div>
-                            ${availableVideos.length > 0 ? `
-                                <div style="padding: 0 16px; flex-shrink: 0;">
-                                    <input type="text" id="search-videos-input" placeholder="${currentLanguage === 'it' ? 'Cerca video...' : 'Search videos...'}" style="width: 100%; padding: 12px 16px; border-radius: 8px; border: 1px solid rgba(128, 128, 128, 0.2); background: var(--Koda-card); color: var(--Koda-text); font-size: 14px; margin-bottom: 16px;">
-                                    ${categoryFiltersHTML}
-                                </div>
-                            ` : ''}
-                            <div class="collections-list" id="videos-list-container" style="flex: 1; overflow-y: auto; padding: 0 16px;">
-                                ${availableVideos.length > 0 ? videosListHTML : `<p style="text-align: center; color: var(--Koda-text-secondary); padding: 20px;">${currentLanguage === 'it' ? 'Tutti i video sono già nella playlist' : 'All videos are already in the playlist'}</p>`}
-                            </div>
-                            ${availableVideos.length > 0 ? `
-                                <div style="display: flex; gap: 12px; padding: 16px; border-top: 1px solid rgba(128, 128, 128, 0.2); flex-shrink: 0;">
-                                    <button class="create-new-collection-btn" data-action="close-add-multiple-videos-modal" style="flex: 1; background: var(--Koda-card); color: var(--Koda-text);">
-                                        ${currentLanguage === 'it' ? 'Annulla' : 'Cancel'}
-                                    </button>
-                                    <button class="create-new-collection-btn" data-action="confirm-add-multiple-videos" data-playlist-id="${playlistId}" style="flex: 1;">
-                                        ${currentLanguage === 'it' ? 'Aggiungi' : 'Add'}
-                                    </button>
-                                </div>
-                            ` : ''}
-                        </div>
-                    </div>
-                `;
-
-                el.modalContainer.insertAdjacentHTML('beforeend', modalHTML);
-
-                // Add search functionality and apply initial filters
-                if (availableVideos.length > 0) {
-                    const searchInput = document.getElementById('search-videos-input');
-
-                    // Function to apply all filters
-                    const applyPlaylistFilters = () => {
-                        const query = searchInput ? searchInput.value.toLowerCase() : '';
-                        const videoItems = document.querySelectorAll('.video-item-selectable');
-                        const selectedCategories = window.playlistModalFilters.categories;
-
-                        videoItems.forEach(item => {
-                            const name = item.querySelector('.collection-list-item-name').textContent.toLowerCase();
-                            const matchesSearch = !query || name.includes(query);
-                            const matchesCategory = selectedCategories.length === 0 || selectedCategories.includes(item.dataset.category);
-                            item.style.display = (matchesSearch && matchesCategory) ? '' : 'none';
-                        });
-                    };
-
-                    // Store the filter function globally so it can be called from modal actions
-                    window.applyPlaylistFilters = applyPlaylistFilters;
-
-                    // Apply initial filters
-                    applyPlaylistFilters();
-
-                    searchInput?.addEventListener('input', applyPlaylistFilters);
-                }
-
-                el.modalContainer.insertAdjacentHTML('beforeend', modalHTML);
-            };
-            */
-            // FINE RIMOZIONE MODALI
 
             const toggleToolInCollection = async (collectionId, toolId) => {
                 const t = translations[currentLanguage];
@@ -4136,7 +3735,7 @@ import { createKodaAdmin } from './admin.js';
                 };
 
                 const blockedByOverlay = () => !!document.querySelector(
-                    '.modal-overlay.visible, .utility-modal-overlay, #notifications-modal, #side-menu.visible, #koda-app-window, .category-modal.visible'
+                    '.modal-overlay.visible, .utility-modal-overlay, #notifications-modal, #koda-app-window, .category-modal.visible'
                 );
 
                 document.addEventListener('touchstart', (e) => {
@@ -5120,10 +4719,9 @@ ${filtersHTML}
                 userNavConfig.forEach((item) => {
                     if (!item.visible) return;
 
-                    // Aggiunge dinamicamente il badge html se la pagina è explore o news
+                    // Aggiunge dinamicamente il badge html se la pagina è explore
                     let badgeHtml = '';
                     if (item.id === 'explore') badgeHtml = '<span id="explore-notification-badge" class="notification-badge hidden">0</span>';
-                    if (item.id === 'news') badgeHtml = '<span id="news-notification-badge" class="notification-badge hidden">0</span>';
 
                     html += `
                         <button class="nav-btn ${item.id === currentView ? 'active' : ''}" data-page="${item.id}" title="${escapeHTML(t[item.translateKey] || item.id)}">
@@ -5603,7 +5201,8 @@ ${filtersHTML}
                 el.modalContainer.innerHTML = modalHTML;
 
                 const navListEl = document.getElementById('nav-customization-list');
-                if (navListEl && window.Sortable) {
+                if (navListEl) window.kodaLoadSortable().then(Sortable => {
+                    if (!navListEl.isConnected) return;
                     new Sortable(navListEl, {
                         handle: '.drag-handle',
                         animation: 200,
@@ -5616,7 +5215,7 @@ ${filtersHTML}
                             updateNavActiveState();
                         }
                     });
-                }
+                }).catch(() => { /* senza connessione: niente trascinamento */ });
             };
 
 
@@ -7770,7 +7369,6 @@ ${filtersHTML}
                 const localNickname = readStoredValue('guest-nickname', 'Ospite', value => value.length > 0 && value.length <= 40);
                 currentUser = { uid: null, role: (kodaAdmin && kodaAdmin.isAdmin()) ? 'admin' : 'guest', name: localNickname, nickname: localNickname, favorites: guestFavorites, isPrivileged: false, userTools: guestUserTools, userFeaturedTools: [], userFeaturedReplacements: {}, aiSuggestions: [] };
 
-                loadConversations();
                 el.appContainer.style.display = 'flex';
                 el.authOverlay.style.display = 'none';
                 el.authOverlay.innerHTML = '';
@@ -7799,23 +7397,6 @@ ${filtersHTML}
             // Apply theme on initial load
             document.body.classList.toggle('light-mode', currentTheme === 'light');
 
-            // NUOVA FUNZIONE PER APRIRE IL MODALE DI CONFERMA
-            const openConfirmDeleteAllModal = () => {
-                const t = translations[currentLanguage];
-                const modalHTML = `
-                <div id="confirm-delete-modal" class="modal-overlay visible">
-                    <div class="modal-content" style="text-align: left; max-width: 400px;">
-                        <h2 style="font-size: 20px; margin-bottom: 16px;">${t.deleteAll}</h2>
-                        <p style="color: var(--Koda-text-secondary); line-height: 1.5; margin-bottom: 24px;">${t.confirmDeleteAll}</p>
-                        <div style="display: flex; gap: 12px; justify-content: flex-end;">
-                            <button class="pill-btn" data-action="close-modal">${t.cancel || 'Annulla'}</button>
-                            <button class="button" data-action="confirm-delete-all-chats" style="background-color: #ff4444; color: white;">${t.deleteAll}</button>
-                        </div>
-                    </div>
-                </div>
-            `;
-                el.modalContainer.innerHTML = modalHTML;
-            };
 
             // NUOVO: Sistema completo di gestione della cronologia del browser
             window.addEventListener('popstate', (event) => {
@@ -7823,14 +7404,6 @@ ${filtersHTML}
                     ignoreNextPopstate = false;
                     return;
                 }
-
-                // 1. Gestisci il side menu
-                const sideMenu = document.getElementById('side-menu');
-                const sideMenuOverlay = document.getElementById('side-menu-overlay');
-                if (sideMenu && sideMenu.classList.contains('visible')) {
-                    toggleSideMenu(false);
-                    return;
-                }             
 
                 // 2. Gestisci i modali custom (review-modal, confirm-modal, etc.)
                 const customModals = document.querySelectorAll('.review-modal.visible, .confirm-modal.visible, .privacy-modal.visible, .privacy-reminder-modal.visible, .playlist-modal.visible, .category-modal.visible, .add-to-collection-modal.visible, .news-detail-modal.visible');
@@ -8560,10 +8133,6 @@ ${filtersHTML}
                             const targetCollectionId = actionTarget.dataset.collectionId;
                             openAddToolsToCollectionModal(targetCollectionId);
                             break;
-                        // RIMOSSO: add-videos-to-playlist
-                        // RIMOSSO: toggle-tool-selection-for-add e toggle-video-selection-for-add
-                        // RIMOSSO: Tutti i gestori per i modali di aggiunta AI/Video
-                        // RIMOSSO: confirm-add-multiple-tools e confirm-add-multiple-videos
                         case 'close-add-to-collection-modal':
                             // Mostra messaggio di conferma solo se ci sono collezioni
                             if (collections.length > 0) {
@@ -8600,9 +8169,6 @@ ${filtersHTML}
                         case 'share-video':
                             shareVideo(actionTarget.dataset.videoId);
                             break;
-                        case 'share-news':
-                            shareNews(actionTarget.dataset.id);
-                            break;
                         case 'share-playlist':
                             sharePlaylist(actionTarget.dataset.playlistId);
                             break;
@@ -8629,9 +8195,6 @@ ${filtersHTML}
                             if (window.history.state && window.history.state.modal === 'shared-playlist') window.history.back();
                             break;
                         }
-                        case 'toggle-side-menu-section':
-                            toggleSideMenuSection(actionTarget.dataset.section);
-                            break;
                         case 'back-to-collections':
                             activeCollectionId = null;
                             collectionDetailSearchQuery = '';
@@ -8926,35 +8489,10 @@ ${filtersHTML}
                             // Riapre le Impostazioni nella nuova lingua
                             if (action === 'set-lang' && window.openSettingsModal) window.openSettingsModal('language', false);
                             break;
-                        case 'toggle-menu':
-                            toggleSideMenu(true);
-                            break;
                         case 'open-settings-modal':
                             window.openSettingsModal();
                             break;
 
-
-                        // Side Menu
-                        case 'new-chat': startNewChat(); break;
-                        case 'delete-all-chats':
-                            openConfirmDeleteAllModal(); // Ora apre il modale personalizzato
-                            break;
-                        case 'confirm-delete-all-chats': // NUOVA AZIONE
-                            conversations = {};
-                            removeStoredValue(getStorageKey());
-                            removeStoredValue(`activeConversationId_${currentUser.uid || 'guest'}`);
-                            startNewChat(true); // Esegue la cancellazione
-                            closeModal(); // Chiude il modale di conferma
-                            break;
-                        case 'select-conversation':
-                            const newActiveId = actionTarget.dataset.id;
-                            if (newActiveId !== activeConversationId) {
-                                activeConversationId = newActiveId;
-                                saveActiveConversationId();
-                                renderView(); // Re-render with the selected conversation
-                            }
-                            toggleSideMenu(false); // Close menu
-                            break;
 
                         // Auth Prompts (from Library page)
                         case 'prompt-login': triggerAuthFlow('login-card'); break;
@@ -9128,8 +8666,7 @@ ${filtersHTML}
                     return;
                 }
 
-                // 5. Handle clicks outside side menu/modals to close them
-                if (target.id === 'side-menu-overlay') { toggleSideMenu(false); return; }
+                // 5. Handle clicks outside modals to close them
                 if (target.matches('.modal-overlay')) { closeModal(); return; }
 
                 // 6. Close user profile dropdown when clicking outside
@@ -9363,6 +8900,7 @@ ${filtersHTML}
                 reloadData: reloadAdminData,
                 ensureAllDataLoaded: ensureAllAdminDataLoaded,
                 onAdminStateChange: ({ isAdmin }) => {
+                    if (isAdmin) window.kodaLoadSortable().catch(() => {});
                     if (currentUser && typeof currentUser === 'object') {
                         currentUser.role = isAdmin ? 'admin' : 'guest';
                     }
@@ -9376,6 +8914,7 @@ ${filtersHTML}
                 }
             });
             window.kodaAdmin = kodaAdmin;
+            if (kodaAdmin.isAdmin()) window.kodaLoadSortable().catch(() => {});
 
             initializeGuestApplication().catch((error) => {
                 console.error('Guest initialization error:', error);

@@ -134,7 +134,7 @@
 
 /* ===== Grids ===== */
 .grid { display: grid; gap: 12px; }
-.grid-2 { grid-template-columns: 1fr 1fr; }
+
 .grid-cards { display: grid; grid-template-columns: 1fr; gap: 12px; }
 .stats-grid { grid-template-columns: 1fr 1fr; }
 .food-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }

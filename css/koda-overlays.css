@@ -4,52 +4,22 @@
     from { opacity: 0; transform: translateX(-14px) scale(.98); }
     to { opacity: 1; transform: none; }
 }
-@keyframes kodaBubbleInRight {
-    from { opacity: 0; transform: translateX(14px) scale(.98); }
-    to { opacity: 1; transform: none; }
-}
-@keyframes kodaTextReveal {
-    from { clip-path: inset(0 0 100% 0 round 20px); }
-    to { clip-path: inset(0 0 0 0 round 20px); }
-}
+
 @keyframes kodaRiseIn {
     from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: none; }
 }
-.chat-bubble.user.is-fresh { animation: kodaBubbleInRight .32s cubic-bezier(.2, .8, .2, 1) both; }
-.chat-bubble.ai.is-fresh { animation: kodaBubbleInLeft .36s cubic-bezier(.2, .8, .2, 1) both; }
-/* Le risposte di testo si "srotolano" dall'alto, come se venissero scritte */
-.chat-bubble.ai.is-floating-text.is-fresh {
-    animation: kodaBubbleInLeft .36s cubic-bezier(.2, .8, .2, 1) both, kodaTextReveal .9s cubic-bezier(.3, .7, .2, 1) both;
-}
-.chat-tool-list.is-fresh .chat-tool-card { animation: kodaRiseIn .42s cubic-bezier(.2, .8, .2, 1) both; }
-.chat-tool-list.is-fresh .chat-tool-card:nth-child(2) { animation-delay: .08s; }
-.chat-tool-list.is-fresh .chat-tool-card:nth-child(3) { animation-delay: .16s; }
-.chat-tool-list.is-fresh .chat-tool-card:nth-child(4) { animation-delay: .24s; }
-.chat-tool-list.is-fresh .chat-tool-card:nth-child(n+5) { animation-delay: .3s; }
-.chat-quick-replies.is-fresh > * { animation: kodaRiseIn .36s cubic-bezier(.2, .8, .2, 1) both; animation-delay: .35s; }
-.chat-quick-replies.is-fresh > *:nth-child(2) { animation-delay: .42s; }
-.chat-quick-replies.is-fresh > *:nth-child(3) { animation-delay: .49s; }
-.chat-quick-replies.is-fresh > *:nth-child(n+4) { animation-delay: .56s; }
 
 /* --- Chat: bolla "sta scrivendo" con etichetta del modello --- */
 .chat-bubble.loading { animation: kodaBubbleInLeft .3s ease-out both; }
-.chat-bubble.loading.has-label { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
-.chat-loading-label {
-    margin-left: 10px;
-    font-size: 12px;
-    font-style: normal;
-    font-weight: 600;
-    color: var(--Koda-text-secondary);
-    animation: kodaRiseIn .3s ease-out both;
-}
 
-/* --- Micro-interazioni: pulsanti che si "premono" --- */
-.button, .pill-btn, .action-btn, .chat-quick-reply, .nav-btn, .local-ai-consent-actions button {
+.button,
+.pill-btn,
+.nav-btn {
     transition: transform .14s ease, background-color .2s, color .2s, opacity .2s;
 }
-.button:active:not(:disabled), .pill-btn:active:not(:disabled), .action-btn:active:not(:disabled),
-.chat-quick-reply:active:not(:disabled), .local-ai-consent-actions button:active:not(:disabled) {
+.button:active:not(:disabled),
+.pill-btn:active:not(:disabled) {
     transform: scale(.96);
 }
 @keyframes kodaNavPop {
@@ -85,17 +55,14 @@
 @keyframes kodaFill { to { fill-opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-    .chat-bubble.is-fresh, .chat-tool-list.is-fresh .chat-tool-card, .chat-quick-replies.is-fresh > *,
-    .chat-bubble.loading, .chat-loading-label, .nav-btn.active .icon {
+    .chat-bubble.loading,
+.nav-btn.active .icon {
         animation: none !important; clip-path: none !important; opacity: 1 !important; transform: none !important;
     }
     #koda-splash .k-line { animation: none !important; stroke-dashoffset: 0; fill-opacity: 1; }
     #koda-splash .k-name { animation: none !important; opacity: 1; transform: none; }
 }
 
-/* ===== Koda Home ===== */
-/* Home: sfondo animato a tutto schermo e barra centrale che avvia il tutorial */
-.koda-home-header { position: absolute !important; top: 0; left: 0; right: 0; z-index: 3; background: transparent !important; border: 0 !important; box-shadow: none !important; }
 .koda-home {
     position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; isolation: isolate;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
@@ -107,10 +74,7 @@
 }
 .koda-home-logo-ai { color: var(--Koda-accent); }
 body.light-mode .koda-home-logo { color: var(--Koda-text); text-shadow: 0 2px 16px rgba(255, 255, 255, .6); }
-/* App predefinita nella Home: riempie lo spazio tra la barra in alto e quella di navigazione */
-.koda-home.has-app { padding: 0 0 calc(var(--bottom-nav-height, 70px) + var(--safe-bottom, 0px)); display: block; }
-.koda-home.has-app::before { display: none; }
-.koda-home-app-frame { display: block; width: 100%; height: 100%; }
+
 .koda-home::before {
     content: ''; position: absolute; inset: -5%; z-index: -1;
     background-image: linear-gradient(rgba(18, 18, 18, .45), rgba(18, 18, 18, .65)), url('https://i.postimg.cc/bN4DrwdT/Sfondo-website-koda.png');
@@ -196,18 +160,7 @@ body.light-mode .koda-launcher-label { text-shadow: none; }
     transition: transform .34s cubic-bezier(.2, .9, .25, 1), opacity .22s ease, border-radius .34s ease;
 }
 #koda-app-window.is-open { opacity: 1; transform: none; border-radius: 0; }
-.koda-app-bar {
-    display: flex; align-items: center; gap: 8px; flex: 0 0 auto;
-    padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px;
-    border-bottom: 1px solid rgba(128, 128, 128, .15);
-}
-.koda-app-bar b { font-size: 16px; }
-.koda-app-bar-spacer { flex: 1; }
-.koda-app-back {
-    display: inline-flex; align-items: center; gap: 2px; padding: 8px 10px 8px 4px; border: 0; border-radius: 999px;
-    background: none; color: var(--Koda-accent); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
-}
-.koda-app-back svg { width: 22px; height: 22px; }
+
 .koda-app-frame { flex: 1 1 auto; width: 100%; border: 0; background: var(--Koda-bg); }
 #koda-app-window { padding-top: 0; }
 @media (prefers-reduced-motion: reduce) {
@@ -221,7 +174,7 @@ body.light-mode .koda-launcher-label { text-shadow: none; }
 .settings-page > * { flex-shrink: 0; }
 .settings-page .settings-header, .settings-subheader { display: flex !important; align-items: center; gap: 10px; margin: 0 0 22px !important; padding-top: 8px; justify-content: flex-start !important; }
 .settings-page .settings-header h2, .settings-subheader h2 { flex: 1; text-align: left !important; margin: 0 !important; font-size: 28px; font-weight: 900; letter-spacing: -.8px; }
-.settings-back, .settings-close {
+.settings-back {
     width: 42px; height: 42px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%;
     border: 0; background: var(--Koda-bg-light); color: var(--Koda-text); cursor: pointer; font-size: 26px; line-height: 1;
 }
@@ -265,21 +218,10 @@ body.light-mode .koda-launcher-label { text-shadow: none; }
 #profile-avatar-menu { margin-left: 0 !important; }
 .koda-settings-gear svg { width: 23px; height: 23px; transition: transform .4s ease; }
 .koda-settings-gear:hover svg, .koda-settings-gear:focus-visible svg { transform: rotate(60deg); }
-.settings-lang-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.settings-lang-option {
-    padding: 14px 12px; border-radius: 12px; border: 1.5px solid rgba(128,128,128,.25);
-    background: var(--Koda-bg-light); color: var(--Koda-text); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
-}
-.settings-lang-option[aria-pressed="true"] { border-color: var(--Koda-accent); color: var(--Koda-accent); background: color-mix(in srgb, var(--Koda-accent) 12%, transparent); }
 
-/* ===== Koda Fullscreen Modals ===== */
-/* Tutti i modali occupano lo schermo intero (su telefono e computer).
-   Sui computer il contenuto resta in una colonna centrale leggibile.
-   Restano piccole solo le conferme Si'/No (.confirm-modal). */
 .modal-overlay:not(#first-launch-modal),
 .review-modal,
 .privacy-modal,
-.ai-link-modal-overlay,
 .playlist-modal,
 .category-modal,
 .add-to-collection-modal {
@@ -291,10 +233,7 @@ body.light-mode .koda-launcher-label { text-shadow: none; }
 }
 
 .modal-overlay:not(#first-launch-modal) > .modal-content,
-.modal-overlay > .local-ai-consent-panel,
 .review-modal-content,
-.privacy-modal-content,
-.ai-link-modal-content,
 .playlist-modal-content,
 .category-modal-content,
 .add-to-collection-content {
@@ -356,9 +295,10 @@ body.light-mode .koda-launcher-label { text-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {
     .modal-overlay > .modal-content,
-    .modal-overlay > .local-ai-consent-panel,
-    .review-modal-content, .privacy-modal-content, .ai-link-modal-content,
-    .playlist-modal-content, .category-modal-content, .add-to-collection-content {
+.review-modal-content,
+.playlist-modal-content,
+.category-modal-content,
+.add-to-collection-content {
         animation: none;
     }
 }

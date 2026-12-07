@@ -201,14 +201,6 @@ function xBtn(label, onClick) {
 function field(label, input) {
   return el('label', { class: 'ed-field' }, el('span', { class: 'ed-label' }, label), input);
 }
-function edSwitch(label, checked, onChange) {
-  const row = el('label', { class: 'ed-switch' });
-  const c = el('input', { type: 'checkbox', class: 'opt-switch-input' });
-  c.checked = !!checked;
-  c.onchange = () => onChange(c.checked);
-  row.append(el('span', {}, label), c, el('span', { class: 'opt-switch', 'aria-hidden': 'true' }));
-  return row;
-}
 
 // ===== Normalizzazione esercizi tra formato compatto Allen.AI e serie dettagliate My Workout Plan =====
 function exerciseToDraft(ex) {

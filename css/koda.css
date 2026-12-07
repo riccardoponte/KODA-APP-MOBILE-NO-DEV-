@@ -446,7 +446,6 @@ body.koda-scroll-locked .utility-modal-overlay.visible {
     }
 }
 
-
 .filters-container {
     padding: 8px 16px;
     position: sticky;
@@ -511,34 +510,6 @@ body.light-mode .pill-btn:hover:not(.active) {
 body.light-mode .pill-btn.active {
     color: var(--Koda-bg);
     background-color: #333;
-}
-
-
-
-/* NUOVO: Stili per l'icona mostra/nascondi password */
-.password-input-wrapper {
-    position: relative;
-}
-
-.password-toggle-icon {
-    position: absolute;
-    top: 50%;
-    right: 16px;
-    transform: translateY(-50%);
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: var(--Koda-text-secondary);
-    padding: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 1;
-}
-
-.password-toggle-icon svg {
-    width: 20px;
-    height: 20px;
 }
 
 #content-area {
@@ -627,35 +598,6 @@ body:has(.cinema-bottom-nav) #content-area {
     -webkit-box-orient: vertical;
 }
 
-/* NUOVO: Stile per la card "+" per aggiungere app */
-.add-app-card {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    aspect-ratio: 1 / 1;
-    border-radius: 8px;
-    border: 2px dashed var(--Koda-text-secondary);
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.add-app-card:hover {
-    border-color: var(--Koda-accent);
-    background-color: var(--Koda-card);
-}
-
-.add-app-card svg {
-    width: 40px;
-    height: 40px;
-    fill: var(--Koda-text-secondary);
-    transition: all 0.2s ease;
-}
-
-.add-app-card:hover svg {
-    fill: var(--Koda-accent);
-    transform: scale(1.1);
-}
-
 .list-container {
     display: flex;
     flex-direction: column;
@@ -731,7 +673,6 @@ body:has(.cinema-bottom-nav) #content-area {
 }
 
 /* NUOVO: Stili per la selezione multipla */
-
 
 .tool-card-list.multi-select-mode {
     position: relative;
@@ -975,114 +916,17 @@ body:has(.cinema-bottom-nav) #content-area {
     visibility: visible;
 }
 
-.confirm-modal-content {
-    background: var(--Koda-card);
-    padding: 32px 24px;
-    border-radius: 16px;
-    width: 90%;
-    max-width: 400px;
-    text-align: center;
-    position: relative;
-    animation: confirmSlideIn 0.3s ease-out;
-}
-
-@keyframes confirmSlideIn {
-    from {
-        transform: scale(0.9) translateY(20px);
-        opacity: 0;
-    }
-
-    to {
-        transform: scale(1) translateY(0);
-        opacity: 1;
-    }
-}
-
 .confirm-modal-icon {
     font-size: 48px;
     margin-bottom: 16px;
 }
 
-.confirm-modal-title {
-    font-size: 20px;
-    font-weight: 600;
-    margin-bottom: 12px;
-    color: var(--Koda-text);
-}
-
-.confirm-modal-message {
-    font-size: 14px;
-    color: var(--Koda-text-secondary);
-    margin-bottom: 24px;
-    line-height: 1.5;
-}
-
-.confirm-modal-actions {
-    display: flex;
-    gap: 12px;
-    justify-content: center;
-}
-
-.confirm-cancel-btn {
-    background: none;
-    border: 1px solid var(--Koda-text-secondary);
-    color: var(--Koda-text);
-    padding: 12px 32px;
-    border-radius: 24px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-    flex: 1;
-    max-width: 150px;
-}
-
-.confirm-cancel-btn:hover {
-    background-color: var(--Koda-bg-light);
-    border-color: var(--Koda-text);
-}
-
-.confirm-ok-btn {
-    background-color: #ff6b6b;
-    color: white;
-    border: none;
-    padding: 12px 32px;
-    border-radius: 24px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-    flex: 1;
-    max-width: 150px;
-}
-
-.confirm-ok-btn:hover {
-    background-color: #ff5252;
-    transform: scale(1.02);
-}
-
 @media (max-width: 480px) {
-    .confirm-modal-content {
-        width: 95%;
-        padding: 24px 20px;
-    }
 
     .confirm-modal-icon {
         font-size: 40px;
     }
 
-    .confirm-modal-title {
-        font-size: 18px;
-    }
-
-    .confirm-modal-actions {
-        flex-direction: column;
-    }
-
-    .confirm-cancel-btn,
-    .confirm-ok-btn {
-        max-width: 100%;
-    }
 }
 
 .tool-card-list .edit-icon {
@@ -1123,52 +967,6 @@ body.light-mode .tool-card-list .edit-icon {
 
 body.light-mode .tool-card-list .edit-icon svg {
     fill: black !important;
-}
-
-.category-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
-    margin-bottom: 30px;
-}
-
-.category-card {
-    position: relative;
-    padding: 12px;
-    border-radius: 8px;
-    font-size: 18px;
-    font-weight: 700;
-    overflow: hidden;
-    aspect-ratio: 1.5 / 1;
-    cursor: pointer;
-}
-
-.category-card h3 {
-    position: relative;
-    z-index: 2;
-    color: #fff;
-}
-
-.category-card .logo-container {
-    position: absolute;
-    bottom: -10px;
-    right: -20px;
-    width: 80px;
-    height: 80px;
-    transform: rotate(25deg);
-    z-index: 1;
-    border-radius: 8px;
-    background-color: rgba(0, 0, 0, 0.2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-}
-
-.category-card .tool-logo {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
 }
 
 .search-bar-container {
@@ -1262,7 +1060,7 @@ body.light-mode #search-input::placeholder {
     stroke-linecap: round;
     stroke-linejoin: round;
 }
-.koda-icon.koda-icon-fill { fill: currentColor; stroke: none; }
+
 .empty-state-rich .empty-state-icon .koda-icon {
     width: 54px;
     height: 54px;
@@ -1480,50 +1278,6 @@ body.light-mode .modal-overlay {
     transition: all 0.3s ease;
 }
 
-/* Stili per il pulsante admin migliorato */
-.admin-add-button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 16px 24px;
-    text-transform: none;
-    letter-spacing: normal;
-    transition: all 0.2s ease;
-}
-
-.admin-add-button:hover {
-    background-color: #1ed760;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(29, 185, 84, 0.3);
-}
-
-.admin-add-button .button-icon {
-    font-size: 24px;
-    font-weight: 300;
-    line-height: 1;
-}
-
-.admin-add-button .button-text {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-}
-
-.admin-add-button .button-primary {
-    font-size: 16px;
-    font-weight: 700;
-    line-height: 1.2;
-}
-
-.admin-add-button .button-secondary {
-    font-size: 14px;
-    font-weight: 500;
-    opacity: 0.8;
-    line-height: 1.2;
-}
-
 #detail-content h2 {
     font-size: 24px;
     margin-bottom: 8px;
@@ -1624,42 +1378,6 @@ body.light-mode .modal-overlay {
     margin-bottom: 20px;
 }
 
-.recommendation-box {
-    margin-top: 24px;
-    background-color: var(--Koda-bg-light);
-    padding: 12px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    cursor: pointer;
-    border: 1px solid rgba(128, 128, 128, 0.2);
-    transition: background-color 0.2s;
-}
-
-.recommendation-box:hover {
-    background-color: var(--Koda-card);
-}
-
-.recommendation-logo {
-    width: 40px;
-    height: 40px;
-    border-radius: 4px;
-    object-fit: cover;
-    flex-shrink: 0;
-}
-
-.recommendation-text {
-    font-size: 14px;
-    color: var(--Koda-text-secondary);
-    text-align: left;
-}
-
-.recommendation-text strong {
-    color: var(--Koda-text);
-    display: block;
-}
-
 .tool-connections {
     margin-top: 28px;
     padding-top: 24px;
@@ -1720,8 +1438,7 @@ body.light-mode .modal-overlay {
     flex: 1;
 }
 
-.tool-connection-kicker,
-.recommendation-reason {
+.tool-connection-kicker {
     display: block;
     color: var(--Koda-text-secondary);
     font-size: 11px;
@@ -1754,28 +1471,6 @@ body.light-mode .modal-overlay {
     }
 }
 
-/* --- STILI MIGLIORATI E NUOVI PER IL CHATBOT --- */
-#chatbot-container-wrapper {
-    display: flex;
-    flex-direction: column;
-    height: auto;
-    min-height: 0;
-    flex: 1 1 auto;
-    position: relative;
-    overflow: hidden;
-}
-
-#chatbot-react-root {
-    display: flex;
-    flex: 1 1 auto;
-    min-width: 0;
-    min-height: 0;
-}
-
-#chatbot-react-root > #chatbot-app-container {
-    width: 100%;
-}
-
 /* NUOVO: Keyframes per l'animazione di zoom lento dello sfondo */
 @keyframes kenburnsZoom {
 
@@ -1789,52 +1484,6 @@ body.light-mode .modal-overlay {
     }
 }
 
-#chatbot-app-container {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    background-color: var(--Koda-bg);
-    flex-grow: 1;
-    position: relative;
-    /* Necessario per posizionare lo sfondo animato */
-    overflow: hidden;
-    /* Nasconde le parti dell'immagine che escono durante lo zoom */
-}
-
-/* NUOVO: Pseudo-elemento per contenere e animare lo sfondo in modo isolato */
-#chatbot-app-container::before {
-    content: '';
-    position: absolute;
-    top: -5%;
-    left: -5%;
-    right: -5%;
-    bottom: -5%;
-    /* Leggermente più grande per evitare bordi bianchi durante l'animazione */
-    z-index: 0;
-    background-image: linear-gradient(rgba(18, 18, 18, 0.7), rgba(18, 18, 18, 0.7)), url('https://i.postimg.cc/bN4DrwdT/Sfondo-website-koda.png');
-    background-size: cover;
-    background-position: center center;
-    animation: kenburnsZoom 30s ease-in-out infinite;
-    /* Applica l'animazione con durata 30s */
-}
-
-/* NUOVO: Assicura che il contenuto della chat stia sempre sopra lo sfondo */
-#chatbot-app-container>* {
-    position: relative;
-    z-index: 1;
-}
-
-.chat-header {
-    padding: 16px;
-    display: flex;
-    align-items: center;
-    width: 100%;
-    z-index: 10;
-    position: sticky;
-    top: 0;
-    background: linear-gradient(to bottom, var(--Koda-bg) 70%, transparent);
-}
-
 .chat-header-btn {
     background: none;
     border: none;
@@ -1842,137 +1491,6 @@ body.light-mode .modal-overlay {
     font-size: 24px;
     cursor: pointer;
     padding: 8px;
-}
-
-#menu-toggle-btn {
-    margin-right: 8px;
-}
-
-#chatbot-app-container main {
-    flex: 1;
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-    padding: 16px 16px 0 16px;
-    /* Rimuovo padding bottom per evitare spazio extra */
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    /* Importante per il corretto funzionamento del flex */
-}
-
-#welcome-screen {
-    flex-grow: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    gap: 8px;
-    padding: 20px;
-    padding-bottom: calc(var(--bottom-nav-height) + 150px);
-    overflow-y: auto;
-    min-height: 0;
-}
-
-.welcome-logo {
-    font-size: clamp(2.75rem, 9vw, 3.5rem);
-    font-weight: 700;
-    line-height: 1.05;
-    text-align: center;
-    margin: 0;
-    letter-spacing: 0;
-}
-
-.welcome-heading {
-    margin: 0;
-    color: rgba(255, 255, 255, 0.76);
-    font-size: 19px;
-    font-weight: 500;
-    line-height: 1.35;
-    letter-spacing: 0;
-}
-
-/* NUOVO: Mantiene la scritta "Koda" bianca in modalità giorno */
-body.light-mode .welcome-logo span:first-child {
-    color: #ffffff !important;
-}
-
-.welcome-logo svg {
-    width: 50px;
-    height: 50px;
-}
-
-/* NUOVI STILI PER I PULSANTI DI AZIONE */
-.prompt-actions-container {
-    display: flex;
-    gap: 12px;
-    width: 100%;
-    max-width: 400px;
-    margin-top: 24px;
-    /* Spazio sopra i nuovi pulsanti */
-}
-
-.action-btn {
-    flex: 1;
-    padding: 14px;
-    border-radius: 8px;
-    border: none;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    text-align: center;
-}
-
-.action-btn.primary {
-    background-color: var(--Koda-accent);
-    color: #000;
-}
-
-.action-btn.primary:hover {
-    background-color: #1ed760;
-    /* Leggermente più chiaro al passaggio del mouse */
-    transform: scale(1.02);
-}
-
-.action-btn.secondary {
-    background-color: var(--Koda-card);
-    color: var(--Koda-text);
-    border: 1px solid rgba(128, 128, 128, 0.2);
-}
-
-.action-btn.secondary:hover {
-    background-color: var(--Koda-bg-light);
-}
-
-/* NUOVO STILE PER IL PULSANTE VIOLA */
-.action-btn.tertiary {
-    background-color: #8D49F2;
-    /* Viola vibrante, in linea con lo stile */
-    color: var(--Koda-text);
-    border: none;
-}
-
-.action-btn.tertiary:hover {
-    background-color: #9d5bf5;
-    /* Leggermente più chiaro al passaggio del mouse */
-    transform: scale(1.02);
-}
-
-#chat-messages {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding-top: 80px;
-    /* MODIFICATO: Aggiunto spazio per l'header sticky (circa 72px di altezza) */
-    padding-bottom: calc(var(--bottom-nav-height) + 80px);
-    /* Spazio per nav bar + input + margini */
-    flex: 1;
-    overflow-y: auto;
-    /* Rende scrollabile solo quest'area */
-    min-height: 0;
-    /* Importante per il corretto funzionamento del flex */
 }
 
 .chat-bubble {
@@ -1994,18 +1512,6 @@ body.light-mode .welcome-logo span:first-child {
     color: #000;
     align-self: flex-end;
     border-bottom-right-radius: 4px;
-}
-
-.chat-bubble.system {
-    background-color: transparent;
-    color: var(--Koda-text-secondary);
-    align-self: center;
-    text-align: center;
-    font-style: normal;
-    font-size: 14px;
-    width: 100%;
-    max-width: 100%;
-    padding: 0 16px 8px;
 }
 
 .chat-bubble.error {
@@ -2093,406 +1599,6 @@ body.light-mode .welcome-logo span:first-child {
     margin-bottom: 0;
 }
 
-.chat-quick-replies {
-    width: min(85%, 560px);
-    align-self: flex-start;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 0 0 2px 4px;
-}
-
-.chat-quick-reply {
-    min-height: 38px;
-    max-width: 100%;
-    padding: 8px 12px;
-    border: 1px solid rgba(128, 128, 128, 0.32);
-    border-radius: 8px;
-    background: var(--Koda-card);
-    color: var(--Koda-text);
-    font: inherit;
-    font-size: 14px;
-    line-height: 1.25;
-    text-align: left;
-    overflow-wrap: anywhere;
-    cursor: pointer;
-    transition: border-color 0.18s ease, background-color 0.18s ease;
-}
-
-.chat-quick-reply.has-tool-logo {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.chat-quick-reply-logo {
-    width: 24px;
-    height: 24px;
-    flex: 0 0 24px;
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-    border-radius: 6px;
-    background: var(--Koda-bg-light);
-    color: var(--Koda-text-secondary);
-    font-size: 10px;
-    font-weight: 800;
-}
-
-.chat-quick-reply-logo img {
-    width: 100%;
-    height: 100%;
-    display: block;
-    object-fit: cover;
-}
-
-.chat-quick-reply-label {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.chat-quick-reply:hover:not(:disabled),
-.chat-quick-reply:focus-visible {
-    border-color: var(--Koda-accent);
-    background: rgba(29, 185, 84, 0.1);
-    outline: none;
-}
-
-.chat-quick-reply:disabled {
-    cursor: default;
-    opacity: 0.55;
-}
-
-.ai-concept-response {
-    width: min(88%, 620px);
-    align-self: flex-start;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.ai-concept-response>.chat-bubble {
-    width: 100%;
-    max-width: 100%;
-}
-
-.ai-concept-illustration {
-    --concept-accent: var(--Koda-accent);
-    width: 100%;
-    container-type: inline-size;
-    margin: 0;
-    overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--concept-accent) 38%, var(--Koda-card));
-    border-radius: 8px;
-    background: var(--Koda-card);
-    color: var(--Koda-text);
-    animation: aiConceptReveal 360ms ease-out both;
-}
-
-.ai-concept-illustration[data-concept="gems"],
-.ai-concept-illustration[data-concept="mcp"],
-.ai-concept-illustration[data-concept="projects"],
-.ai-concept-illustration[data-concept="connectors"],
-.ai-concept-illustration[data-concept="artifacts"] { --concept-accent: var(--Koda-concept-cyan); }
-
-.ai-concept-illustration[data-concept="ai-agents"],
-.ai-concept-illustration[data-concept="embeddings"],
-.ai-concept-illustration[data-concept="skills"],
-.ai-concept-illustration[data-concept="memory"],
-.ai-concept-illustration[data-concept="reasoning-models"] { --concept-accent: var(--Koda-concept-amber); }
-
-.ai-concept-illustration[data-concept="multimodal-ai"],
-.ai-concept-illustration[data-concept="fine-tuning"],
-.ai-concept-illustration[data-concept="plugins"],
-.ai-concept-illustration[data-concept="guardrails"],
-.ai-concept-illustration[data-concept="grounding"] { --concept-accent: var(--Koda-concept-coral); }
-
-.ai-concept-heading {
-    min-height: 46px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 4px;
-    padding: 10px 13px;
-    border-bottom: 1px solid color-mix(in srgb, var(--Koda-text-secondary) 18%, transparent);
-}
-
-.ai-concept-heading strong {
-    width: 100%;
-    min-width: 0;
-    overflow-wrap: anywhere;
-    font-size: 14px;
-    line-height: 1.2;
-    letter-spacing: 0;
-}
-
-.ai-concept-kicker {
-    flex: 0 0 auto;
-    color: var(--concept-accent);
-    font-size: 9px;
-    font-weight: 900;
-    letter-spacing: 0;
-    text-transform: uppercase;
-}
-
-.ai-concept-stage {
-    position: relative;
-    height: 164px;
-    overflow: hidden;
-    background-color: var(--Koda-bg-light);
-    background-image:
-        linear-gradient(color-mix(in srgb, var(--Koda-text-secondary) 7%, transparent) 1px, transparent 1px),
-        linear-gradient(90deg, color-mix(in srgb, var(--Koda-text-secondary) 7%, transparent) 1px, transparent 1px);
-    background-size: 20px 20px;
-}
-
-.ai-concept-caption {
-    display: block;
-    padding: 9px 13px 10px;
-    color: var(--Koda-text-secondary);
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1.35;
-    letter-spacing: 0;
-}
-
-.ai-concept-node {
-    position: absolute;
-    z-index: 3;
-    min-width: 62px;
-    max-width: 82px;
-    min-height: 38px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    padding: 6px;
-    border: 1px solid color-mix(in srgb, var(--concept-accent) 42%, var(--Koda-card));
-    border-radius: 7px;
-    background: color-mix(in srgb, var(--Koda-card) 90%, var(--concept-accent));
-    color: var(--Koda-text);
-    font-size: 9px;
-    font-weight: 800;
-    line-height: 1.15;
-    text-align: center;
-    letter-spacing: 0;
-    overflow-wrap: anywhere;
-    transform: translate(-50%, -50%);
-}
-
-.ai-concept-node-mark {
-    width: 8px;
-    height: 8px;
-    border-radius: 2px;
-    background: var(--concept-accent);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--concept-accent) 18%, transparent);
-    animation: aiConceptPulse 2.2s ease-in-out infinite;
-}
-
-.ai-concept-node-2 .ai-concept-node-mark { animation-delay: -1.65s; }
-.ai-concept-node-3 .ai-concept-node-mark { animation-delay: -1.1s; }
-.ai-concept-node-4 .ai-concept-node-mark { animation-delay: -.55s; }
-
-.ai-concept-track,
-.ai-concept-flow { position: absolute; z-index: 1; display: block; }
-
-.ai-concept-stage.variant-pipeline .ai-concept-track {
-    left: 10%; right: 10%; top: 50%; height: 2px;
-    background: color-mix(in srgb, var(--concept-accent) 42%, transparent);
-}
-
-.ai-concept-stage.variant-pipeline .ai-concept-flow {
-    left: 10%; top: calc(50% - 4px); width: 10px; height: 10px;
-    border-radius: 3px; background: var(--concept-accent);
-    box-shadow: 0 0 12px color-mix(in srgb, var(--concept-accent) 62%, transparent);
-    animation: aiConceptTravel 3.2s ease-in-out infinite;
-}
-
-.variant-pipeline.nodes-3 .ai-concept-node-1 { left: 12%; top: 50%; }
-.variant-pipeline.nodes-3 .ai-concept-node-2 { left: 50%; top: 50%; }
-.variant-pipeline.nodes-3 .ai-concept-node-3 { left: 88%; top: 50%; }
-.variant-pipeline.nodes-4 .ai-concept-node-1 { left: 9%; top: 50%; }
-.variant-pipeline.nodes-4 .ai-concept-node-2 { left: 36%; top: 50%; }
-.variant-pipeline.nodes-4 .ai-concept-node-3 { left: 64%; top: 50%; }
-.variant-pipeline.nodes-4 .ai-concept-node-4 { left: 91%; top: 50%; }
-
-.variant-device .ai-concept-node-1 { left: 12%; top: 23%; }
-.variant-device .ai-concept-node-2 { left: 88%; top: 23%; }
-.variant-device .ai-concept-node-3 { left: 88%; top: 77%; }
-.variant-device .ai-concept-node-4 { left: 12%; top: 77%; }
-
-.ai-concept-device {
-    position: absolute; left: 50%; top: 50%; width: 108px; height: 78px;
-    overflow: hidden; border: 2px solid color-mix(in srgb, var(--concept-accent) 70%, var(--Koda-text));
-    border-radius: 7px; background: var(--Koda-card); transform: translate(-50%, -50%);
-}
-
-.ai-concept-device-bar {
-    height: 15px; display: block; border-bottom: 1px solid color-mix(in srgb, var(--Koda-text-secondary) 25%, transparent);
-    background: color-mix(in srgb, var(--Koda-bg-light) 86%, var(--concept-accent));
-}
-
-.ai-concept-device-line {
-    width: 62px; height: 6px; display: block; margin: 10px 9px 0;
-    border-radius: 3px; background: color-mix(in srgb, var(--Koda-text-secondary) 32%, transparent);
-}
-
-.ai-concept-device-line.short { width: 40px; margin-top: 6px; }
-.ai-concept-device-button {
-    position: absolute; right: 10px; bottom: 9px; width: 31px; height: 13px;
-    border-radius: 4px; background: var(--concept-accent);
-}
-
-.ai-concept-cursor {
-    position: absolute; z-index: 5; left: 50%; top: 47%; width: 17px; height: 23px;
-    background: var(--Koda-text);
-    clip-path: polygon(0 0, 0 100%, 29% 72%, 46% 100%, 61% 91%, 45% 64%, 79% 64%);
-    animation: aiConceptCursor 3.6s ease-in-out infinite;
-}
-
-.variant-loop .ai-concept-track,
-.variant-hub .ai-concept-track {
-    left: 50%; top: 50%; width: 104px; height: 104px;
-    border: 2px solid color-mix(in srgb, var(--concept-accent) 35%, transparent);
-    border-radius: 50%; transform: translate(-50%, -50%);
-}
-
-.variant-loop .ai-concept-flow,
-.variant-hub .ai-concept-flow {
-    left: calc(50% - 4px); top: calc(50% - 56px); width: 9px; height: 9px;
-    border-radius: 50%; background: var(--concept-accent); transform-origin: 4px 56px;
-    animation: aiConceptOrbit 4s linear infinite;
-}
-
-.variant-loop .ai-concept-node-1 { left: 50%; top: 15%; }
-.variant-loop .ai-concept-node-2 { left: 82%; top: 50%; }
-.variant-loop .ai-concept-node-3 { left: 50%; top: 85%; }
-.variant-loop .ai-concept-node-4 { left: 18%; top: 50%; }
-.variant-hub .ai-concept-node-1 { left: 17%; top: 50%; }
-.variant-hub .ai-concept-node-2 { left: 50%; top: 17%; }
-.variant-hub .ai-concept-node-3 { left: 83%; top: 50%; }
-
-.ai-concept-gem-core {
-    position: absolute; z-index: 2; left: 50%; top: 59%; width: 45px; height: 45px;
-    display: block; background: var(--concept-accent);
-    clip-path: polygon(50% 0, 100% 36%, 78% 100%, 22% 100%, 0 36%);
-    transform: translate(-50%, -50%); animation: aiConceptFloat 2.8s ease-in-out infinite;
-}
-
-.variant-converge .ai-concept-track {
-    left: 25%; right: 24%; top: 50%; height: 2px;
-    background: color-mix(in srgb, var(--concept-accent) 40%, transparent);
-}
-
-.variant-converge .ai-concept-track::before,
-.variant-converge .ai-concept-track::after {
-    content: ''; position: absolute; left: 0; width: 70%; height: 2px;
-    background: inherit; transform-origin: left center;
-}
-
-.variant-converge .ai-concept-track::before { transform: rotate(29deg); }
-.variant-converge .ai-concept-track::after { transform: rotate(-29deg); }
-.variant-converge .ai-concept-node-1 { left: 14%; top: 21%; }
-.variant-converge .ai-concept-node-2 { left: 14%; top: 50%; }
-.variant-converge .ai-concept-node-3 { left: 14%; top: 79%; }
-.variant-converge .ai-concept-node-4 { left: 84%; top: 50%; }
-.variant-converge .ai-concept-flow {
-    left: 25%; top: calc(50% - 4px); width: 9px; height: 9px;
-    border-radius: 50%; background: var(--concept-accent);
-    animation: aiConceptConverge 2.8s ease-in-out infinite;
-}
-
-.variant-cluster .ai-concept-node-1 { left: 15%; top: 82%; }
-.variant-cluster .ai-concept-node-2 { left: 50%; top: 82%; }
-.variant-cluster .ai-concept-node-3 { left: 85%; top: 82%; }
-.ai-concept-particles { position: absolute; inset: 8px 12px 48px; display: block; }
-.ai-concept-particles i {
-    position: absolute; width: 10px; height: 10px; border-radius: 50%;
-    background: var(--concept-accent);
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--concept-accent) 12%, transparent);
-    animation: aiConceptParticle 3s ease-in-out infinite alternate;
-}
-
-.ai-concept-particles i:nth-child(1) { left: 12%; top: 25%; }
-.ai-concept-particles i:nth-child(2) { left: 21%; top: 49%; animation-delay: -.4s; }
-.ai-concept-particles i:nth-child(3) { left: 28%; top: 17%; animation-delay: -.8s; }
-.ai-concept-particles i:nth-child(4) { left: 35%; top: 43%; animation-delay: -1.2s; }
-.ai-concept-particles i:nth-child(5) { left: 57%; top: 22%; animation-delay: -.3s; }
-.ai-concept-particles i:nth-child(6) { left: 65%; top: 47%; animation-delay: -.7s; }
-.ai-concept-particles i:nth-child(7) { left: 74%; top: 16%; animation-delay: -1.1s; }
-.ai-concept-particles i:nth-child(8) { left: 83%; top: 41%; animation-delay: -1.5s; }
-
-.variant-window .ai-concept-track {
-    left: 8%; right: 8%; top: 22%; bottom: 20%;
-    border: 2px solid color-mix(in srgb, var(--concept-accent) 48%, var(--Koda-card));
-    border-radius: 7px; background: color-mix(in srgb, var(--Koda-card) 88%, transparent);
-}
-
-.variant-window .ai-concept-node { top: 50%; min-width: 68px; }
-.variant-window .ai-concept-node-1 { left: 17%; }
-.variant-window .ai-concept-node-2 { left: 39%; }
-.variant-window .ai-concept-node-3 { left: 61%; }
-.variant-window .ai-concept-node-4 { left: 83%; }
-.variant-window .ai-concept-flow {
-    left: 8%; top: 22%; width: 2px; height: 58%; background: var(--concept-accent);
-    box-shadow: 0 0 12px var(--concept-accent); animation: aiConceptScan 3.4s ease-in-out infinite;
-}
-
-@keyframes aiConceptReveal {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes aiConceptPulse {
-    0%, 100% { transform: scale(.82); opacity: .66; }
-    50% { transform: scale(1.08); opacity: 1; }
-}
-
-@keyframes aiConceptTravel {
-    0% { left: 10%; opacity: 0; }
-    12%, 88% { opacity: 1; }
-    100% { left: calc(90% - 10px); opacity: 0; }
-}
-
-@keyframes aiConceptOrbit { to { transform: rotate(360deg); } }
-
-@keyframes aiConceptCursor {
-    0%, 18% { transform: translate(-16px, -16px); }
-    48%, 66% { transform: translate(27px, 17px) scale(.9); }
-    72% { transform: translate(27px, 17px) scale(.72); }
-    80%, 100% { transform: translate(-16px, -16px); }
-}
-
-@keyframes aiConceptFloat {
-    0%, 100% { transform: translate(-50%, -50%); }
-    50% { transform: translate(-50%, calc(-50% - 6px)); }
-}
-
-@keyframes aiConceptConverge {
-    0% { transform: translateX(0); opacity: 0; }
-    20%, 82% { opacity: 1; }
-    100% { transform: translateX(250px); opacity: 0; }
-}
-
-@keyframes aiConceptParticle {
-    from { transform: translate(-3px, 2px) scale(.82); opacity: .65; }
-    to { transform: translate(5px, -4px) scale(1.08); opacity: 1; }
-}
-
-@keyframes aiConceptScan {
-    0%, 100% { left: 8%; opacity: .35; }
-    50% { left: calc(92% - 2px); opacity: 1; }
-}
-
-@media (max-width: 560px) {
-    .ai-concept-response { width: calc(100% - 8px); }
-    .ai-concept-stage { height: 158px; }
-    .ai-concept-node { min-width: 56px; max-width: 70px; padding: 5px 4px; font-size: 8px; }
-    .variant-window .ai-concept-node { min-width: 58px; }
-}
-
 @container (max-width: 360px) {
     .ai-concept-node {
         min-width: 56px;
@@ -2528,473 +1634,6 @@ body.light-mode .welcome-logo span:first-child {
     .variant-device .ai-concept-node-2,
     .variant-device .ai-concept-node-3,
     .variant-converge .ai-concept-node-4 { left: 84%; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .ai-concept-illustration,
-    .ai-concept-node-mark,
-    .ai-concept-flow,
-    .ai-concept-cursor,
-    .ai-concept-gem-core,
-    .ai-concept-particles i {
-        animation: none !important;
-    }
-}
-
-.chat-tool-card-container {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    align-self: flex-start;
-    width: 100%;
-    max-width: 400px;
-}
-
-.chat-tool-card {
-    display: flex;
-    gap: 12px;
-    background-color: var(--Koda-card);
-    border-radius: 12px;
-    padding: 12px;
-    border: 1px solid rgba(128, 128, 128, 0.1);
-}
-
-.chat-tool-card .logo-container {
-    width: 48px;
-    height: 48px;
-    flex-shrink: 0;
-    display: grid;
-    place-items: center;
-    border-radius: 8px;
-    overflow: hidden;
-    background: var(--Koda-bg-light);
-}
-
-.chat-tool-card .tool-logo {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.chat-tool-card .tool-logo-fallback {
-    display: grid;
-    place-items: center;
-    color: var(--Koda-accent);
-    font-size: 15px;
-    font-weight: 900;
-}
-
-.chat-tool-card .info {
-    flex-grow: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-
-.chat-tool-card .tool-name {
-    font-weight: 600;
-    font-size: 15px;
-}
-
-.chat-tool-card .tool-desc {
-    font-size: 13px;
-    color: var(--Koda-text-secondary);
-    margin: 2px 0 8px;
-    line-height: 1.4;
-}
-
-.chat-tool-specializations {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    margin: 0 0 9px;
-}
-
-.chat-tool-specialization {
-    font-size: 11px;
-    line-height: 1.35;
-}
-
-.chat-tool-specialization strong {
-    display: block;
-    color: var(--Koda-text);
-    margin-bottom: 2px;
-}
-
-.chat-tool-specialization span {
-    display: block;
-}
-
-.chat-tool-specialization span {
-    color: var(--Koda-text-secondary);
-}
-
-.chat-tool-card .details-btn {
-    background: var(--Koda-bg-light);
-    color: var(--Koda-text);
-    border: none;
-    padding: 6px 12px;
-    font-size: 12px;
-    border-radius: 20px;
-    cursor: pointer;
-    align-self: flex-start;
-}
-
-.chat-comparison {
-    width: min(720px, 100%);
-    align-self: flex-start;
-}
-
-.chat-comparison-heading {
-    margin: 0 0 10px;
-    font-size: 14px;
-    font-weight: 800;
-    color: var(--Koda-text-secondary);
-}
-
-.chat-comparison-note {
-    margin: 0 0 10px;
-    font-size: 14px;
-    color: var(--Koda-text);
-}
-
-.chat-comparison-note p {
-    margin: 0;
-}
-
-.chat-comparison-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-}
-
-.chat-comparison-tool {
-    min-width: 0;
-    padding: 14px;
-    border: 1px solid rgba(128, 128, 128, 0.2);
-    border-radius: 8px;
-    background: var(--Koda-card);
-}
-
-.chat-comparison-tool-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-}
-
-.chat-comparison-logo,
-.chat-comparison-logo-fallback {
-    width: 44px;
-    height: 44px;
-    flex: 0 0 44px;
-    border-radius: 8px;
-    object-fit: cover;
-    background: var(--Koda-bg-light);
-}
-
-.chat-comparison-logo-fallback {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--Koda-accent);
-    font-size: 15px;
-    font-weight: 900;
-}
-
-.chat-comparison-name {
-    min-width: 0;
-    overflow-wrap: anywhere;
-    font-size: 16px;
-    font-weight: 800;
-}
-
-.chat-comparison-description {
-    margin: 10px 0;
-    color: var(--Koda-text-secondary);
-    font-size: 13px;
-    line-height: 1.45;
-}
-
-.chat-comparison-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 12px;
-}
-
-.chat-comparison-meta span {
-    max-width: 100%;
-    padding: 4px 7px;
-    border-radius: 6px;
-    background: var(--Koda-bg-light);
-    color: var(--Koda-text-secondary);
-    font-size: 11px;
-    font-weight: 700;
-    overflow-wrap: anywhere;
-}
-
-.chat-comparison-specializations {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-}
-
-.chat-comparison-specialization-name {
-    margin-bottom: 5px;
-    font-size: 12px;
-    font-weight: 800;
-}
-
-.chat-comparison-capabilities {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4px;
-}
-
-.chat-comparison-capability {
-    min-width: 0;
-    padding: 5px 3px;
-    border: 1px solid rgba(128, 128, 128, 0.16);
-    border-radius: 6px;
-    text-align: center;
-    font-size: 10px;
-    line-height: 1.25;
-}
-
-.chat-comparison-capability strong,
-.chat-comparison-capability span {
-    display: block;
-    overflow-wrap: anywhere;
-}
-
-.chat-comparison-capability span {
-    margin-top: 2px;
-    color: var(--Koda-text-secondary);
-    font-weight: 800;
-}
-
-.chat-comparison-capability.is-supported span {
-    color: #20a464;
-}
-
-.chat-comparison-missing {
-    color: var(--Koda-text-secondary);
-    font-size: 12px;
-}
-
-.chat-comparison-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-    margin-top: 12px;
-}
-
-.chat-comparison-actions button,
-.chat-comparison-actions a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 30px;
-    padding: 6px 10px;
-    border: 0;
-    border-radius: 6px;
-    background: var(--Koda-bg-light);
-    color: var(--Koda-text);
-    font: inherit;
-    font-size: 11px;
-    font-weight: 800;
-    text-decoration: none;
-    cursor: pointer;
-}
-
-.chat-comparison-summary {
-    margin-top: 10px;
-    padding: 12px 14px;
-    border-left: 3px solid var(--Koda-accent);
-    background: var(--Koda-card);
-    color: var(--Koda-text-secondary);
-    font-size: 13px;
-    line-height: 1.5;
-}
-
-.chat-comparison-summary p {
-    margin: 0 0 8px;
-}
-
-.chat-comparison-summary p:last-child {
-    margin-bottom: 0;
-}
-
-@media (max-width: 640px) {
-    .chat-comparison-grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
-#chat-input-container {
-    background-color: var(--Koda-card);
-    border-radius: 28px;
-    padding: 12px;
-    margin: 0;
-    /* Rimuovo il margin per evitare spazi indesiderati con position fixed */
-    display: flex;
-    align-items: flex-end;
-    gap: 12px;
-    border: 1px solid var(--Koda-bg-light);
-    position: fixed;
-    bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 16px);
-    /* Posizionato sopra la barra di navigazione con margine */
-    left: 16px;
-    right: 16px;
-    z-index: 1000;
-    /* Z-index alto per stare sopra tutto ma sotto la nav */
-    flex-shrink: 0;
-    /* Impedisce che si ridimensioni */
-    transition: border-color 0.3s ease, opacity 0.3s ease, visibility 0.3s ease;
-}
-
-#chatbot-app-container.chat-idle #chat-input-container {
-    position: absolute;
-    top: calc(50% + 58px);
-    bottom: auto;
-    left: 50%;
-    right: auto;
-    width: min(680px, calc(100% - 32px));
-    transform: translate(-50%, -50%);
-    margin: 0;
-    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.24);
-}
-
-.chat-mode-toggle {
-    width: 36px;
-    height: 36px;
-    flex: 0 0 36px;
-    align-self: flex-end;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 50%;
-    background: transparent;
-    color: var(--Koda-text-secondary);
-    cursor: pointer;
-}
-
-.chat-mode-toggle svg {
-    width: 18px;
-    height: 18px;
-}
-
-.chat-mode-toggle[aria-pressed="true"] {
-    color: var(--Koda-accent);
-    border-color: var(--Koda-accent);
-    background: color-mix(in srgb, var(--Koda-accent) 12%, transparent);
-}
-
-.chat-mode-toggle:hover,
-.chat-mode-toggle:focus-visible {
-    color: var(--Koda-accent);
-    border-color: var(--Koda-accent);
-    outline: none;
-}
-
-/* Due pulsanti affiancati (Prompt Optimizer e Traduci): un po' meno spazio tra loro */
-.chat-mode-toggle + .chat-mode-toggle {
-    margin-left: -6px;
-}
-
-/* Lingua di destinazione, visibile solo con Traduci attivo */
-.chat-translate-target {
-    align-self: flex-end;
-    height: 36px;
-    max-width: 132px;
-    padding: 0 10px;
-    border: 1px solid var(--Koda-accent);
-    border-radius: 18px;
-    background: color-mix(in srgb, var(--Koda-accent) 12%, transparent);
-    color: var(--Koda-accent);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    outline: none;
-}
-
-.chat-translate-target option {
-    background: var(--Koda-card);
-    color: var(--Koda-text);
-}
-
-#chat-send-btn.is-stop {
-    background-color: var(--Koda-text);
-    color: var(--Koda-bg);
-}
-
-#chat-send-btn.is-stop svg {
-    width: 16px;
-    height: 16px;
-}
-
-.local-ai-status {
-    position: absolute;
-    left: 14px;
-    bottom: calc(100% + 7px);
-    max-width: calc(100vw - 60px);
-    min-height: 28px;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 6px 9px;
-    border: 1px solid rgba(128, 128, 128, 0.22);
-    border-radius: 8px;
-    background: var(--Koda-card);
-    color: var(--Koda-text-secondary);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1.25;
-    pointer-events: none;
-}
-
-.local-ai-status-dot {
-    width: 7px;
-    height: 7px;
-    flex: 0 0 7px;
-    border-radius: 50%;
-    background: var(--Koda-text-secondary);
-}
-
-.local-ai-status.loading .local-ai-status-dot {
-    background: var(--Koda-accent);
-    animation: local-ai-pulse 1.1s ease-in-out infinite;
-}
-
-.local-ai-status.ready .local-ai-status-dot {
-    background: #22c55e;
-}
-
-@keyframes local-ai-pulse {
-    0%, 100% { opacity: 0.35; transform: scale(0.8); }
-    50% { opacity: 1; transform: scale(1); }
-}
-
-/* NUOVO: Nascondi il chat input quando il menu profilo è aperto */
-body:has(.profile-menu-overlay.visible) #chat-input-container {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-}
-
-#chat-input-container:focus-within {
-    border-color: var(--Koda-accent);
-}
-
-body.light-mode #chat-input-container {
-    border: 1px solid #ddd;
-}
-
-body.light-mode #chat-input-container:focus-within {
-    border-color: var(--Koda-accent);
 }
 
 /* NUOVO: Regole responsive per l'input fisso */
@@ -3034,67 +1673,6 @@ body.light-mode #chat-input-container:focus-within {
     }
 }
 
-@media (max-width: 480px) {
-    #chat-input-container {
-        bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 4px);
-        left: 4px;
-        right: 4px;
-    }
-
-    #chat-messages {
-        padding-top: 65px;
-        /* RIDOTTO: Spazio per l'header su mobile */
-        padding-bottom: calc(var(--bottom-nav-height) + 65px);
-        /* Spazio per nav + input con margini minimi per schermi piccoli */
-    }
-
-    #welcome-screen {
-        bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 74px);
-    }
-
-    #chatbot-app-container.chat-idle #chat-input-container {
-        top: auto;
-        bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 4px);
-        left: 4px;
-        right: 4px;
-        width: auto;
-        transform: none;
-    }
-}
-
-.input-icon-group {
-    display: flex;
-    gap: 8px;
-    padding-bottom: 6px;
-}
-
-.input-icon-btn {
-    background-color: var(--Koda-bg-light);
-    border: none;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    color: var(--Koda-text-secondary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 16px;
-}
-
-#chat-input {
-    flex-grow: 1;
-    min-width: 0;
-    background-color: transparent;
-    border: none;
-    color: var(--Koda-text);
-    font-size: 15px;
-    font-weight: 500;
-    font-family: 'Montserrat', sans-serif;
-    resize: none;
-    padding: 8px 0;
-    line-height: 1.4;
-}
-
 /* Testo dentro le bolle della chat */
 .chat-bubble {
     font-size: 14px;
@@ -3105,249 +1683,6 @@ body.light-mode #chat-input-container:focus-within {
 .chat-bubble.user {
     font-weight: 700;
     /* Il testo dell'utente è più marcato */
-}
-
-#chat-input:focus {
-    outline: none;
-}
-
-#chat-input::placeholder {
-    color: var(--Koda-text-secondary);
-}
-
-#chat-send-btn {
-    background-color: var(--Koda-bg-light);
-    border: none;
-    border-radius: 50%;
-    width: 40px;
-    height: 40px;
-    flex-shrink: 0;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    color: var(--Koda-text);
-    font-size: 20px;
-    cursor: pointer;
-    transition: transform 0.2s, background-color 0.2s;
-    align-self: flex-end;
-}
-
-#chat-send-btn:disabled {
-    background-color: var(--Koda-bg);
-    cursor: not-allowed;
-    color: var(--Koda-text-secondary);
-}
-
-#chat-send-btn:not(:disabled):active {
-    transform: scale(0.9);
-}
-
-#chat-send-btn svg {
-    width: 20px;
-    height: 20px;
-}
-
-/* NUOVI STILI PER IL MENU LATERALE */
-#side-menu-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.6);
-    z-index: 1500;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.3s, visibility 0.3s;
-}
-
-body.light-mode #side-menu-overlay {
-    background: rgba(0, 0, 0, 0.4);
-}
-
-#side-menu-overlay.visible {
-    opacity: 1;
-    visibility: visible;
-}
-
-#side-menu {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 80%;
-    max-width: 320px;
-    height: 100%;
-    background-color: var(--Koda-bg-light);
-    z-index: 1501;
-    transform: translateX(-100%);
-    transition: transform 0.3s ease-out;
-    display: flex;
-    flex-direction: column;
-    padding: 16px;
-    overflow-y: auto;
-}
-
-#side-menu.visible {
-    transform: translateX(0);
-}
-
-.menu-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 24px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--Koda-card);
-}
-
-.menu-header h3 {
-    font-size: 18px;
-}
-
-.new-chat-btn {
-    background-color: var(--Koda-card);
-    color: var(--Koda-text);
-    border: none;
-    border-radius: 8px;
-    padding: 10px 14px;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-.conversation-list {
-    flex-grow: 1;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.conversation-list::-webkit-scrollbar {
-    display: none;
-}
-
-.conversation-item {
-    background: none;
-    border: none;
-    color: var(--Koda-text-secondary);
-    text-align: left;
-    padding: 12px;
-    border-radius: 8px;
-    font-size: 14px;
-    cursor: pointer;
-    transition: background-color 0.2s, color 0.2s;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.conversation-item.active,
-.conversation-item:hover {
-    background-color: var(--Koda-card);
-    color: var(--Koda-text);
-}
-
-
-
-/* Stile pulsante e sezione Cronologia nel menu laterale */
-.side-menu-section-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-    padding: 12px 14px;
-    border: none;
-    background: var(--Koda-card);
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: var(--Koda-text);
-    cursor: pointer;
-    text-align: left;
-    margin-bottom: 12px;
-    transition: background-color 0.2s, color 0.2s;
-}
-
-.side-menu-section-toggle:hover {
-    background-color: var(--Koda-bg);
-    color: var(--Koda-accent);
-}
-
-.side-menu-section-toggle .section-toggle-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.side-menu-section-toggle .section-toggle-chevron {
-    width: 18px;
-    height: 18px;
-    transition: transform 0.2s ease;
-}
-
-.side-menu-section-toggle[aria-expanded="true"] .section-toggle-chevron {
-    transform: rotate(180deg);
-}
-
-.side-menu-section-content[hidden] {
-    display: none;
-}
-
-.side-menu-section-content {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.menu-footer {
-    margin-top: auto;
-    padding-top: 16px;
-    border-top: 1px solid var(--Koda-card);
-    text-align: center;
-    padding-bottom: 10px;
-}
-
-.menu-footer-link {
-    display: block;
-    margin-bottom: 12px;
-    color: var(--Koda-text-secondary);
-    font-size: 12px;
-    text-decoration: none;
-    transition: color .2s;
-}
-.menu-footer-link:hover { color: var(--Koda-accent); }
-
-.menu-section-title {
-    font-size: 12px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--Koda-text-secondary);
-    margin: 4px 2px 8px;
-    flex-shrink: 0;
-}
-
-#delete-all-btn {
-    width: 100%;
-    background: none;
-    border: 1px solid var(--Koda-text-secondary);
-    color: var(--Koda-text-secondary);
-    padding: 12px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: 500;
-    transition: all 0.2s;
-}
-
-#delete-all-btn:hover {
-    background-color: var(--Koda-card);
-    color: var(--Koda-text);
-    border-color: var(--Koda-card);
 }
 
 /* --- STILI PER LE CLASSIFICHE (AGGIUNTI) --- */
@@ -3517,107 +1852,6 @@ body.light-mode #side-menu-overlay {
     cursor: pointer;
 }
 
-.local-ai-download-progress {
-    margin-top: 8px;
-}
-
-.local-ai-download-progress[hidden] {
-    display: none;
-}
-
-.local-ai-download-progress-track {
-    height: 7px;
-    overflow: hidden;
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--Koda-text-secondary) 20%, transparent);
-}
-
-.local-ai-download-progress-fill {
-    width: 100%;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--Koda-accent);
-    transform: scaleX(0);
-    transform-origin: left center;
-    transition: transform 180ms linear;
-    will-change: transform;
-}
-
-.local-ai-download-progress.is-indeterminate .local-ai-download-progress-fill {
-    width: 32%;
-    animation: local-ai-download-indeterminate 1.1s ease-in-out infinite;
-}
-
-.local-ai-consent-panel {
-    width: min(100%, 460px);
-    max-height: min(720px, calc(100dvh - 32px));
-    overflow-y: auto;
-    padding: 24px;
-    border: 1px solid rgba(128, 128, 128, 0.25);
-    border-radius: 8px;
-    background: var(--Koda-card);
-    color: var(--Koda-text);
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
-}
-
-.local-ai-consent-facts {
-    display: grid;
-    gap: 8px;
-    margin: 18px 0;
-}
-
-.local-ai-consent-fact {
-    display: flex;
-    justify-content: space-between;
-    gap: 18px;
-    padding: 10px 0;
-    border-bottom: 1px solid rgba(128, 128, 128, 0.18);
-    font-size: 13px;
-}
-
-.local-ai-consent-fact span {
-    color: var(--Koda-text-secondary);
-}
-
-.local-ai-consent-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-top: 20px;
-}
-
-.local-ai-consent-actions button {
-    min-height: 46px;
-    border: 1px solid rgba(128, 128, 128, 0.3);
-    border-radius: 7px;
-    background: transparent;
-    color: var(--Koda-text);
-    font-size: 14px;
-    font-weight: 800;
-    cursor: pointer;
-}
-
-.local-ai-consent-actions .primary {
-    border-color: var(--Koda-accent);
-    background: var(--Koda-accent);
-    color: #000;
-}
-
-@keyframes local-ai-download-indeterminate {
-    from { transform: translateX(-115%); }
-    to { transform: translateX(340%); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .local-ai-download-progress-fill {
-        transition-duration: 0ms;
-    }
-
-    .local-ai-download-progress.is-indeterminate .local-ai-download-progress-fill {
-        animation-duration: 2s;
-    }
-}
-
 @media (max-width: 480px) {
     #settings-modal .settings-screen {
         padding-right: 18px;
@@ -3629,32 +1863,11 @@ body.light-mode #side-menu-overlay {
         padding-top: 4px !important;
     }
 
-    #settings-modal .settings-profile-label {
-        margin-bottom: 24px !important;
-    }
-}
-
-#settings-modal .input-group,
-#add-app-modal .input-group,
-#replace-featured-modal .input-group,
-#change-password-modal .input-group,
-/* AGGIUNTO */
-#change-nickname-modal .input-group,
-#add-global-tool-modal .input-group,
-#edit-global-tool-modal .input-group {
-    /* AGGIUNTO */
-    margin-bottom: 20px;
-    text-align: left;
 }
 
 #settings-modal label,
 #add-app-modal label,
-#replace-featured-modal label,
-#change-password-modal label,
-/* AGGIUNTO */
-#change-nickname-modal label,
-#add-global-tool-modal label,
-#edit-global-tool-modal label {
+#replace-featured-modal label {
     /* AGGIUNTO */
     display: block;
     font-weight: 600;
@@ -3667,15 +1880,6 @@ body.light-mode #side-menu-overlay {
 #add-app-modal input:not([type="file"]),
 #add-app-modal textarea,
 #replace-featured-modal input,
-#change-password-modal input,
-/* AGGIUNTO */
-#change-nickname-modal input,
-#add-global-tool-modal input,
-#add-global-tool-modal textarea,
-#add-global-tool-modal select,
-#edit-global-tool-modal input,
-#edit-global-tool-modal textarea,
-#edit-global-tool-modal select,
 #create-collection-modal input,
 #rename-collection-modal input {
     width: 100%;
@@ -3754,7 +1958,6 @@ body.light-mode #side-menu-overlay {
     }
 }
 
-
 /* Stili responsive per il modal Aggiungi App Custom */
 #add-app-modal .modal-content {
     max-width: 650px;
@@ -3784,26 +1987,6 @@ body.light-mode #side-menu-overlay {
     padding: 24px 32px 32px;
 }
 
-#add-app-modal .form-section {
-    margin-bottom: 28px;
-}
-
-#add-app-modal .form-section-title {
-    font-size: 16px;
-    font-weight: 600;
-    margin-bottom: 16px;
-    color: var(--Koda-text);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-#add-app-modal .form-section-title svg {
-    width: 20px;
-    height: 20px;
-    fill: var(--Koda-accent);
-}
-
 #add-app-modal .logo-upload-area {
     display: flex;
     flex-direction: column;
@@ -3827,128 +2010,6 @@ body.light-mode #side-menu-overlay {
     border-color: var(--Koda-accent);
 }
 
-#add-app-modal .logo-preview-container {
-    position: relative;
-    width: 140px;
-    height: 140px;
-}
-
-#add-app-modal .logo-placeholder {
-    width: 140px;
-    height: 140px;
-    background: var(--Koda-card);
-    border-radius: 50%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    font-size: 48px;
-    border: 3px solid var(--Koda-bg-light);
-}
-
-#add-app-modal .logo-placeholder-text {
-    font-size: 13px;
-    color: var(--Koda-text-secondary);
-    font-weight: 500;
-}
-
-#add-app-modal .logo-preview-img {
-    width: 140px;
-    height: 140px;
-    object-fit: cover;
-    border-radius: 50%;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-    border: 3px solid var(--Koda-bg-light);
-}
-
-#add-app-modal .logo-change-btn {
-    position: absolute;
-    bottom: -8px;
-    right: -8px;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: var(--Koda-accent);
-    border: 3px solid var(--Koda-card);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: transform 0.2s;
-}
-
-#add-app-modal .logo-change-btn:hover {
-    transform: scale(1.1);
-}
-
-#add-app-modal .logo-change-btn svg {
-    width: 18px;
-    height: 18px;
-    fill: #000;
-}
-
-#add-app-modal .logo-upload-hint {
-    text-align: center;
-    color: var(--Koda-text-secondary);
-    font-size: 13px;
-    line-height: 1.5;
-}
-
-#add-app-modal .form-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-}
-
-#add-app-modal .modal-footer {
-    padding: 20px 32px;
-    border-top: 1px solid rgba(128, 128, 128, 0.15);
-    display: flex;
-    gap: 12px;
-    justify-content: space-between;
-    position: sticky;
-    bottom: 0;
-    background: var(--Koda-card);
-}
-
-#add-app-modal .button-secondary {
-    background: none;
-    border: 1px solid var(--Koda-text-secondary);
-    color: var(--Koda-text);
-    padding: 12px 24px;
-    border-radius: 24px;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-    flex: 1;
-}
-
-#add-app-modal .button-secondary:hover {
-    background-color: var(--Koda-bg-light);
-    border-color: var(--Koda-text);
-}
-
-#add-app-modal .button-primary {
-    background-color: var(--Koda-accent);
-    color: #000;
-    border: none;
-    padding: 12px 32px;
-    border-radius: 24px;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-    flex: 1;
-}
-
-#add-app-modal .button-primary:hover {
-    background-color: #1ed760;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(29, 185, 84, 0.3);
-}
-
 @media (max-width: 768px) {
     #add-app-modal .modal-content {
         width: 95%;
@@ -3956,15 +2017,11 @@ body.light-mode #side-menu-overlay {
     }
 
     #add-app-modal .modal-header,
-    #add-app-modal .modal-body,
-    #add-app-modal .modal-footer {
+#add-app-modal .modal-body {
         padding-left: 24px;
         padding-right: 24px;
     }
 
-    #add-app-modal .form-row {
-        grid-template-columns: 1fr;
-    }
 }
 
 @media (max-width: 480px) {
@@ -3976,8 +2033,7 @@ body.light-mode #side-menu-overlay {
     }
 
     #add-app-modal .modal-header,
-    #add-app-modal .modal-body,
-    #add-app-modal .modal-footer {
+#add-app-modal .modal-body {
         padding-left: 20px;
         padding-right: 20px;
     }
@@ -3989,10 +2045,6 @@ body.light-mode #side-menu-overlay {
 
     #add-app-modal .modal-header h2 {
         font-size: 20px;
-    }
-
-    #add-app-modal .input-group {
-        margin-bottom: 14px;
     }
 
     #add-app-modal label {
@@ -4009,35 +2061,6 @@ body.light-mode #side-menu-overlay {
         padding: 24px 16px;
     }
 
-    #add-app-modal .logo-preview-container,
-    #add-app-modal .logo-placeholder,
-    #add-app-modal .logo-preview-img {
-        width: 120px;
-        height: 120px;
-    }
-
-    #add-app-modal .button-secondary,
-    #add-app-modal .button-primary {
-        padding: 14px 20px;
-        font-size: 14px;
-    }
-}
-
-/* Stili specifici per il modal Aggiungi AI - Fullscreen */
-#add-global-tool-modal .modal-content,
-#edit-global-tool-modal .modal-content {
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    max-height: none;
-    overflow-y: auto;
-    margin: 0;
-    border-radius: 0;
-    padding: 24px;
-}
-
-.add-ai-form {
-    padding-top: 24px;
 }
 
 /* Responsive design per il modal */
@@ -4076,50 +2099,6 @@ body.light-mode #side-menu-overlay {
 
 @media (max-width: 480px) {
 
-    #add-global-tool-modal .modal-content,
-    #edit-global-tool-modal .modal-content {
-        padding: 16px;
-    }
-
-    .add-ai-form {
-        padding-top: 12px;
-    }
-
-    #add-global-tool-modal .input-group,
-    #edit-global-tool-modal .input-group {
-        margin-bottom: 14px;
-    }
-
-    #add-global-tool-modal input,
-    #add-global-tool-modal textarea,
-    #add-global-tool-modal select,
-    #edit-global-tool-modal input,
-    #edit-global-tool-modal textarea,
-    #edit-global-tool-modal select {
-        padding: 12px 14px;
-        font-size: 16px;
-        border-radius: 10px;
-    }
-
-    #add-global-tool-modal label,
-    #edit-global-tool-modal label {
-        font-size: 14px;
-        margin-bottom: 8px;
-    }
-
-    #add-global-tool-modal h2,
-    #edit-global-tool-modal h2 {
-        font-size: 18px;
-        margin-bottom: 12px;
-    }
-
-    #add-global-tool-modal .button,
-    #edit-global-tool-modal .button {
-        padding: 14px 20px;
-        font-size: 16px;
-        margin-top: 8px;
-    }
-
     .modal-close-btn {
         font-size: 20px;
         top: 10px;
@@ -4127,12 +2106,6 @@ body.light-mode #side-menu-overlay {
     }
 }
 
-#add-global-tool-modal input:focus,
-#add-global-tool-modal textarea:focus,
-#add-global-tool-modal select:focus,
-#edit-global-tool-modal input:focus,
-#edit-global-tool-modal textarea:focus,
-#edit-global-tool-modal select:focus,
 #create-collection-modal input:focus,
 #rename-collection-modal input:focus,
 .playlist-modal .playlist-input:focus {
@@ -4140,58 +2113,6 @@ body.light-mode #side-menu-overlay {
     outline: none;
     border-color: var(--Koda-accent);
     box-shadow: 0 0 0 3px rgba(29, 185, 84, 0.3);
-}
-
-#add-global-tool-modal textarea,
-#edit-global-tool-modal textarea {
-    min-height: 100px;
-    resize: vertical;
-    line-height: 1.5;
-}
-
-#add-global-tool-modal select,
-#edit-global-tool-modal select {
-    cursor: pointer;
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
-    background-position: right 12px center;
-    background-repeat: no-repeat;
-    background-size: 16px;
-    padding-right: 40px;
-}
-
-.checkbox-group {
-    margin: 24px 0 32px 0;
-}
-
-.checkbox-wrapper {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 16px;
-    background-color: var(--Koda-bg-light);
-    border-radius: 12px;
-    border: 1px solid rgba(128, 128, 128, 0.2);
-    transition: background-color 0.2s ease;
-}
-
-.checkbox-wrapper:hover {
-    background-color: var(--Koda-card);
-}
-
-.checkbox-wrapper input[type="checkbox"] {
-    width: 20px;
-    height: 20px;
-    margin: 0;
-    cursor: pointer;
-    accent-color: var(--Koda-accent);
-}
-
-.checkbox-wrapper label {
-    margin: 0;
-    cursor: pointer;
-    font-weight: 500;
-    font-size: 16px;
 }
 
 /* Style for file input */
@@ -4238,52 +2159,12 @@ body.light-mode #side-menu-overlay {
     /* Placeholder background */
 }
 
-
 #settings-modal .button,
 #add-app-modal .button,
 #replace-featured-modal .button {
     /* Added replace modal */
     width: 100%;
     margin-top: 8px;
-}
-
-hr.modal-divider {
-    border: none;
-    border-top: 1px solid var(--Koda-card);
-    margin: 24px 0;
-}
-
-.toast-message {
-    position: fixed;
-    bottom: 90px;
-    left: 50%;
-    transform: translateX(-50%);
-    background-color: var(--Koda-accent);
-    color: black;
-    padding: 12px 20px;
-    border-radius: 25px;
-    font-size: 14px;
-    font-weight: 600;
-    z-index: 3000;
-    opacity: 0;
-    transition: opacity 0.3s, transform 0.3s;
-    pointer-events: none;
-    /* Allow clicks to pass through */
-}
-
-.toast-message.show {
-    opacity: 1;
-    transform: translate(-50%, -10px);
-}
-
-/* Styles for Add App button in Library */
-#add-app-button {
-    width: calc(100% - 32px);
-    /* Full width minus padding */
-    margin: 16px auto 24px;
-    /* Center and add spacing */
-    display: block;
-    /* Ensure it takes full width */
 }
 
 /* Styles for User Featured section */
@@ -4317,8 +2198,6 @@ hr.modal-divider {
 .user-featured-section .tool-card-grid {
     text-align: center;
 }
-
-
 
 /* Style for the edit icon on featured user apps */
 .edit-icon {
@@ -4455,78 +2334,6 @@ body.light-mode .edit-icon svg {
     }
 }
 
-/* Stili per la modalità selezione multipla */
-.selection-bar {
-    position: sticky;
-    top: 64px;
-    background: var(--Koda-accent);
-    color: #000;
-    padding: 12px 16px;
-    z-index: 100;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-    animation: slideDown 0.3s ease;
-}
-
-@keyframes slideDown {
-    from {
-        transform: translateY(-100%);
-        opacity: 0;
-    }
-
-    to {
-        transform: translateY(0);
-        opacity: 1;
-    }
-}
-
-.selection-bar-content {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    max-width: 1200px;
-    margin: 0 auto;
-}
-
-.selection-bar-content span {
-    font-weight: 600;
-    font-size: 16px;
-}
-
-.selection-bar-actions {
-    display: flex;
-    gap: 12px;
-}
-
-.selection-bar-btn {
-    background: rgba(0, 0, 0, 0.2);
-    color: #000;
-    border: none;
-    padding: 8px 16px;
-    border-radius: 20px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    transition: all 0.2s;
-}
-
-.selection-bar-btn:hover:not(:disabled) {
-    background: rgba(0, 0, 0, 0.3);
-    transform: scale(1.05);
-}
-
-.selection-bar-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.selection-bar-btn svg {
-    width: 16px;
-    height: 16px;
-}
-
 /* Checkbox per selezione multipla (grid view) */
 .selection-checkbox {
     position: absolute;
@@ -4609,106 +2416,12 @@ body.light-mode .edit-icon svg {
     cursor: default;
 }
 
-@media (max-width: 480px) {
-    .selection-bar-content {
-        flex-direction: column;
-        gap: 12px;
-        align-items: stretch;
-    }
-
-    .selection-bar-actions {
-        justify-content: center;
-    }
-}
-
 /* Styles for the Replace Featured Modal */
 #replace-featured-modal .modal-content {
     max-height: 80vh;
     /* Limit height */
     overflow-y: auto;
     /* Add scroll if needed */
-}
-
-#replace-featured-modal .tool-list-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px;
-    border-bottom: 1px solid var(--Koda-bg-light);
-    cursor: pointer;
-    text-align: left;
-}
-
-#replace-featured-modal .tool-list-item:last-child {
-    border-bottom: none;
-}
-
-#replace-featured-modal .tool-list-item:hover {
-    background-color: var(--Koda-bg-light);
-}
-
-#replace-featured-modal .tool-list-item img {
-    width: 40px;
-    height: 40px;
-    border-radius: 4px;
-    object-fit: cover;
-    flex-shrink: 0;
-}
-
-#replace-featured-modal .tool-list-item .info {
-    flex-grow: 1;
-}
-
-#replace-featured-modal .tool-list-item .tool-name {
-    font-size: 15px;
-    font-weight: 500;
-}
-
-#replace-featured-modal .tool-list-item .tool-subtext {
-    font-size: 12px;
-    color: var(--Koda-text-secondary);
-}
-
-/* Styles for AI Suggestions and User Search */
-.ai-suggestion-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background-color: var(--Koda-card);
-    border-radius: 8px;
-    padding: 12px;
-    margin-bottom: 8px;
-    border: 1px solid rgba(128, 128, 128, 0.1);
-}
-
-.suggestion-content {
-    flex-grow: 1;
-}
-
-.suggestion-text {
-    font-size: 14px;
-    color: var(--Koda-text);
-    margin-bottom: 4px;
-}
-
-.suggestion-date {
-    font-size: 12px;
-    color: var(--Koda-text-secondary);
-}
-
-.remove-suggestion-btn {
-    background: none;
-    border: none;
-    color: var(--Koda-text-secondary);
-    font-size: 18px;
-    cursor: pointer;
-    padding: 4px 8px;
-    border-radius: 4px;
-    transition: color 0.2s;
-}
-
-.remove-suggestion-btn:hover {
-    color: #ff4444;
 }
 
 .user-info {
@@ -4727,35 +2440,6 @@ body.light-mode .edit-icon svg {
     color: var(--Koda-text-secondary);
 }
 
-.view-suggestions-btn {
-    background-color: var(--Koda-accent);
-    color: #000;
-    border: none;
-    padding: 8px 16px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-.view-suggestions-btn:hover {
-    background-color: #1ed760;
-}
-
-.suggestions-list {
-    max-height: 400px;
-    overflow-y: auto;
-}
-
-.suggestion-item {
-    background-color: var(--Koda-bg-light);
-    border-radius: 8px;
-    padding: 12px;
-    margin-bottom: 8px;
-    border: 1px solid rgba(128, 128, 128, 0.1);
-}
-
 .user-info {
     flex: 1;
 }
@@ -4769,25 +2453,6 @@ body.light-mode .edit-icon svg {
 .user-suggestions-count {
     font-size: 12px;
     color: var(--Koda-text-secondary);
-}
-
-.view-suggestions-btn {
-    background: var(--Koda-green);
-    color: white;
-    border: none;
-    border-radius: 6px;
-    padding: 6px 12px;
-    font-size: 12px;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-.view-suggestions-btn:hover {
-    background: var(--Koda-green-hover);
-}
-
-.search-results-container {
-    min-height: 200px;
 }
 
 .user-info {
@@ -4821,24 +2486,6 @@ body.light-mode .edit-icon svg {
     font-size: 14px;
 }
 
-.view-suggestions-btn {
-    background: var(--Koda-green);
-    color: white;
-    border: none;
-    border-radius: 8px;
-    padding: 8px 16px;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    white-space: nowrap;
-}
-
-.view-suggestions-btn:hover {
-    background: var(--Koda-green-hover);
-    transform: scale(1.05);
-}
-
 #empty-state {
     display: flex;
     align-items: center;
@@ -4849,177 +2496,6 @@ body.light-mode .edit-icon svg {
     padding: 40px 20px;
     min-height: 50vh;
     line-height: 1.5;
-}
-
-/* AI Suggestions Grid and Cards */
-.suggestions-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 16px;
-    margin-top: 16px;
-}
-
-.suggestion-item.new-format {
-    background: var(--Koda-card-bg);
-    border-radius: 12px;
-    padding: 20px;
-    border: 1px solid var(--Koda-border);
-    transition: all 0.3s ease;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.suggestion-item.new-format:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-    border-color: var(--Koda-green);
-}
-
-.suggestion-header {
-    margin-bottom: 12px;
-}
-
-.suggestion-app-name {
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--Koda-text-primary);
-    margin: 0 0 8px 0;
-}
-
-.suggestion-meta {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
-.suggestion-category,
-.suggestion-country {
-    background: var(--Koda-green);
-    color: white;
-    padding: 4px 8px;
-    border-radius: 12px;
-    font-size: 11px;
-    font-weight: 500;
-}
-
-.suggestion-description {
-    color: var(--Koda-text-secondary);
-    font-size: 14px;
-    line-height: 1.5;
-    margin-bottom: 16px;
-}
-
-.suggestion-actions {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.suggestion-website-btn {
-    background: var(--Koda-green);
-    color: white;
-    text-decoration: none;
-    padding: 6px 12px;
-    border-radius: 6px;
-    font-size: 12px;
-    font-weight: 500;
-    transition: all 0.3s ease;
-}
-
-.suggestion-website-btn:hover {
-    background: var(--Koda-green-hover);
-    transform: scale(1.05);
-}
-
-.suggestion-date {
-    font-size: 12px;
-    color: var(--Koda-text-secondary);
-}
-
-.remove-suggestion-btn {
-    background: #ff6b6b;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    padding: 6px 12px;
-    font-size: 12px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-}
-
-.remove-suggestion-btn:hover {
-    background: #ff5252;
-    transform: scale(1.05);
-}
-
-/* Form Styles for AI Suggestion Modal */
-.form-group {
-    margin-bottom: 20px;
-}
-
-.form-group label {
-    display: block;
-    margin-bottom: 8px;
-    font-weight: 600;
-    color: var(--Koda-text);
-    font-size: 14px;
-}
-
-.form-group input,
-.form-group textarea,
-.form-group select {
-    width: 100%;
-    padding: 14px 16px;
-    border: 1px solid rgba(128, 128, 128, 0.2);
-    border-radius: 8px;
-    background: var(--Koda-bg-light);
-    color: var(--Koda-text);
-    font-size: 16px;
-    transition: all 0.3s ease;
-    box-sizing: border-box;
-    font-family: var(--font-family);
-}
-
-.form-group input:focus,
-.form-group textarea:focus,
-.form-group select:focus {
-    outline: none;
-    border-color: var(--Koda-accent);
-    box-shadow: 0 0 0 3px rgba(29, 185, 84, 0.1);
-    background: var(--Koda-card);
-}
-
-.form-group textarea {
-    min-height: 80px;
-    resize: vertical;
-    line-height: 1.5;
-}
-
-.form-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-}
-
-.form-actions {
-    display: flex;
-    gap: 12px;
-    justify-content: flex-end;
-    margin-top: 32px;
-    flex-wrap: wrap;
-}
-
-.button.secondary {
-    background: var(--Koda-card);
-    color: var(--Koda-text);
-    border: 1px solid rgba(128, 128, 128, 0.2);
-    padding: 12px 24px;
-    border-radius: 50px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
 }
 
 .button.primary {
@@ -5036,17 +2512,11 @@ body.light-mode .edit-icon svg {
     letter-spacing: 0.5px;
 }
 
-.button.secondary:hover {
-    background: var(--Koda-bg-light);
-    transform: translateY(-1px);
-}
-
 .button.primary:hover {
     background: #1ed760;
     transform: translateY(-1px);
 }
 
-.button.secondary:active,
 .button.primary:active {
     transform: translateY(0);
 }
@@ -5059,27 +2529,6 @@ body.light-mode .edit-icon svg {
 
 .button:disabled:hover {
     transform: none !important;
-}
-
-/* AI Suggestion Modal Specific Styles */
-#add-ai-suggestion-modal .modal-content {
-    max-width: 500px;
-    width: 90%;
-    max-height: 90vh;
-    overflow-y: auto;
-    padding: 32px;
-}
-
-#add-ai-suggestion-modal h2 {
-    font-size: 24px;
-    font-weight: 700;
-    margin-bottom: 24px;
-    color: var(--Koda-text);
-    text-align: center;
-}
-
-#add-ai-suggestion-modal form {
-    margin-top: 24px;
 }
 
 /* Responsive adjustments for mobile */
@@ -5113,29 +2562,6 @@ body.light-mode .edit-icon svg {
     .form-group select {
         padding: 16px;
         font-size: 16px;
-    }
-}
-
-@media (max-width: 480px) {
-    #add-ai-suggestion-modal .modal-content {
-        width: 100%;
-        margin: 10px;
-        padding: 20px;
-        border-radius: 12px;
-    }
-
-    #add-ai-suggestion-modal h2 {
-        font-size: 20px;
-        margin-bottom: 20px;
-    }
-
-    .form-group {
-        margin-bottom: 16px;
-    }
-
-    .form-group label {
-        font-size: 13px;
-        margin-bottom: 6px;
     }
 }
 
@@ -5193,17 +2619,6 @@ body.light-mode .edit-icon svg {
     position: relative;
 }
 
-.online-indicator {
-    position: absolute;
-    bottom: 2px;
-    right: 2px;
-    width: 12px;
-    height: 12px;
-    background-color: #4CAF50;
-    border-radius: 50%;
-    border: 2px solid var(--Koda-bg-light);
-}
-
 .user-chat-info h3 {
     font-size: 18px;
     font-weight: 600;
@@ -5214,20 +2629,6 @@ body.light-mode .edit-icon svg {
     font-size: 14px;
     color: var(--Koda-text-secondary);
     margin: 0;
-}
-
-/* Privacy Link Styles */
-.privacy-link {
-    font-size: 16px;
-    color: var(--Koda-accent);
-    text-decoration: underline;
-    font-weight: 700;
-    cursor: pointer;
-    transition: color 0.2s;
-}
-
-.privacy-link:hover {
-    color: #1ed760;
 }
 
 /* Privacy Modal Styles */
@@ -5254,31 +2655,6 @@ body.light-mode .edit-icon svg {
     visibility: visible;
 }
 
-.privacy-modal-content {
-    background: var(--Koda-card);
-    padding: 32px 24px;
-    border-radius: 16px;
-    width: 100%;
-    max-width: 700px;
-    max-height: 85vh;
-    overflow-y: auto;
-    position: relative;
-}
-
-.privacy-modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 24px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid rgba(128, 128, 128, 0.2);
-}
-
-.privacy-modal-title {
-    font-size: 24px;
-    font-weight: 700;
-}
-
 .privacy-modal-close {
     background: none;
     border: none;
@@ -5291,27 +2667,6 @@ body.light-mode .edit-icon svg {
 
 .privacy-modal-close:hover {
     color: var(--Koda-text);
-}
-
-.privacy-modal-body {
-    font-size: 14px;
-    line-height: 1.8;
-    color: var(--Koda-text);
-}
-
-.privacy-modal-body h3 {
-    font-size: 18px;
-    font-weight: 600;
-    margin-top: 24px;
-    margin-bottom: 12px;
-}
-
-.privacy-modal-body p {
-    margin-bottom: 16px;
-}
-
-.privacy-modal-body strong {
-    font-weight: 600;
 }
 
 /* Privacy Reminder Modal Styles */
@@ -5336,58 +2691,6 @@ body.light-mode .edit-icon svg {
 .privacy-reminder-modal.visible {
     opacity: 1;
     visibility: visible;
-}
-
-.privacy-reminder-content {
-    background: var(--Koda-card);
-    padding: 32px 24px;
-    border-radius: 16px;
-    width: 100%;
-    max-width: 500px;
-    text-align: center;
-}
-
-.privacy-reminder-icon {
-    font-size: 48px;
-    margin-bottom: 16px;
-}
-
-.privacy-reminder-title {
-    font-size: 22px;
-    font-weight: 700;
-    margin-bottom: 16px;
-}
-
-.privacy-reminder-message {
-    font-size: 14px;
-    color: var(--Koda-text-secondary);
-    margin-bottom: 24px;
-    line-height: 1.6;
-}
-
-.privacy-reminder-checkbox {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    margin-bottom: 24px;
-}
-
-.privacy-reminder-checkbox input[type="checkbox"] {
-    width: 18px;
-    height: 18px;
-    cursor: pointer;
-}
-
-.privacy-reminder-checkbox label {
-    font-size: 14px;
-    cursor: pointer;
-}
-
-.privacy-reminder-actions {
-    display: flex;
-    gap: 12px;
-    justify-content: center;
 }
 
 .privacy-read-btn {
@@ -5425,30 +2728,6 @@ body.light-mode .edit-icon svg {
 }
 
 @media (max-width: 480px) {
-    .privacy-modal-content {
-        padding: 24px 20px;
-        max-height: 90vh;
-    }
-
-    .privacy-modal-title {
-        font-size: 20px;
-    }
-
-    .privacy-modal-body {
-        font-size: 13px;
-    }
-
-    .privacy-reminder-content {
-        padding: 24px 20px;
-    }
-
-    .privacy-reminder-title {
-        font-size: 20px;
-    }
-
-    .privacy-reminder-actions {
-        flex-direction: column;
-    }
 
     .privacy-read-btn,
     .privacy-continue-btn {
@@ -5480,13 +2759,6 @@ body.light-mode .edit-icon svg {
     border-bottom-right-radius: 4px;
 }
 
-.user-chat-message.received {
-    background-color: var(--Koda-card);
-    color: var(--Koda-text);
-    align-self: flex-start;
-    border-bottom-left-radius: 4px;
-}
-
 /* Contenitore per orario e ricevuta di lettura */
 .user-chat-message-meta {
     display: flex;
@@ -5501,63 +2773,6 @@ body.light-mode .edit-icon svg {
 .user-chat-message-time {
     font-size: 12px;
     /* Rimuoviamo il margine perché gestito dal contenitore flex */
-}
-
-/* Stile per l'icona dell'occhio */
-.message-read-receipt {
-    display: flex;
-    align-items: center;
-}
-
-.message-read-receipt svg {
-    fill: currentColor;
-    /* Eredita il colore del testo (nero nel fumetto verde) */
-}
-
-/* Stili per l'indicatore di typing */
-.typing-indicator {
-    opacity: 0.8;
-}
-
-.typing-dots {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-}
-
-.typing-dots span {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background-color: var(--Koda-text-secondary);
-    animation: typing-pulse 1.4s infinite ease-in-out;
-}
-
-.typing-dots span:nth-child(1) {
-    animation-delay: -0.32s;
-}
-
-.typing-dots span:nth-child(2) {
-    animation-delay: -0.16s;
-}
-
-.typing-dots span:nth-child(3) {
-    animation-delay: 0s;
-}
-
-@keyframes typing-pulse {
-
-    0%,
-    80%,
-    100% {
-        transform: scale(0.8);
-        opacity: 0.5;
-    }
-
-    40% {
-        transform: scale(1);
-        opacity: 1;
-    }
 }
 
 .user-chat-input-container {
@@ -5633,10 +2848,6 @@ body.light-mode .edit-icon svg {
 
 .user-chat-item:hover {
     background-color: var(--Koda-card);
-}
-
-.user-chat-item.unread {
-    background-color: rgba(29, 185, 84, 0.1);
 }
 
 .user-chat-item-avatar {
@@ -5786,54 +2997,6 @@ body.light-mode .edit-icon svg {
     }
 }
 
-.chat-search-container {
-    padding: 16px;
-    /* MODIFICATO: Aggiunto padding verticale per dare più spazio */
-    background-color: var(--Koda-bg);
-}
-
-.chat-search-input {
-    width: 100%;
-    padding: 14px 16px;
-    font-size: 16px;
-    background-color: var(--Koda-card);
-    border: 1px solid var(--Koda-card);
-    border-radius: 8px;
-    color: var(--Koda-text);
-    box-sizing: border-box;
-}
-
-.chat-search-input::placeholder {
-    color: var(--Koda-text-secondary);
-}
-
-.chat-filters-container {
-    padding: 0 16px 16px;
-    display: flex;
-    gap: 8px;
-}
-
-.simple-chat-search-item {
-    padding: 12px 16px;
-    background-color: var(--Koda-card);
-    border-radius: 8px;
-    margin-bottom: 8px;
-    cursor: pointer;
-    transition: background-color 0.2s;
-    font-size: 16px;
-    font-weight: 500;
-}
-
-.simple-chat-search-item:hover {
-    background-color: var(--Koda-bg-light);
-}
-
-.chat-search-results {
-    flex: 1;
-    overflow-y: auto;
-    padding: 0 16px;
-}
-
 /* --- RESPONSIVE FIX PER MOBILE --- */
 @media (max-width: 480px) {
     .top-bar {
@@ -5872,20 +3035,6 @@ body.light-mode .edit-icon svg {
     .user-chat-header {
         padding: 12px;
     }
-}
-
-/* NUOVO: Stili per l'iniziale nelle card dei suggerimenti */
-.suggestion-initial-container {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.suggestion-initial {
-    font-size: 48px;
-    font-weight: 700;
-    color: var(--Koda-text);
-    line-height: 1;
 }
 
 /* --- NUOVI STILI PER LA LIBRERIA (STILE Koda) --- */
@@ -5928,49 +3077,6 @@ body.light-mode .edit-icon svg {
 
 #library-content-list .tool-card-list:hover {
     background-color: var(--Koda-bg-light);
-}
-
-/* Stile per la card dei suggerimenti nella nuova lista verticale */
-.suggestion-list-item {
-    background-color: var(--Koda-card);
-    border-radius: 8px;
-    padding: 12px;
-    margin-bottom: 12px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.suggestion-list-info {
-    flex-grow: 1;
-}
-
-.suggestion-list-app-name {
-    font-size: 16px;
-    font-weight: 600;
-    margin-bottom: 4px;
-}
-
-.suggestion-list-desc {
-    font-size: 13px;
-    color: var(--Koda-text-secondary);
-    line-height: 1.4;
-}
-
-.suggestion-list-actions .remove-suggestion-btn {
-    background: none;
-    border: none;
-    color: var(--Koda-text-secondary);
-    font-size: 20px;
-    cursor: pointer;
-    padding: 8px;
-    border-radius: 50%;
-    transition: color 0.2s, background-color 0.2s;
-}
-
-.suggestion-list-actions .remove-suggestion-btn:hover {
-    color: #ff6b6b;
-    background-color: rgba(255, 107, 107, 0.1);
 }
 
 /* NUOVO: Stile per il messaggio di stato vuoto nella Libreria */
@@ -6114,20 +3220,6 @@ body.light-mode .edit-icon svg {
     -webkit-box-orient: vertical;
 }
 
-/* NUOVO: Stili per l'iniziale nelle card dei suggerimenti */
-.suggestion-initial-container {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.suggestion-initial {
-    font-size: 48px;
-    font-weight: 700;
-    color: var(--Koda-text);
-    line-height: 1;
-}
-
 /* --- NUOVI STILI PER LA LIBRERIA (STILE Koda) --- */
 #library-filters-container {
     padding: 8px 16px 16px 16px;
@@ -6148,49 +3240,6 @@ body.light-mode .edit-icon svg {
     background-color: var(--Koda-bg-light);
 }
 
-/* Stile per la card dei suggerimenti nella nuova lista verticale */
-.suggestion-list-item {
-    background-color: var(--Koda-card);
-    border-radius: 8px;
-    padding: 12px;
-    margin-bottom: 12px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.suggestion-list-info {
-    flex-grow: 1;
-}
-
-.suggestion-list-app-name {
-    font-size: 16px;
-    font-weight: 600;
-    margin-bottom: 4px;
-}
-
-.suggestion-list-desc {
-    font-size: 13px;
-    color: var(--Koda-text-secondary);
-    line-height: 1.4;
-}
-
-.suggestion-list-actions .remove-suggestion-btn {
-    background: none;
-    border: none;
-    color: var(--Koda-text-secondary);
-    font-size: 20px;
-    cursor: pointer;
-    padding: 8px;
-    border-radius: 50%;
-    transition: color 0.2s, background-color 0.2s;
-}
-
-.suggestion-list-actions .remove-suggestion-btn:hover {
-    color: #ff6b6b;
-    background-color: rgba(255, 107, 107, 0.1);
-}
-
 /* NUOVO: Stile per il messaggio di stato vuoto nella Libreria */
 .library-empty-state-prompt {
     padding: 40px 20px;
@@ -6199,30 +3248,6 @@ body.light-mode .edit-icon svg {
     font-weight: 500;
     color: var(--Koda-accent);
     line-height: 1.6;
-}
-
-/* Toast Message Styles */
-.toast-message {
-    position: fixed;
-    top: 20px;
-    right: 20px;
-    background-color: var(--Koda-card);
-    color: var(--Koda-text);
-    padding: 16px 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-    z-index: 10000;
-    opacity: 0;
-    transform: translateX(100%);
-    transition: all 0.3s ease;
-    max-width: 300px;
-    word-wrap: break-word;
-    border-left: 4px solid var(--Koda-accent);
-}
-
-.toast-message.show {
-    opacity: 1;
-    transform: translateX(0);
 }
 
 /* Toast responsive adjustments */
@@ -6460,11 +3485,6 @@ body.light-mode .edit-icon svg {
     position: sticky;
     top: 0;
     z-index: 100;
-}
-
-#video-catalog-modal .privacy-link {
-    pointer-events: none;
-    cursor: default;
 }
 
 #video-catalog-modal .modal-header {
@@ -6891,25 +3911,6 @@ body.light-mode .edit-icon svg {
 
 #cinema-fab-btn svg {
     fill: #000;
-}
-
-/* Pulsante normale per i modal */
-.create-playlist-btn {
-    width: 100%;
-    padding: 16px;
-    background-color: var(--Koda-accent);
-    color: #000;
-    border: none;
-    border-radius: 12px;
-    font-size: 16px;
-    font-weight: 600;
-    cursor: pointer;
-    margin-bottom: 20px;
-    transition: background-color 0.2s;
-}
-
-.create-playlist-btn:hover {
-    background-color: #1ed760;
 }
 
 .playlist-list {
@@ -7530,35 +4531,6 @@ body.light-mode .filter-btn.active {
     background-color: #1ed760;
 }
 
-/* Layout a griglia per le card */
-.grid-view-container {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
-    padding: 0 16px;
-}
-
-@media (min-width: 768px) {
-    .grid-view-container {
-        grid-template-columns: repeat(3, 1fr);
-    }
-}
-
-@media (min-width: 1024px) {
-    .grid-view-container {
-        grid-template-columns: repeat(4, 1fr);
-    }
-}
-
-.grid-view-container #empty-state {
-    grid-column: 1 / -1;
-    display: flex !important;
-    justify-content: center !important;
-    align-items: center !important;
-    text-align: center !important;
-    width: 100%;
-}
-
 /* Card collezione */
 .collection-card {
     background: var(--Koda-bg-light);
@@ -7653,48 +4625,6 @@ body.light-mode .filter-btn.active {
 .collection-count {
     font-size: 13px;
     color: var(--Koda-text-secondary);
-}
-
-/* Card per creare nuova collezione */
-.create-collection-card {
-    background: var(--Koda-card);
-    border: 2px dashed var(--Koda-text-secondary);
-    border-radius: 8px;
-    aspect-ratio: 1 / 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    gap: 12px;
-}
-
-.create-collection-card:hover {
-    border-color: var(--Koda-accent);
-    background: var(--Koda-bg-light);
-}
-
-.create-collection-card svg {
-    width: 48px;
-    height: 48px;
-    fill: var(--Koda-text-secondary);
-    transition: all 0.2s ease;
-}
-
-.create-collection-card:hover svg {
-    fill: var(--Koda-accent);
-    transform: scale(1.1);
-}
-
-.create-collection-text {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--Koda-text-secondary);
-}
-
-.create-collection-card:hover .create-collection-text {
-    color: var(--Koda-accent);
 }
 
 /* Menu contestuale collezione */
@@ -7884,24 +4814,6 @@ body.light-mode .filter-btn.active {
     opacity: 1;
 }
 
-.create-new-collection-btn {
-    width: 100%;
-    padding: 12px;
-    background: var(--Koda-accent);
-    color: #000;
-    border: none;
-    border-radius: 20px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    margin-top: 12px;
-    transition: background 0.2s ease;
-}
-
-.create-new-collection-btn:hover {
-    background: #1ed760;
-}
-
 /* Vista dettaglio collezione */
 .collection-detail-header {
     padding: 20px 16px;
@@ -8055,44 +4967,6 @@ body.light-mode .filter-btn.active {
     }
 }
 
-.dice-face {
-    position: absolute;
-    width: 150px;
-    height: 150px;
-    background: linear-gradient(135deg, #1db954 0%, #1ed760 100%);
-    border: 3px solid rgba(255, 255, 255, 0.3);
-    border-radius: 20px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-size: 60px;
-    box-shadow: 0 0 20px rgba(29, 185, 84, 0.5);
-}
-
-.dice-face.front {
-    transform: rotateY(0deg) translateZ(75px);
-}
-
-.dice-face.back {
-    transform: rotateY(180deg) translateZ(75px);
-}
-
-.dice-face.right {
-    transform: rotateY(90deg) translateZ(75px);
-}
-
-.dice-face.left {
-    transform: rotateY(-90deg) translateZ(75px);
-}
-
-.dice-face.top {
-    transform: rotateX(90deg) translateZ(75px);
-}
-
-.dice-face.bottom {
-    transform: rotateX(-90deg) translateZ(75px);
-}
-
 /* Result Modal */
 .dice-result-modal {
     background: var(--Koda-card);
@@ -8128,69 +5002,6 @@ body.light-mode .filter-btn.active {
     color: var(--Koda-accent);
 }
 
-.dice-result-tool {
-    background: var(--Koda-bg-light);
-    border-radius: 16px;
-    padding: 20px;
-    margin-bottom: 24px;
-}
-
-.dice-result-tool-logo {
-    width: 80px;
-    height: 80px;
-    border-radius: 12px;
-    margin: 0 auto 16px;
-    object-fit: cover;
-}
-
-.dice-result-tool-name {
-    font-size: 20px;
-    font-weight: 600;
-    margin-bottom: 8px;
-}
-
-.dice-result-tool-desc {
-    font-size: 14px;
-    color: var(--Koda-text-secondary);
-    line-height: 1.5;
-    text-align: center;
-}
-
-.dice-result-actions {
-    display: flex;
-    gap: 12px;
-    justify-content: center;
-}
-
-.dice-result-btn {
-    padding: 12px 24px;
-    border-radius: 24px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-    border: none;
-}
-
-.dice-result-btn.primary {
-    background: var(--Koda-accent);
-    color: #000;
-}
-
-.dice-result-btn.primary:hover {
-    background: #1ed760;
-    transform: scale(1.05);
-}
-
-.dice-result-btn.secondary {
-    background: var(--Koda-bg-light);
-    color: var(--Koda-text);
-}
-
-.dice-result-btn.secondary:hover {
-    background: var(--Koda-bg);
-}
-
 /* --- UI/UX WOW EFFECTS --- */
 
 /* Effetto per il Drag and Drop del Menu */
@@ -8204,15 +5015,13 @@ body.light-mode .filter-btn.active {
     touch-action: none; /* Fondamentale per non far scrollare la pagina su mobile mentre si trascina */
 }
 
-/* 1. Active Touch States (Effetto pressione iOS/Koda) */
 .tool-card-grid,
 .tool-card-list,
 .playlist-item,
 .video-card-grid,
 .video-card-list,
 .button,
-.nav-btn-fab,
-.category-card {
+.nav-btn-fab {
     transition: transform 0.2s cubic-bezier(0.25, 1, 0.5, 1), background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -8220,8 +5029,7 @@ body.light-mode .filter-btn.active {
 .tool-card-list:active,
 .playlist-item:active,
 .video-card-grid:active,
-.video-card-list:active,
-.category-card:active {
+.video-card-list:active {
     transform: scale(0.96);
     opacity: 0.8;
 }
@@ -8384,77 +5192,6 @@ body.compact-mode .video-card-list .video-info h4 {
     margin: 0;
     -webkit-line-clamp: 3;
     /* Permette più righe per il titolo video se manca la descrizione */
-}
-
-/* --- POWER USER FEATURES --- */
-
-/* 2. Compare Mode Table */
-.compare-table-wrapper {
-    width: 100%;
-    overflow-x: auto;
-    margin-top: 20px;
-    padding-bottom: 20px;
-}
-
-.compare-table {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    min-width: 600px;
-}
-
-.compare-table th,
-.compare-table td {
-    padding: 16px;
-    text-align: center;
-    border-bottom: 1px solid rgba(128, 128, 128, 0.2);
-    border-right: 1px solid rgba(128, 128, 128, 0.1);
-    vertical-align: top;
-}
-
-.compare-table th:last-child,
-.compare-table td:last-child {
-    border-right: none;
-}
-
-.compare-table th {
-    background: rgba(0, 0, 0, 0.2);
-}
-
-.compare-table tr:first-child th {
-    border-top: 1px solid rgba(128, 128, 128, 0.2);
-}
-
-.compare-table-img {
-    width: 80px;
-    height: 80px;
-    border-radius: 16px;
-    object-fit: cover;
-    margin-bottom: 12px;
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
-}
-
-.compare-label {
-    font-size: 11px;
-    font-weight: 800;
-    color: #a7a7a7;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    margin-bottom: 8px;
-    display: block;
-}
-
-.compare-value {
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--Koda-text);
-}
-
-.compare-desc {
-    font-size: 13px;
-    line-height: 1.5;
-    color: var(--Koda-text-secondary);
-    text-align: left;
 }
 
 /* --- 3. Mini-Player Cinema (PiP Locale) --- */

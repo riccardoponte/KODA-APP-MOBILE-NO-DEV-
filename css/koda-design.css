@@ -379,8 +379,6 @@ body.light-mode {
     cursor: pointer;
 }
 
-/* ----- Card AI (Griglia, Lista, Orizzontale) ----- */
-.tool-card,
 .tool-card-list,
 .ranking-card,
 .collection-card,
@@ -396,7 +394,6 @@ body.light-mode {
     box-shadow: none !important;
     transition: transform .16s ease, border-color .16s ease, background .16s ease;
 }
-.tool-card:active,
 .tool-card-list:active,
 .collection-card:active,
 .video-card:active,
@@ -407,29 +404,23 @@ body.light-mode {
     transform: scale(.98);
 }
 @media (hover: hover) {
-    .tool-card:hover,
     .tool-card-list:hover,
-    .collection-card:hover,
-    .video-card:hover,
-    .video-card-grid:hover,
-    .video-card-list:hover,
-    .video-grid-card:hover,
-    .tool-connection-card:hover {
+.collection-card:hover,
+.video-card:hover,
+.video-card-grid:hover,
+.video-card-list:hover,
+.video-grid-card:hover,
+.tool-connection-card:hover {
         border-color: color-mix(in srgb, var(--Koda-accent) 45%, var(--k-border)) !important;
     }
 }
 
-.tool-card {
-    padding: 14px 12px !important;
-}
-.tool-card .logo-container,
 .tool-item-horizontal .tool-item-logo-container {
     border-radius: 14px !important;
     border: 1px solid var(--k-border);
     background: var(--k-surface-2) !important;
     overflow: hidden;
 }
-.tool-card .tool-name,
 .tool-item-horizontal .tool-item-name {
     font-weight: 700 !important;
     font-size: 13.5px !important;
@@ -704,9 +695,6 @@ body #add-tools-modal.modal-overlay > .modal-content {
 #add-tools-modal .tool-card-list .info {
     text-align: left;
 }
-#add-multiple-tools-modal > .add-to-collection-content {
-    padding-top: env(safe-area-inset-top, 0px) !important;
-}
 
 .collection-detail-header {
     display: flex !important;
@@ -825,27 +813,12 @@ body #add-tools-modal.modal-overlay > .modal-content {
     font-weight: 700 !important;
 }
 
-/* ----- Modali di dettaglio, filtri e conferme ----- */
-.confirm-modal-content {
-    border-radius: var(--k-radius-xl) !important;
-    background: var(--k-surface) !important;
-    border: 1px solid var(--k-border) !important;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, .45) !important;
-}
-.confirm-modal-buttons button,
-.modal-actions button,
-.detail-action-btn,
-.visit-site-btn,
-.primary-btn,
-.secondary-btn {
+.modal-actions button {
     border-radius: var(--k-radius-pill) !important;
     font-weight: 800 !important;
 }
-/* Pulsanti modali e conferme sempre affiancati (Annulla / Conferma, ecc.) */
-.confirm-modal-actions,
 .review-modal-actions,
 .category-modal-actions,
-.form-actions,
 .koda-modal-btn-row {
     display: flex !important;
     flex-direction: row !important;
@@ -853,10 +826,8 @@ body #add-tools-modal.modal-overlay > .modal-content {
     align-items: stretch;
     gap: 10px !important;
 }
-.confirm-modal-actions > button,
 .review-modal-actions > button,
-.category-modal-actions > button,
-.form-actions > button {
+.category-modal-actions > button {
     flex: 1 1 0 !important;
     min-width: 0 !important;
     max-width: none !important;
@@ -1386,13 +1357,7 @@ body.light-mode .video-options-item.danger {
         padding: 4px 6px 16px;
         gap: 10px;
     }
-    .koda-sidebar-logo {
-        width: 34px;
-        height: 34px;
-        border-radius: 9px;
-        flex-shrink: 0;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, .24);
-    }
+
     .koda-sidebar-title {
         display: none;
         font-size: 17px;
@@ -1745,12 +1710,6 @@ body.light-mode .video-options-item.danger {
         font-size: 13.5px !important;
     }
 
-    .categories-grid,
-    .grid-view-container {
-        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)) !important;
-        gap: 18px !important;
-    }
-
     /* ===== CINEMA DESKTOP REDESIGN ===== */
     .video-grid {
         grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)) !important;
@@ -1932,7 +1891,6 @@ body.light-mode .video-options-item.danger {
         display: flex !important;
     }
 }
-
 
 /* ==========================================================================
    KODA ADMIN — Unified Koda Design System (Dark & Light, Mobile & Desktop)

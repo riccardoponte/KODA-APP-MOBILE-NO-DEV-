@@ -1125,6 +1125,8 @@ export function createKodaAdmin(ctx) {
                 `;
             }).join('');
 
+            // La libreria si scarica solo quando serve: appena pronta, ridisegna con il trascinamento
+            if (!window.Sortable) window.kodaLoadSortable?.().then(() => { if (selectedEl.isConnected) renderSelected(); }).catch(() => {});
             if (window.Sortable) {
                 if (sortableInstance) sortableInstance.destroy();
                 sortableInstance = window.Sortable.create(selectedEl, {
@@ -1994,6 +1996,7 @@ export function createKodaAdmin(ctx) {
                 `;
             }).join('');
 
+            if (!window.Sortable) window.kodaLoadSortable?.().then(() => { if (listEl.isConnected) renderVideos(); }).catch(() => {});
             if (window.Sortable && !isFiltered) {
                 if (sortableInstance) sortableInstance.destroy();
                 sortableInstance = window.Sortable.create(listEl, {
