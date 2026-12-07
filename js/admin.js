@@ -120,6 +120,7 @@ export function createKodaAdmin(ctx) {
         showToast,
         showConfirmModal,
         closeModal,
+        suppressNextPopstate,
         reloadData,
         ensureAllDataLoaded,
         onAdminStateChange
@@ -235,6 +236,100 @@ export function createKodaAdmin(ctx) {
         ensureEasterEggDelegated();
     };
 
+    // --- CRONOLOGIA INTERNA ADMIN (pulsante < e tasto Indietro Android/browser) ---
+    let adminStack = [];
+
+    const pushAdminHistory = (screen, param = null, { fromPopState = false, replace = false } = {}) => {
+        const entry = { screen, param: param ?? null };
+        if (fromPopState) return;
+        const top = adminStack[adminStack.length - 1];
+        const sameAsTop = top && top.screen === entry.screen && top.param === entry.param;
+        if (sameAsTop) {
+            history.replaceState({ modal: 'admin', screen: entry.screen, param: entry.param, depth: adminStack.length }, '', '');
+            return;
+        }
+        if (replace && adminStack.length > 0) {
+            adminStack[adminStack.length - 1] = entry;
+            history.replaceState({ modal: 'admin', screen: entry.screen, param: entry.param, depth: adminStack.length }, '', '');
+            return;
+        }
+        adminStack.push(entry);
+        history.pushState({ modal: 'admin', screen: entry.screen, param: entry.param, depth: adminStack.length }, '', '');
+    };
+
+    const closeAdminModal = () => {
+        const container = getModalContainer();
+        if (container) container.innerHTML = '';
+        const depth = adminStack.length;
+        adminStack = [];
+        if (depth > 0 && window.history.state && window.history.state.modal === 'admin') {
+            if (typeof suppressNextPopstate === 'function') suppressNextPopstate(250);
+            if (depth === 1) window.history.back();
+            else window.history.go(-depth);
+        }
+    };
+
+    const renderAdminScreen = (screen, param = null, opts = {}) => {
+        switch (screen) {
+            case 'login': return openAdminLoginModal(opts);
+            case 'console': return openAdminConsole(opts);
+            case 'tool-editor': return openToolEditorModal(param, opts);
+            case 'rankings': return openManageRankingsModal(opts);
+            case 'ranking-editor': return openEditRankingModal(param, opts);
+            case 'pricing': return openManagePricingModal(opts);
+            case 'bulk-delete': return openDeleteMultipleToolsModal(opts);
+            case 'categories': return openManageCategoriesModal(opts);
+            case 'category-editor': return openEditCategoryModal(param, opts);
+            case 'alternatives': return openManageAlternativesModal(opts);
+            case 'videos': return openManageVideosModal(opts);
+            case 'video-editor': return openVideoEditorModal(param, opts);
+            default: return openAdminConsole(opts);
+        }
+    };
+
+    const goAdminBack = () => {
+        if (adminStack.length > 1) {
+            if (window.history.state && window.history.state.modal === 'admin') {
+                window.history.back();
+                return;
+            }
+            adminStack.pop();
+            const prev = adminStack[adminStack.length - 1];
+            renderAdminScreen(prev.screen, prev.param, { fromPopState: true });
+            return;
+        }
+        closeAdminModal();
+    };
+
+    const handlePopState = (state) => {
+        if (state && state.modal === 'admin') {
+            const targetDepth = Math.max(1, Number(state.depth || 1));
+            if (adminStack.length > targetDepth) {
+                adminStack = adminStack.slice(0, targetDepth);
+            } else if (adminStack.length < targetDepth) {
+                adminStack.push({ screen: state.screen, param: state.param ?? null });
+            }
+            if (adminStack.length > 0) {
+                adminStack[adminStack.length - 1] = { screen: state.screen, param: state.param ?? null };
+            }
+            renderAdminScreen(state.screen, state.param ?? null, { fromPopState: true });
+            return true;
+        }
+        // Se stavamo mostrando un modale admin e siamo tornati indietro allo stato precedente
+        const container = getModalContainer();
+        if (container && container.querySelector('.koda-admin-sheet')) {
+            adminStack = [];
+            container.innerHTML = '';
+            // Se lo stato precedente era un modale di Koda (es. Impostazioni), lascia che app.js lo riapra
+            if (state && state.modal) {
+                return false;
+            }
+            return true;
+        }
+        adminStack = [];
+        return false;
+    };
+
     // Helper: monta un modale Koda dentro #modal-container e gestisce chiusura su backdrop
     const mountSheet = (id, html, { onClose } = {}) => {
         const container = getModalContainer();
@@ -244,12 +339,24 @@ export function createKodaAdmin(ctx) {
         if (overlay) {
             overlay.addEventListener('click', (e) => {
                 if (e.target === overlay) {
+                    e.stopPropagation();
                     if (typeof onClose === 'function') onClose();
-                    else closeModal();
+                    else closeAdminModal();
                 }
             });
         }
         return overlay;
+    };
+
+    const confirmAdminAction = async ({ title, message, confirmText, cancelText }) => {
+        const it = isIt();
+        return Boolean(await showConfirmModal({
+            title,
+            message,
+            icon: 'trash',
+            confirmText: confirmText || (it ? 'Elimina' : 'Delete'),
+            cancelText: cancelText || (it ? 'Annulla' : 'Cancel')
+        }));
     };
 
     const requireAdmin = () => {
@@ -260,11 +367,12 @@ export function createKodaAdmin(ctx) {
     };
 
     // --- LOGIN MODAL NASCOSTO ---
-    const openAdminLoginModal = () => {
+    const openAdminLoginModal = (navOpts = {}) => {
         if (isAdmin()) {
-            openAdminConsole();
+            openAdminConsole(navOpts);
             return;
         }
+        pushAdminHistory('login', null, navOpts);
         const it = isIt();
         const overlay = mountSheet('koda-admin-login-modal', `
             <div id="koda-admin-login-modal" class="modal-overlay koda-sheet-overlay visible" role="dialog" aria-modal="true" aria-label="${it ? 'Accesso Admin' : 'Admin Login'}">
@@ -312,8 +420,8 @@ export function createKodaAdmin(ctx) {
         const errBox = document.getElementById('koda-admin-login-error');
         const submitBtn = document.getElementById('koda-admin-login-submit');
 
-        document.getElementById('koda-admin-login-close')?.addEventListener('click', closeModal);
-        document.getElementById('koda-admin-login-cancel')?.addEventListener('click', closeModal);
+        document.getElementById('koda-admin-login-close')?.addEventListener('click', closeAdminModal);
+        document.getElementById('koda-admin-login-cancel')?.addEventListener('click', closeAdminModal);
 
         toggleBtn?.addEventListener('click', () => {
             if (pwInput.type === 'password') {
@@ -353,7 +461,7 @@ export function createKodaAdmin(ctx) {
                 adminState.email = cred.user.email || email;
                 notifyAdminChange();
                 showToast(it ? 'Modalità Admin attiva' : 'Admin mode enabled');
-                openAdminConsole();
+                openAdminConsole({ replace: true });
             } catch (err) {
                 console.error('[KodaAdmin] Login error:', err);
                 const code = err?.code || '';
@@ -379,14 +487,15 @@ export function createKodaAdmin(ctx) {
         adminState.isAdmin = false;
         adminState.uid = null;
         adminState.email = null;
-        closeModal();
+        closeAdminModal();
         notifyAdminChange();
         showToast(it ? 'Modalità Admin disattivata' : 'Admin mode disabled');
     };
 
     // --- CONSOLE ADMIN UNIFICATA ---
-    const openAdminConsole = async () => {
+    const openAdminConsole = async (navOpts = {}) => {
         if (!requireAdmin()) return;
+        pushAdminHistory('console', null, navOpts);
         const it = isIt();
         await ensureAllDataLoaded();
 
@@ -482,8 +591,8 @@ export function createKodaAdmin(ctx) {
         `);
         if (!overlay) return;
 
-        document.getElementById('koda-admin-console-close')?.addEventListener('click', closeModal);
-        document.getElementById('koda-admin-done-btn')?.addEventListener('click', closeModal);
+        document.getElementById('koda-admin-console-close')?.addEventListener('click', closeAdminModal);
+        document.getElementById('koda-admin-done-btn')?.addEventListener('click', closeAdminModal);
         document.getElementById('koda-admin-logout-btn')?.addEventListener('click', logoutAdmin);
 
         const quickInput = document.getElementById('koda-admin-quick-edit-search');
@@ -603,7 +712,7 @@ export function createKodaAdmin(ctx) {
         }).filter(Boolean);
     };
 
-    const openToolEditorModal = async (toolId = null) => {
+    const openToolEditorModal = async (toolId = null, navOpts = {}) => {
         if (!requireAdmin()) return;
         await ensureAllDataLoaded();
         const it = isIt();
@@ -614,6 +723,7 @@ export function createKodaAdmin(ctx) {
             showToast(it ? 'AI non trovata.' : 'AI tool not found.');
             return;
         }
+        pushAdminHistory('tool-editor', toolId ?? null, navOpts);
         const isEdit = Boolean(tool);
         const descIt = typeof tool?.description === 'object' ? (tool.description.it || '') : (tool?.description || '');
         const descEn = typeof tool?.description === 'object' ? (tool.description.en || '') : '';
@@ -764,27 +874,27 @@ export function createKodaAdmin(ctx) {
             });
         });
 
-        document.getElementById('koda-admin-tool-close')?.addEventListener('click', closeModal);
-        document.getElementById('koda-admin-tool-back')?.addEventListener('click', openAdminConsole);
-        document.getElementById('koda-tool-cancel-btn')?.addEventListener('click', openAdminConsole);
+        document.getElementById('koda-admin-tool-close')?.addEventListener('click', closeAdminModal);
+        document.getElementById('koda-admin-tool-back')?.addEventListener('click', goAdminBack);
+        document.getElementById('koda-tool-cancel-btn')?.addEventListener('click', goAdminBack);
 
-        document.getElementById('koda-tool-delete-btn')?.addEventListener('click', () => {
-            showConfirmModal(
-                it ? 'Elimina AI' : 'Delete AI',
-                it ? `Vuoi eliminare definitivamente "${tool.name}" dal database?` : `Permanently delete "${tool.name}" from the database?`,
-                async () => {
-                    try {
-                        await deleteDoc(doc(db, 'tools', tool.id));
-                        await reloadData('tools');
-                        showToast(it ? 'AI eliminata!' : 'AI deleted!');
-                        closeModal();
-                    } catch (err) {
-                        console.error('[KodaAdmin] Delete tool error:', err);
-                        showToast(`Errore: ${err.message}`);
-                    }
-                },
-                { confirmText: it ? 'Elimina' : 'Delete', cancelText: it ? 'Annulla' : 'Cancel', danger: true }
-            );
+        document.getElementById('koda-tool-delete-btn')?.addEventListener('click', async () => {
+            const ok = await confirmAdminAction({
+                title: it ? 'Elimina AI' : 'Delete AI',
+                message: it ? `Vuoi eliminare definitivamente "${tool.name}" dal database?` : `Permanently delete "${tool.name}" from the database?`,
+                confirmText: it ? 'Elimina' : 'Delete',
+                cancelText: it ? 'Annulla' : 'Cancel'
+            });
+            if (!ok) return;
+            try {
+                await deleteDoc(doc(db, 'tools', tool.id));
+                await reloadData('tools');
+                showToast(it ? 'AI eliminata!' : 'AI deleted!');
+                goAdminBack();
+            } catch (err) {
+                console.error('[KodaAdmin] Delete tool error:', err);
+                showToast(`Errore: ${err.message}`);
+            }
         });
 
         document.getElementById('koda-tool-save-btn')?.addEventListener('click', async () => {
@@ -831,7 +941,7 @@ export function createKodaAdmin(ctx) {
                     showToast(it ? 'Nuova AI aggiunta!' : 'New AI added!');
                 }
                 await reloadData('tools');
-                closeModal();
+                goAdminBack();
             } catch (err) {
                 console.error('[KodaAdmin] Save tool error:', err);
                 showToast(`Errore: ${err.message}`);
@@ -840,15 +950,16 @@ export function createKodaAdmin(ctx) {
         });
     };
 
-    const openAddGlobalToolModal = () => openToolEditorModal(null);
-    const openEditGlobalToolModal = (toolId) => openToolEditorModal(toolId);
+    const openAddGlobalToolModal = (navOpts) => openToolEditorModal(null, navOpts);
+    const openEditGlobalToolModal = (toolId, navOpts) => openToolEditorModal(toolId, navOpts);
 
     // =========================================================================
     // 2. GESTISCI CLASSIFICHE TOP AI (rankings)
     // =========================================================================
-    const openManageRankingsModal = async () => {
+    const openManageRankingsModal = async (navOpts = {}) => {
         if (!requireAdmin()) return;
         await ensureAllDataLoaded();
+        pushAdminHistory('rankings', null, navOpts);
         const it = isIt();
         const rankings = getRankings();
 
@@ -887,12 +998,12 @@ export function createKodaAdmin(ctx) {
         `);
         if (!overlay) return;
 
-        document.getElementById('koda-rank-close')?.addEventListener('click', closeModal);
-        document.getElementById('koda-rank-back')?.addEventListener('click', openAdminConsole);
-        document.getElementById('koda-rank-console')?.addEventListener('click', openAdminConsole);
+        document.getElementById('koda-rank-close')?.addEventListener('click', closeAdminModal);
+        document.getElementById('koda-rank-back')?.addEventListener('click', goAdminBack);
+        document.getElementById('koda-rank-console')?.addEventListener('click', goAdminBack);
         document.getElementById('koda-rank-add')?.addEventListener('click', () => openEditRankingModal(null));
 
-        overlay.addEventListener('click', (e) => {
+        overlay.addEventListener('click', async (e) => {
             const editBtn = e.target.closest('[data-edit-ranking]');
             if (editBtn) {
                 openEditRankingModal(editBtn.dataset.editRanking);
@@ -902,29 +1013,30 @@ export function createKodaAdmin(ctx) {
             if (delBtn) {
                 const rid = delBtn.dataset.deleteRanking;
                 const rk = rankings.find(r => r.id === rid);
-                showConfirmModal(
-                    it ? 'Elimina classifica' : 'Delete ranking',
-                    it ? `Eliminare "${rk?.title_it || ''}"?` : `Delete "${rk?.title_en || ''}"?`,
-                    async () => {
-                        try {
-                            await deleteDoc(doc(db, 'rankings', rid));
-                            await reloadData('rankings');
-                            showToast(it ? 'Classifica eliminata!' : 'Ranking deleted!');
-                            openManageRankingsModal();
-                        } catch (err) {
-                            console.error('[KodaAdmin] Delete ranking error:', err);
-                            showToast(`Errore: ${err.message}`);
-                        }
-                    },
-                    { confirmText: it ? 'Elimina' : 'Delete', cancelText: it ? 'Annulla' : 'Cancel', danger: true }
-                );
+                const ok = await confirmAdminAction({
+                    title: it ? 'Elimina classifica' : 'Delete ranking',
+                    message: it ? `Eliminare "${rk?.title_it || ''}"?` : `Delete "${rk?.title_en || ''}"?`,
+                    confirmText: it ? 'Elimina' : 'Delete',
+                    cancelText: it ? 'Annulla' : 'Cancel'
+                });
+                if (!ok) return;
+                try {
+                    await deleteDoc(doc(db, 'rankings', rid));
+                    await reloadData('rankings');
+                    showToast(it ? 'Classifica eliminata!' : 'Ranking deleted!');
+                    openManageRankingsModal();
+                } catch (err) {
+                    console.error('[KodaAdmin] Delete ranking error:', err);
+                    showToast(`Errore: ${err.message}`);
+                }
             }
         });
     };
 
-    const openEditRankingModal = async (rankingId = null) => {
+    const openEditRankingModal = async (rankingId = null, navOpts = {}) => {
         if (!requireAdmin()) return;
         await ensureAllDataLoaded();
+        pushAdminHistory('ranking-editor', rankingId ?? null, navOpts);
         const it = isIt();
         const tools = getTools();
         const categories = getCategories();
@@ -1080,9 +1192,9 @@ export function createKodaAdmin(ctx) {
             renderSelected();
         });
 
-        document.getElementById('koda-edit-rank-close')?.addEventListener('click', closeModal);
-        document.getElementById('koda-edit-rank-back')?.addEventListener('click', openManageRankingsModal);
-        document.getElementById('koda-edit-rank-cancel')?.addEventListener('click', openManageRankingsModal);
+        document.getElementById('koda-edit-rank-close')?.addEventListener('click', closeAdminModal);
+        document.getElementById('koda-edit-rank-back')?.addEventListener('click', goAdminBack);
+        document.getElementById('koda-edit-rank-cancel')?.addEventListener('click', goAdminBack);
 
         document.getElementById('koda-edit-rank-save')?.addEventListener('click', async () => {
             const saveBtn = document.getElementById('koda-edit-rank-save');
@@ -1106,7 +1218,7 @@ export function createKodaAdmin(ctx) {
                     showToast(it ? 'Classifica creata!' : 'Ranking created!');
                 }
                 await reloadData('rankings');
-                openManageRankingsModal();
+                goAdminBack();
             } catch (err) {
                 console.error('[KodaAdmin] Save ranking error:', err);
                 showToast(`Errore: ${err.message}`);
@@ -1118,9 +1230,10 @@ export function createKodaAdmin(ctx) {
     // =========================================================================
     // 3. GESTISCI PREZZI IN BLOCCO (tools.pricing)
     // =========================================================================
-    const openManagePricingModal = async () => {
+    const openManagePricingModal = async (navOpts = {}) => {
         if (!requireAdmin()) return;
         await ensureAllDataLoaded();
+        pushAdminHistory('pricing', null, navOpts);
         const it = isIt();
         const categories = getCategories();
         let activeCat = 'all';
@@ -1254,16 +1367,17 @@ export function createKodaAdmin(ctx) {
             });
         });
 
-        document.getElementById('koda-price-close')?.addEventListener('click', closeModal);
-        document.getElementById('koda-price-back')?.addEventListener('click', openAdminConsole);
+        document.getElementById('koda-price-close')?.addEventListener('click', closeAdminModal);
+        document.getElementById('koda-price-back')?.addEventListener('click', goAdminBack);
     };
 
     // =========================================================================
     // 4. ELIMINA AI MULTIPLE (tools)
     // =========================================================================
-    const openDeleteMultipleToolsModal = async () => {
+    const openDeleteMultipleToolsModal = async (navOpts = {}) => {
         if (!requireAdmin()) return;
         await ensureAllDataLoaded();
+        pushAdminHistory('bulk-delete', null, navOpts);
         const it = isIt();
         let queryText = '';
         const selected = new Set();
@@ -1363,40 +1477,41 @@ export function createKodaAdmin(ctx) {
             syncControls(getVisible());
         });
 
-        confirmBtn.addEventListener('click', () => {
+        confirmBtn.addEventListener('click', async () => {
             if (!selected.size) return;
             const ids = Array.from(selected);
-            showConfirmModal(
-                it ? 'Elimina AI multiple' : 'Bulk Delete AI',
-                it ? `Vuoi eliminare definitivamente ${ids.length} AI dal database? L'azione non è reversibile.` : `Permanently delete ${ids.length} AIs from the database? This cannot be undone.`,
-                async () => {
-                    try {
-                        await commitChunkedBatch(db, ids.map(id => (batch) => {
-                            batch.delete(doc(db, 'tools', id));
-                        }));
-                        await reloadData('tools');
-                        showToast(it ? `${ids.length} AI eliminate!` : `${ids.length} AIs deleted!`);
-                        openDeleteMultipleToolsModal();
-                    } catch (err) {
-                        console.error('[KodaAdmin] Bulk delete error:', err);
-                        showToast(`Errore: ${err.message}`);
-                    }
-                },
-                { confirmText: it ? 'Elimina' : 'Delete', cancelText: it ? 'Annulla' : 'Cancel', danger: true }
-            );
+            const ok = await confirmAdminAction({
+                title: it ? 'Elimina AI multiple' : 'Bulk Delete AI',
+                message: it ? `Vuoi eliminare definitivamente ${ids.length} AI dal database? L'azione non è reversibile.` : `Permanently delete ${ids.length} AIs from the database? This cannot be undone.`,
+                confirmText: it ? 'Elimina' : 'Delete',
+                cancelText: it ? 'Annulla' : 'Cancel'
+            });
+            if (!ok) return;
+            try {
+                await commitChunkedBatch(db, ids.map(id => (batch) => {
+                    batch.delete(doc(db, 'tools', id));
+                }));
+                await reloadData('tools');
+                showToast(it ? `${ids.length} AI eliminate!` : `${ids.length} AIs deleted!`);
+                openDeleteMultipleToolsModal();
+            } catch (err) {
+                console.error('[KodaAdmin] Bulk delete error:', err);
+                showToast(`Errore: ${err.message}`);
+            }
         });
 
-        document.getElementById('koda-bdel-close')?.addEventListener('click', closeModal);
-        document.getElementById('koda-bdel-back')?.addEventListener('click', openAdminConsole);
-        document.getElementById('koda-bdel-cancel')?.addEventListener('click', openAdminConsole);
+        document.getElementById('koda-bdel-close')?.addEventListener('click', closeAdminModal);
+        document.getElementById('koda-bdel-back')?.addEventListener('click', goAdminBack);
+        document.getElementById('koda-bdel-cancel')?.addEventListener('click', goAdminBack);
     };
 
     // =========================================================================
     // 5. GESTISCI CATEGORIE (categories)
     // =========================================================================
-    const openManageCategoriesModal = async () => {
+    const openManageCategoriesModal = async (navOpts = {}) => {
         if (!requireAdmin()) return;
         await ensureAllDataLoaded();
+        pushAdminHistory('categories', null, navOpts);
         const it = isIt();
         const categories = getCategories();
         const builtIns = getBuiltInCategories();
@@ -1483,10 +1598,10 @@ export function createKodaAdmin(ctx) {
         `);
         if (!overlay) return;
 
-        document.getElementById('koda-cat-close')?.addEventListener('click', closeModal);
-        document.getElementById('koda-cat-done')?.addEventListener('click', closeModal);
-        document.getElementById('koda-cat-back')?.addEventListener('click', openAdminConsole);
-        document.getElementById('koda-cat-console')?.addEventListener('click', openAdminConsole);
+        document.getElementById('koda-cat-close')?.addEventListener('click', closeAdminModal);
+        document.getElementById('koda-cat-done')?.addEventListener('click', closeAdminModal);
+        document.getElementById('koda-cat-back')?.addEventListener('click', goAdminBack);
+        document.getElementById('koda-cat-console')?.addEventListener('click', goAdminBack);
 
         document.getElementById('koda-add-cat-btn')?.addEventListener('click', async () => {
             const nameIt = document.getElementById('koda-new-cat-it').value.trim();
@@ -1546,37 +1661,38 @@ export function createKodaAdmin(ctx) {
                         ? ` (${usedCount} AI usano questa categoria.)`
                         : ` (${usedCount} AIs currently use this category.)`;
                 }
-                showConfirmModal(
-                    isBuiltIn ? (it ? 'Nascondi categoria' : 'Hide category') : (it ? 'Elimina categoria' : 'Delete category'),
-                    msg,
-                    async () => {
-                        try {
-                            if (isBuiltIn) {
-                                await setDoc(doc(db, 'categories', cid), { builtInId: cid, hidden: true }, { merge: true });
-                            } else {
-                                await deleteDoc(doc(db, 'categories', cid));
-                            }
-                            await reloadData('categories');
-                            showToast(isBuiltIn ? (it ? 'Categoria nascosta!' : 'Category hidden!') : (it ? 'Categoria eliminata!' : 'Category deleted!'));
-                            openManageCategoriesModal();
-                        } catch (err) {
-                            console.error('[KodaAdmin] Delete/hide category error:', err);
-                            showToast(`Errore: ${err.message}`);
-                        }
-                    },
-                    { confirmText: isBuiltIn ? (it ? 'Nascondi' : 'Hide') : (it ? 'Elimina' : 'Delete'), cancelText: it ? 'Annulla' : 'Cancel', danger: true }
-                );
+                const ok = await confirmAdminAction({
+                    title: isBuiltIn ? (it ? 'Nascondi categoria' : 'Hide category') : (it ? 'Elimina categoria' : 'Delete category'),
+                    message: msg,
+                    confirmText: isBuiltIn ? (it ? 'Nascondi' : 'Hide') : (it ? 'Elimina' : 'Delete'),
+                    cancelText: it ? 'Annulla' : 'Cancel'
+                });
+                if (!ok) return;
+                try {
+                    if (isBuiltIn) {
+                        await setDoc(doc(db, 'categories', cid), { builtInId: cid, hidden: true }, { merge: true });
+                    } else {
+                        await deleteDoc(doc(db, 'categories', cid));
+                    }
+                    await reloadData('categories');
+                    showToast(isBuiltIn ? (it ? 'Categoria nascosta!' : 'Category hidden!') : (it ? 'Categoria eliminata!' : 'Category deleted!'));
+                    openManageCategoriesModal();
+                } catch (err) {
+                    console.error('[KodaAdmin] Delete/hide category error:', err);
+                    showToast(`Errore: ${err.message}`);
+                }
             }
         });
     };
 
-    const openEditCategoryModal = (categoryId) => {
+    const openEditCategoryModal = (categoryId, navOpts = {}) => {
         if (!requireAdmin()) return;
         const it = isIt();
         const categories = getCategories();
         const builtIns = getBuiltInCategories();
         const cat = categories.find(c => c.id === categoryId);
         if (!cat) return;
+        pushAdminHistory('category-editor', categoryId, navOpts);
 
         const overlay = mountSheet('koda-admin-edit-cat-modal', `
             <div id="koda-admin-edit-cat-modal" class="modal-overlay koda-sheet-overlay visible" role="dialog" aria-modal="true" aria-label="${it ? 'Modifica Categoria' : 'Edit Category'}">
@@ -1611,9 +1727,9 @@ export function createKodaAdmin(ctx) {
         `);
         if (!overlay) return;
 
-        document.getElementById('koda-ecat-close')?.addEventListener('click', closeModal);
-        document.getElementById('koda-ecat-back')?.addEventListener('click', openManageCategoriesModal);
-        document.getElementById('koda-ecat-cancel')?.addEventListener('click', openManageCategoriesModal);
+        document.getElementById('koda-ecat-close')?.addEventListener('click', closeAdminModal);
+        document.getElementById('koda-ecat-back')?.addEventListener('click', goAdminBack);
+        document.getElementById('koda-ecat-cancel')?.addEventListener('click', goAdminBack);
 
         document.getElementById('koda-ecat-save')?.addEventListener('click', async () => {
             const nameIt = document.getElementById('koda-ecat-it').value.trim();
@@ -1638,7 +1754,7 @@ export function createKodaAdmin(ctx) {
                 }
                 await reloadData('categories');
                 showToast(it ? 'Categoria aggiornata!' : 'Category updated!');
-                openManageCategoriesModal();
+                goAdminBack();
             } catch (err) {
                 console.error('[KodaAdmin] Edit category error:', err);
                 showToast(`Errore: ${err.message}`);
@@ -1649,9 +1765,10 @@ export function createKodaAdmin(ctx) {
     // =========================================================================
     // 6. GESTISCI ALTERNATIVE (tools.recommendationId)
     // =========================================================================
-    const openManageAlternativesModal = async () => {
+    const openManageAlternativesModal = async (navOpts = {}) => {
         if (!requireAdmin()) return;
         await ensureAllDataLoaded();
+        pushAdminHistory('alternatives', null, navOpts);
         const it = isIt();
         const categories = getCategories();
         let searchQuery = '';
@@ -1798,18 +1915,19 @@ export function createKodaAdmin(ctx) {
             }
         });
 
-        document.getElementById('koda-alt-close')?.addEventListener('click', closeModal);
-        document.getElementById('koda-alt-done')?.addEventListener('click', closeModal);
-        document.getElementById('koda-alt-back')?.addEventListener('click', openAdminConsole);
-        document.getElementById('koda-alt-console')?.addEventListener('click', openAdminConsole);
+        document.getElementById('koda-alt-close')?.addEventListener('click', closeAdminModal);
+        document.getElementById('koda-alt-done')?.addEventListener('click', closeAdminModal);
+        document.getElementById('koda-alt-back')?.addEventListener('click', goAdminBack);
+        document.getElementById('koda-alt-console')?.addEventListener('click', goAdminBack);
     };
 
     // =========================================================================
     // 7. GESTISCI VIDEO CINEMA (videos — aggiungi, modifica, elimina, riordina)
     // =========================================================================
-    const openManageVideosModal = async () => {
+    const openManageVideosModal = async (navOpts = {}) => {
         if (!requireAdmin()) return;
         await ensureAllDataLoaded();
+        pushAdminHistory('videos', null, navOpts);
         const it = isIt();
         let orderedVideos = [...getVideos()];
         let searchQuery = '';
@@ -1906,7 +2024,7 @@ export function createKodaAdmin(ctx) {
             renderVideos();
         });
 
-        listEl.addEventListener('click', (e) => {
+        listEl.addEventListener('click', async (e) => {
             const editBtn = e.target.closest('[data-vid-edit]');
             if (editBtn) {
                 openVideoEditorModal(editBtn.dataset.vidEdit);
@@ -1916,22 +2034,22 @@ export function createKodaAdmin(ctx) {
             if (delBtn) {
                 const vid = delBtn.dataset.vidDel;
                 const video = orderedVideos.find(v => v.id === vid);
-                showConfirmModal(
-                    it ? 'Elimina video' : 'Delete video',
-                    it ? `Eliminare definitivamente "${video?.title || ''}"?` : `Permanently delete "${video?.title || ''}"?`,
-                    async () => {
-                        try {
-                            await deleteDoc(doc(db, 'videos', vid));
-                            await reloadData('videos');
-                            showToast(it ? 'Video eliminato!' : 'Video deleted!');
-                            openManageVideosModal();
-                        } catch (err) {
-                            console.error('[KodaAdmin] Delete video error:', err);
-                            showToast(`Errore: ${err.message}`);
-                        }
-                    },
-                    { confirmText: it ? 'Elimina' : 'Delete', cancelText: it ? 'Annulla' : 'Cancel', danger: true }
-                );
+                const ok = await confirmAdminAction({
+                    title: it ? 'Elimina video' : 'Delete video',
+                    message: it ? `Eliminare definitivamente "${video?.title || ''}"?` : `Permanently delete "${video?.title || ''}"?`,
+                    confirmText: it ? 'Elimina' : 'Delete',
+                    cancelText: it ? 'Annulla' : 'Cancel'
+                });
+                if (!ok) return;
+                try {
+                    await deleteDoc(doc(db, 'videos', vid));
+                    await reloadData('videos');
+                    showToast(it ? 'Video eliminato!' : 'Video deleted!');
+                    openManageVideosModal();
+                } catch (err) {
+                    console.error('[KodaAdmin] Delete video error:', err);
+                    showToast(`Errore: ${err.message}`);
+                }
             }
         });
 
@@ -1952,14 +2070,15 @@ export function createKodaAdmin(ctx) {
             }
         });
 
-        document.getElementById('koda-vid-close')?.addEventListener('click', closeModal);
-        document.getElementById('koda-vid-back')?.addEventListener('click', openAdminConsole);
+        document.getElementById('koda-vid-close')?.addEventListener('click', closeAdminModal);
+        document.getElementById('koda-vid-back')?.addEventListener('click', goAdminBack);
         document.getElementById('koda-vid-add')?.addEventListener('click', () => openVideoEditorModal(null));
     };
 
-    const openVideoEditorModal = async (videoId = null) => {
+    const openVideoEditorModal = async (videoId = null, navOpts = {}) => {
         if (!requireAdmin()) return;
         await ensureAllDataLoaded();
+        pushAdminHistory('video-editor', videoId ?? null, navOpts);
         const it = isIt();
         const video = videoId ? getVideos().find(v => v.id === videoId) : null;
         const isEdit = Boolean(video);
@@ -2013,9 +2132,9 @@ export function createKodaAdmin(ctx) {
         `);
         if (!overlay) return;
 
-        document.getElementById('koda-ve-close')?.addEventListener('click', closeModal);
-        document.getElementById('koda-ve-back')?.addEventListener('click', openManageVideosModal);
-        document.getElementById('koda-ve-cancel')?.addEventListener('click', openManageVideosModal);
+        document.getElementById('koda-ve-close')?.addEventListener('click', closeAdminModal);
+        document.getElementById('koda-ve-back')?.addEventListener('click', goAdminBack);
+        document.getElementById('koda-ve-cancel')?.addEventListener('click', goAdminBack);
 
         document.getElementById('koda-ve-save')?.addEventListener('click', async () => {
             const saveBtn = document.getElementById('koda-ve-save');
@@ -2055,7 +2174,7 @@ export function createKodaAdmin(ctx) {
                     showToast(it ? 'Video aggiunto!' : 'Video added!');
                 }
                 await reloadData('videos');
-                openManageVideosModal();
+                goAdminBack();
             } catch (err) {
                 console.error('[KodaAdmin] Save video error:', err);
                 showToast(`Errore: ${err.message}`);
@@ -2068,6 +2187,8 @@ export function createKodaAdmin(ctx) {
         isAdmin,
         getState: () => ({ ...adminState }),
         registerHomeEasterEgg,
+        handlePopState,
+        closeAdminModal,
         openAdminLoginModal,
         openAdminConsole,
         logoutAdmin,

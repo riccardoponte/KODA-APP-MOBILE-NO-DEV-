@@ -7834,6 +7834,11 @@ ${filtersHTML}
                     return;
                 }
 
+                // 2a. Gestisci la navigazione avanti/indietro dentro la Console Admin
+                if (kodaAdmin && kodaAdmin.handlePopState(event.state)) {
+                    return;
+                }
+
                 // 2b. Gestisci la navigazione avanti/indietro dentro le Impostazioni
                 if (event.state && event.state.modal === 'settings') {
                     window.openSettingsModal(event.state.section || '', false);
@@ -9343,6 +9348,10 @@ ${filtersHTML}
                 showToast,
                 showConfirmModal,
                 closeModal,
+                suppressNextPopstate: (ms = 220) => {
+                    ignoreNextPopstate = true;
+                    setTimeout(() => { ignoreNextPopstate = false; }, ms);
+                },
                 reloadData: reloadAdminData,
                 ensureAllDataLoaded: ensureAllAdminDataLoaded,
                 onAdminStateChange: ({ isAdmin }) => {
