@@ -7,7 +7,7 @@
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v120';
+const CACHE_VERSION = 'koda-v121';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const PREFS_CACHE = 'koda-prefs'; // non versionato: conserva preferenze/stato tra gli aggiornamenti
@@ -21,6 +21,7 @@ const APP_SHELL = [
     './css/koda-overlays.css',
     './css/koda-design.css',
     './js/translations.js',
+    './js/admin.js',
     './js/app.js',
     './js/extras.js',
     './apps/markdown.html',

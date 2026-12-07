@@ -1,4 +1,5 @@
 import { translations } from './translations.js';
+import { createKodaAdmin } from './admin.js';
         // --- FIREBASE IMPORTS ---
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { getFirestore, doc, getDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, getDocs, orderBy, limit, startAfter, documentId } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -442,8 +443,8 @@ import { translations } from './translations.js';
             }
             window.aiToolsData = aiToolsData; // Keep static data accessible
 
-            // MODIFICA: Le categorie ora hanno un ID e nomi traducibili
-            const categories = [
+            // MODIFICA: Le categorie ora hanno un ID e nomi traducibili (con supporto override/custom da Firestore)
+            const builtInCategories = [
                 { id: 'Multimodali', name: { it: 'Multimodali', en: 'Multimodal' }, color: '#17A2B8' },
                 { id: 'Testo', name: { it: 'Testo', en: 'Text' }, color: '#2659A9' },
                 { id: 'Immagini', name: { it: 'Immagini', en: 'Images' }, color: '#8D49F2' },
@@ -455,9 +456,72 @@ import { translations } from './translations.js';
                 { id: 'Browser AI', name: { it: 'Browser AI', en: 'AI Browser' }, color: '#FF8C00' },
                 { id: 'AI Playground', name: { it: 'AI Playground', en: 'AI Playground' }, color: '#FF69B4' },
                 { id: 'Agenti AI', name: { it: 'Agenti AI', en: 'AI Agents' }, color: '#6C63FF' },
-                // Add a generic category for user tools if needed, or let user specify
-                // For simplicity, let's allow user to pick from existing categories
             ];
+            let customCategories = [];
+            let categoryOverrides = {};
+            let categories = [...builtInCategories];
+
+            const fetchCategoriesFromFirestore = async () => {
+                try {
+                    const querySnapshot = await getDocs(collection(db, "categories"));
+                    const customs = [];
+                    const overrides = {};
+                    querySnapshot.forEach((docSnap) => {
+                        const data = docSnap.data();
+                        if (data.builtInId) {
+                            overrides[data.builtInId] = {
+                                nameIt: data.nameIt,
+                                nameEn: data.nameEn,
+                                color: data.color,
+                                hidden: !!data.hidden
+                            };
+                        } else {
+                            customs.push({
+                                id: docSnap.id,
+                                name: {
+                                    it: data.nameIt || data.nameEn || 'Categoria',
+                                    en: data.nameEn || data.nameIt || 'Category'
+                                },
+                                color: data.color || '#1db954',
+                                isCustom: true
+                            });
+                        }
+                    });
+                    customs.sort((a, b) => a.name.it.localeCompare(b.name.it));
+                    return { customs, overrides };
+                } catch (error) {
+                    console.error("Errore nel caricamento delle categorie:", error);
+                    return { customs: [], overrides: {} };
+                }
+            };
+
+            const getEffectiveBuiltIns = () => builtInCategories.map(b => {
+                const ov = categoryOverrides[b.id];
+                if (!ov) return { ...b };
+                return {
+                    ...b,
+                    name: {
+                        it: ov.nameIt || b.name.it,
+                        en: ov.nameEn || b.name.en
+                    },
+                    color: ov.color || b.color,
+                    hidden: !!ov.hidden
+                };
+            });
+
+            const rebuildCategories = () => {
+                categories = [
+                    ...getEffectiveBuiltIns().filter(c => !c.hidden),
+                    ...customCategories
+                ];
+            };
+
+            const reloadCategories = async () => {
+                const catData = await fetchCategoriesFromFirestore();
+                customCategories = catData.customs;
+                categoryOverrides = catData.overrides;
+                rebuildCategories();
+            };
             const countries = [...new Set(aiToolsData.map(t => t.country))]
                 .filter(c => c !== 'Global' && c !== 'Italia') // <-- Rimuove anche "Italia"
                 .map(c => {
@@ -472,6 +536,7 @@ import { translations } from './translations.js';
             // currentUser will now include Firestore data (favorites, userTools, userFeaturedTools, userFeaturedReplacements)
             // and the privileged status loaded from Firestore
             let currentUser = {};
+            let kodaAdmin = null;
             let currentView = 'home';
             let activeFilter = 'All'; // Filter for Favorites page
             let exploreFilter = { type: null, value: null }; // Filter for Explore page
@@ -1875,17 +1940,19 @@ import { translations } from './translations.js';
                 }
 
                 let editIconHTML = '';
-                // NUOVO: Mostra l'icona di modifica globale se l'utente è admin
                 // Mostra l'icona di rimozione per le app custom degli utenti non loggati
                 if (!currentUser.uid && tool.id.startsWith('guest-')) {
                     editIconHTML = `<div class="edit-icon" data-action="remove-guest-tool" data-id="${toolIdAttr}" title="Rimuovi">&times;</div>`;
                 }
+                const adminEditBtnHTML = (kodaAdmin && kodaAdmin.isAdmin() && !tool.id.startsWith('guest-') && !isUserTool)
+                    ? `<button type="button" class="koda-admin-inline-edit" data-action="admin-edit-tool" data-id="${toolIdAttr}" title="${currentLanguage === 'it' ? 'Modifica AI (Admin)' : 'Edit AI (Admin)'}" aria-label="${currentLanguage === 'it' ? 'Modifica AI' : 'Edit AI'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></button>`
+                    : '';
 
                 const pricingHTML = getPricingBadgeHTML(tool.pricing);
                 const newBadgeHTML = isToolNew(tool) ? `<div class="new-badge-overlay" style="font-size: 8px; padding: 1px 4px; top: 4px; left: 4px;">${t.newBadge || 'NEW'}</div>` : '';
                 const isSelectedInCollection = context === 'collection' && selectionMode && selectedTools.has(tool.id);
                 const extraClass = isSelectedInCollection ? ' selected' : '';
-                return `<div class="tool-card-list stagger-item${extraClass}" data-id="${toolIdAttr}"><div class="logo-container"><img src="${toolLogoSrc}" class="tool-logo" alt="${toolNameHTML}" loading="lazy">${newBadgeHTML}${editIconHTML}</div><div class="info"><div class="tool-name">${toolNameHTML}</div><div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><div class="tool-subtext">${getTranslatedCategoryName(tool.category)}</div>${pricingHTML}</div></div>${favoriteIconHTML}</div>`;
+                return `<div class="tool-card-list stagger-item${extraClass}" data-id="${toolIdAttr}"><div class="logo-container"><img src="${toolLogoSrc}" class="tool-logo" alt="${toolNameHTML}" loading="lazy">${newBadgeHTML}${editIconHTML}</div><div class="info"><div class="tool-name">${toolNameHTML}</div><div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><div class="tool-subtext">${getTranslatedCategoryName(tool.category)}</div>${pricingHTML}</div></div>${adminEditBtnHTML}${favoriteIconHTML}</div>`;
             };
 
             const createCategoryCard = (category) => {
@@ -1985,6 +2052,9 @@ import { translations } from './translations.js';
                 if (isMyUserTool && currentUser.isPrivileged) {
                     userToolActionsHTML = `<button class="button" data-action="toggle-user-featured" data-id="${toolIdAttr}">${isUserFeatured ? t.unmarkAsFeatured : t.markAsFeatured}</button>`;
                 }
+                const adminDetailActionHTML = (kodaAdmin && kodaAdmin.isAdmin() && !isUserTool && !tool.id.startsWith('guest-'))
+                    ? `<button type="button" class="button koda-admin-detail-btn" data-action="admin-edit-tool" data-id="${toolIdAttr}">${currentLanguage === 'it' ? 'Modifica AI (Admin)' : 'Edit AI (Admin)'}</button>`
+                    : '';
 
                 // Recupera il colore della categoria per l'Ambient Glow
                 const categoryObj = categories.find(c => c.id === tool.category) || { color: 'var(--Koda-accent)' };
@@ -2013,6 +2083,7 @@ import { translations } from './translations.js';
                                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
                                     ${currentLanguage === 'it' ? 'Condividi' : 'Share'}
                                 </button>
+                                ${adminDetailActionHTML}
                             </div>
                             ${connectionsHTML}
                         </div>
@@ -3722,6 +3793,11 @@ import { translations } from './translations.js';
                             <span>${t.navCinemaPlaylists || (currentLanguage === 'it' ? 'Playlist' : 'Playlists')}</span>
                         </button>
                         <div class="koda-sidebar-footer">
+                            ${kodaAdmin && kodaAdmin.isAdmin() ? `
+                            <button class="koda-sidebar-action is-admin" data-action="open-admin-console" title="Admin">
+                                <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
+                                <span>Admin</span>
+                            </button>` : ''}
                             <button class="koda-sidebar-action" data-action="exit-cinema" title="${currentLanguage === 'it' ? 'Torna a Koda' : 'Back to Koda'}">
                                 <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></span>
                                 <span>${currentLanguage === 'it' ? 'Torna a Koda' : 'Back to Koda'}</span>
@@ -4427,6 +4503,7 @@ import { translations } from './translations.js';
                             <span class="koda-home-bar-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
                         </button>`;
                     el.mainContent.appendChild(home);
+                    if (kodaAdmin) kodaAdmin.registerHomeEasterEgg(home.querySelector('.koda-home-logo'));
                     }
                 } else if (currentView === 'top-ai') {
 
@@ -4507,7 +4584,10 @@ import { translations } from './translations.js';
                     };
 
                     const rankingsHTML = `
-<div class="section-title" style="margin-top: 40px;" data-translate="rankingsTitle">${t.rankingsTitle}</div>
+<div class="section-title koda-admin-section-row" style="margin-top: 40px;">
+    <span data-translate="rankingsTitle">${t.rankingsTitle}</span>
+    ${kodaAdmin && kodaAdmin.isAdmin() ? `<button type="button" class="koda-admin-quick-pill" data-action="admin-manage-rankings">${currentLanguage === 'it' ? 'Gestisci Classifiche' : 'Manage Rankings'}</button>` : ''}
+</div>
 ${filtersHTML}
 <div class="ranking-section-container">
     ${aiRankingsData.map(ranking => `
@@ -5050,6 +5130,11 @@ ${filtersHTML}
 
                 html += `
                     <div class="koda-sidebar-footer">
+                        ${kodaAdmin && kodaAdmin.isAdmin() ? `
+                        <button class="koda-sidebar-action is-admin" data-action="open-admin-console" title="Admin">
+                            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
+                            <span>Admin</span>
+                        </button>` : ''}
                         <button class="koda-sidebar-action" data-action="open-video-catalog" title="Cinema">
                             <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M10 16.5l6-4.5-6-4.5v9zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg></span>
                             <span>Cinema</span>
@@ -5197,7 +5282,11 @@ ${filtersHTML}
                         <div class="settings-menu-group">
                             ${row('tutorial', 'replay-tutorial', it ? 'Rivedi il tutorial' : 'Replay tutorial')}
                             ${row('policy', 'open-cinema-policy', 'Privacy e Policy')}
-                        </div>`;
+                        </div>
+                        ${kodaAdmin && kodaAdmin.isAdmin() ? `
+                        <div class="settings-menu-group">
+                            ${row('policy', 'open-admin-console', 'Console Admin', it ? 'Attivo' : 'Active')}
+                        </div>` : ''}`;
                 }
 
                 el.modalContainer.innerHTML = `
@@ -5905,6 +5994,10 @@ ${filtersHTML}
                                 ${kodaIcon('categories')}
                                 ${currentLanguage === 'it' ? 'Categorie' : 'Categories'}${categoryCountText}
                             </button>
+                            ${kodaAdmin && kodaAdmin.isAdmin() ? `
+                            <button class="filter-btn koda-admin-cinema-btn" data-action="admin-manage-videos">
+                                ${currentLanguage === 'it' ? 'Gestisci Video' : 'Manage Videos'}
+                            </button>` : ''}
                         </div>
                         <div class="${videoViewMode === 'grid' ? 'video-grid' : 'video-list-view'}" id="video-grid-home" style="padding-bottom: 20px;">
                             ${allVideosHTML}
@@ -6295,6 +6388,10 @@ ${filtersHTML}
                                 ${kodaIcon('categories')}
                                 ${currentLanguage === 'it' ? 'Categorie' : 'Categories'}${categoryCountText}
                             </button>
+                            ${kodaAdmin && kodaAdmin.isAdmin() ? `
+                            <button class="filter-btn koda-admin-cinema-btn" data-action="admin-manage-videos">
+                                ${currentLanguage === 'it' ? 'Gestisci Video' : 'Manage Videos'}
+                            </button>` : ''}
                         </div>
                         <div class="${videoViewMode === 'grid' ? 'video-grid' : 'video-list-view'}" id="video-grid-home">
                             ${allVideosHTML.length > 0 ? allVideosHTML : `<div id="empty-state">${currentLanguage === 'it' ? 'Nessun video disponibile.' : 'No videos available.'}</div>`}
@@ -6345,17 +6442,11 @@ ${filtersHTML}
                 // Aggiungi alla cronologia del browser
                 history.pushState({ modal: 'ai-category-filter', page: currentView }, '', '');
 
-                const aiCategories = [
-                    { id: 'Testo', label: currentLanguage === 'it' ? 'Testo' : 'Text', icon: kodaIcon('testo') },
-                    { id: 'Immagini', label: currentLanguage === 'it' ? 'Immagini' : 'Images', icon: kodaIcon('immagini') },
-                    { id: 'Video', label: 'Video', icon: kodaIcon('video') },
-                    { id: 'Presentazioni', label: currentLanguage === 'it' ? 'Presentazioni' : 'Presentations', icon: kodaIcon('presentazioni') },
-                    { id: 'Codice', label: currentLanguage === 'it' ? 'Codice' : 'Code', icon: kodaIcon('codice') },
-                    { id: 'Audio', label: 'Audio', icon: kodaIcon('audio') },
-                    { id: 'Automation Tools', label: currentLanguage === 'it' ? 'Automazioni' : 'Automation Tools', icon: kodaIcon('automation') },
-                    { id: 'Browser AI', label: currentLanguage === 'it' ? 'Browser AI' : 'AI Browser', icon: kodaIcon('browser') },
-                    { id: 'AI Playground', label: 'AI Playground', icon: kodaIcon('playground') }
-                ];
+                const aiCategories = categories.map(cat => ({
+                    id: cat.id,
+                    label: cat.name[currentLanguage] || cat.name.it || cat.id,
+                    icon: getCategoryEmoji(cat.id)
+                }));
 
                 const categoriesHTML = aiCategories.map(cat => `
                     <div class="category-option ${aiSelectedCategories.includes(cat.id) ? 'selected' : ''}" data-category-id="${cat.id}">
@@ -7669,7 +7760,7 @@ ${filtersHTML}
                 const guestFavorites = readStoredJSON('guest-favorites', []);
                 const guestUserTools = readStoredJSON('guest-userTools', []);
                 const localNickname = readStoredValue('guest-nickname', 'Ospite', value => value.length > 0 && value.length <= 40);
-                currentUser = { uid: null, name: localNickname, nickname: localNickname, favorites: guestFavorites, isPrivileged: false, userTools: guestUserTools, userFeaturedTools: [], userFeaturedReplacements: {}, aiSuggestions: [] };
+                currentUser = { uid: null, role: (kodaAdmin && kodaAdmin.isAdmin()) ? 'admin' : 'guest', name: localNickname, nickname: localNickname, favorites: guestFavorites, isPrivileged: false, userTools: guestUserTools, userFeaturedTools: [], userFeaturedReplacements: {}, aiSuggestions: [] };
 
                 loadConversations();
                 el.appContainer.style.display = 'flex';
@@ -8967,6 +9058,25 @@ ${filtersHTML}
                             closeUserProfileDropdown();
                             openMenuCustomizationModal();
                             break;
+                        case 'open-admin-console':
+                            closeUserProfileDropdown();
+                            if (kodaAdmin) kodaAdmin.openAdminConsole();
+                            break;
+                        case 'admin-edit-tool':
+                            if (kodaAdmin) kodaAdmin.openEditGlobalToolModal(actionTarget.dataset.id);
+                            break;
+                        case 'admin-add-tool':
+                            if (kodaAdmin) kodaAdmin.openAddGlobalToolModal();
+                            break;
+                        case 'admin-manage-rankings':
+                            if (kodaAdmin) kodaAdmin.openManageRankingsModal();
+                            break;
+                        case 'admin-manage-videos':
+                            if (kodaAdmin) kodaAdmin.openManageVideosModal();
+                            break;
+                        case 'admin-logout':
+                            if (kodaAdmin) kodaAdmin.logoutAdmin();
+                            break;
 
                     }
                     // Prevent default for any element with data-action
@@ -9128,7 +9238,8 @@ ${filtersHTML}
                 const [toolsPage, rankings, videosPage] = await Promise.all([
                     fetchToolsFromFirestore(),
                     fetchRankingsFromFirestore(),
-                    fetchVideosFromFirestore()
+                    fetchVideosFromFirestore(),
+                    reloadCategories()
                 ]);
                 aiToolsData = toolsPage.items;
                 aiRankingsData = rankings;
@@ -9176,8 +9287,78 @@ ${filtersHTML}
                 // L'app è usata esclusivamente da utenti ospiti (qualsiasi utente
                 // autenticato non viene utilizzato), quindi avviamo sempre l'app in modalità ospite.
                 initializeAppForGuest();
-                void loadRemainingCatalogData().catch(error => console.error('Progressive catalog loading error:', error));
+                remainingCatalogPromise = loadRemainingCatalogData().catch(error => console.error('Progressive catalog loading error:', error));
             };
+
+            // --- ADMIN MODULE (Easter-egg login + Console Admin) ---
+            let remainingCatalogPromise = null;
+            const ensureAllAdminDataLoaded = async () => {
+                if (remainingCatalogPromise) {
+                    try { await remainingCatalogPromise; } catch (_) { /* ignore */ }
+                }
+            };
+            const reloadAdminData = async (scope) => {
+                if (scope === 'tools') {
+                    const snap = await getDocs(query(collection(db, 'tools'), orderBy(documentId())));
+                    aiToolsData = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+                    window.aiToolsData = aiToolsData;
+                    firestorePageState.tools.hasMore = false;
+                    firestorePageState.tools.loaded = aiToolsData.length;
+                } else if (scope === 'rankings') {
+                    aiRankingsData = await fetchRankingsFromFirestore();
+                } else if (scope === 'videos') {
+                    let snap;
+                    try {
+                        snap = await getDocs(query(collection(db, 'videos'), orderBy('order', 'asc'), orderBy('createdAt', 'desc')));
+                    } catch (_) {
+                        snap = await getDocs(query(collection(db, 'videos'), orderBy('createdAt', 'desc')));
+                    }
+                    youtubeVideosData = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+                    firestorePageState.videos.hasMore = false;
+                    firestorePageState.videos.loaded = youtubeVideosData.length;
+                } else if (scope === 'categories') {
+                    await reloadCategories();
+                }
+                renderView();
+            };
+
+            kodaAdmin = createKodaAdmin({
+                app,
+                db,
+                getModalContainer: () => el.modalContainer,
+                getTools: () => aiToolsData,
+                getRankings: () => aiRankingsData,
+                getVideos: () => youtubeVideosData,
+                getCategories: () => categories,
+                getBuiltInCategories: () => builtInCategories,
+                getEffectiveBuiltIns: () => getEffectiveBuiltIns(),
+                getLanguage: () => currentLanguage,
+                getTranslatedCategoryName,
+                getPricingBadgeHTML,
+                getYouTubeVideoId,
+                escapeHTML,
+                safeImageSrc,
+                eyeIconSVG,
+                eyeSlashIconSVG,
+                showToast,
+                showConfirmModal,
+                closeModal,
+                reloadData: reloadAdminData,
+                ensureAllDataLoaded: ensureAllAdminDataLoaded,
+                onAdminStateChange: ({ isAdmin }) => {
+                    if (currentUser && typeof currentUser === 'object') {
+                        currentUser.role = isAdmin ? 'admin' : 'guest';
+                    }
+                    renderBottomNav();
+                    if (currentView === 'cinema' && typeof renderCinemaBottomNav === 'function') {
+                        renderCinemaBottomNav(document.querySelector('.cinema-nav-btn.active')?.dataset.tab || 'videos');
+                    }
+                    if (el.appContainer && el.appContainer.style.display !== 'none') {
+                        renderView();
+                    }
+                }
+            });
+            window.kodaAdmin = kodaAdmin;
 
             initializeGuestApplication().catch((error) => {
                 console.error('Guest initialization error:', error);
