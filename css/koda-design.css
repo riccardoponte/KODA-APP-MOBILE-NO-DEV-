@@ -308,6 +308,8 @@ body.light-mode {
 .ranking-card,
 .collection-card,
 .video-card,
+.video-card-grid,
+.video-card-list,
 .video-grid-card,
 .playlist-card,
 .tool-connection-card {
@@ -321,6 +323,8 @@ body.light-mode {
 .tool-card-list:active,
 .collection-card:active,
 .video-card:active,
+.video-card-grid:active,
+.video-card-list:active,
 .video-grid-card:active,
 .tool-connection-card:active {
     transform: scale(.98);
@@ -330,6 +334,8 @@ body.light-mode {
     .tool-card-list:hover,
     .collection-card:hover,
     .video-card:hover,
+    .video-card-grid:hover,
+    .video-card-list:hover,
     .video-grid-card:hover,
     .tool-connection-card:hover {
         border-color: color-mix(in srgb, var(--Koda-accent) 45%, var(--k-border)) !important;
@@ -355,6 +361,25 @@ body.light-mode {
 .tool-card-list {
     padding: 12px 14px !important;
     margin-bottom: 8px !important;
+}
+.tool-card-list.multi-select-mode {
+    position: relative !important;
+    padding-left: 52px !important;
+}
+.tool-card-list.multi-select-mode .select-checkbox {
+    display: flex !important;
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    z-index: 3;
+}
+.tool-card-list.selected {
+    border-color: var(--Koda-accent) !important;
+    background: color-mix(in srgb, var(--Koda-accent) 10%, var(--k-surface)) !important;
 }
 .tool-card-list .tool-logo {
     border-radius: 12px !important;
@@ -441,9 +466,46 @@ body.light-mode {
 }
 
 /* ----- Cinema & Dettaglio Video ----- */
+.video-grid {
+    align-items: start !important;
+    align-content: start !important;
+    min-height: 0 !important;
+}
+.video-grid:has(#empty-state) {
+    min-height: 45vh !important;
+    align-content: center !important;
+}
+.video-card-grid {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: hidden;
+}
+.video-card-grid .video-thumbnail {
+    width: 100%;
+    height: auto !important;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 0 !important;
+    display: block;
+}
+.video-card-grid .video-info {
+    padding: 10px 12px 12px !important;
+    flex: 0 0 auto !important;
+    gap: 5px;
+}
+.video-card-grid .video-info h4 {
+    margin: 0 !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    line-height: 1.3;
+}
+.video-card-grid .video-date {
+    font-size: 11px !important;
+    margin-top: 2px !important;
+}
 .video-card img,
 .video-grid-card img,
-.video-thumbnail {
+.video-card-list .video-thumbnail {
     border-radius: 12px !important;
 }
 .video-detail-action-btn,
