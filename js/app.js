@@ -600,6 +600,14 @@ import { createKodaAdmin } from './admin.js';
                     background: 'transparent',
                     icon: '<img src="apps/allenamento-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
                 }
+                ,{
+                    id: 'pixstudio',
+                    url: 'apps/pixstudio/index.html',
+                    iconUrl: 'apps/pixstudio-icon.svg',
+                    name: { it: 'PixStudio', en: 'PixStudio' },
+                    background: 'transparent',
+                    icon: '<img src="apps/pixstudio-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
+                }
             ];
             const closeKodaApp = (fromHistory = false, iframeDepth = 0) => {
                 const windowEl = document.getElementById('koda-app-window');

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="PixStudio">
+  <!-- Stile del logo Koda: forme geometriche bianche con tagli obliqui su fondo scuro -->
+  <rect width="64" height="64" rx="15" fill="#0d0d0d"/>
+  <g fill="#ffffff">
+    <!-- Cornice obliqua / obiettivo fotografico stilizzato -->
+    <polygon points="15,14 38,14 48,22 48,34 38,40 23,40 23,50 15,50"/>
+    <!-- Ritaglio interno della P a forma di prisma -->
+    <polygon points="23,21 36,21 40,25 40,30 36,33 23,33" fill="#0d0d0d"/>
+    <!-- Stella creativa in basso a destra -->
+    <path d="M45 38 L47.2 43.8 L53 46 L47.2 48.2 L45 54 L42.8 48.2 L37 46 L42.8 43.8 Z"/>
+  </g>
+</svg>

@@ -7,7 +7,7 @@
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v128';
+const CACHE_VERSION = 'koda-v130';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const PREFS_CACHE = 'koda-prefs'; // non versionato: conserva preferenze/stato tra gli aggiornamenti
@@ -48,6 +48,15 @@ const APP_SHELL = [
     './apps/allenamento/js/views/settings.js',
     './apps/allenamento/js/views/storico.js',
     './apps/allenamento/js/views/workout.js',
+    './apps/pixstudio-icon.svg',
+    './apps/pixstudio/index.html',
+    './apps/pixstudio/css/studio.css',
+    './apps/pixstudio/js/i18n.js',
+    './apps/pixstudio/js/pixel-engine.js',
+    './apps/pixstudio/js/overlays.js',
+    './apps/pixstudio/js/collage.js',
+    './apps/pixstudio/js/storage.js',
+    './apps/pixstudio/js/app.js',
     './manifest.json',
     './icons/icon-144x144.png',
     './icons/icon-192x192.png',
@@ -138,7 +147,8 @@ self.addEventListener('fetch', (event) => {
             '/apps/craftpdf.html',
             '/manifest.json'
         ].some(path => url.pathname.endsWith(path)) ||
-        url.pathname.includes('/apps/allenamento/')
+        url.pathname.includes('/apps/allenamento/') ||
+        url.pathname.includes('/apps/pixstudio/')
     );
     if (isCoreModule) {
         event.respondWith((async () => {
