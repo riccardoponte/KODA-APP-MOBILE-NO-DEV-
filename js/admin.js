@@ -177,28 +177,62 @@ export function createKodaAdmin(ctx) {
         }
     });
 
-    // --- EASTER EGG: 5 tap/click rapidi sul logo Koda AI in Home ---
+    // --- EASTER EGG: 5 tap/click rapidi sul logo Koda AI in Home (mobile + desktop) ---
     let eggCount = 0;
     let eggTimer = null;
-    const registerHomeEasterEgg = (logoEl) => {
-        if (!logoEl || logoEl.dataset.kodaEggBound === '1') return;
-        logoEl.dataset.kodaEggBound = '1';
-        logoEl.addEventListener('click', () => {
-            eggCount += 1;
-            clearTimeout(eggTimer);
-            if (eggCount >= 5) {
-                eggCount = 0;
-                if (isAdmin()) {
-                    openAdminConsole();
-                } else {
-                    openAdminLoginModal();
-                }
+    let eggPointerDown = null;
+    let eggDelegatedBound = false;
+
+    const triggerEasterEggTap = () => {
+        eggCount += 1;
+        clearTimeout(eggTimer);
+        if (eggCount >= 5) {
+            eggCount = 0;
+            if (isAdmin()) {
+                openAdminConsole();
+            } else {
+                openAdminLoginModal();
+            }
+            return;
+        }
+        eggTimer = setTimeout(() => {
+            eggCount = 0;
+        }, 2500);
+    };
+
+    const ensureEasterEggDelegated = () => {
+        if (eggDelegatedBound) return;
+        eggDelegatedBound = true;
+
+        // Usa pointerdown/pointerup delegato su document: funziona in modo affidabile
+        // su iOS Safari, Android Chrome, WebView e desktop senza delay o coalescing del click.
+        document.addEventListener('pointerdown', (e) => {
+            if (!e.target?.closest?.('.koda-home-logo')) {
+                eggPointerDown = null;
                 return;
             }
-            eggTimer = setTimeout(() => {
-                eggCount = 0;
-            }, 2000);
-        });
+            eggPointerDown = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        }, { passive: true });
+
+        document.addEventListener('pointerup', (e) => {
+            if (!eggPointerDown || e.pointerId !== eggPointerDown.id) return;
+            const dx = Math.abs(e.clientX - eggPointerDown.x);
+            const dy = Math.abs(e.clientY - eggPointerDown.y);
+            eggPointerDown = null;
+            if (dx > 24 || dy > 24) return;
+            if (!e.target?.closest?.('.koda-home-logo')) return;
+            triggerEasterEggTap();
+        }, { passive: true });
+
+        document.addEventListener('pointercancel', () => {
+            eggPointerDown = null;
+        }, { passive: true });
+    };
+
+    ensureEasterEggDelegated();
+
+    const registerHomeEasterEgg = () => {
+        ensureEasterEggDelegated();
     };
 
     // Helper: monta un modale Koda dentro #modal-container e gestisce chiusura su backdrop
