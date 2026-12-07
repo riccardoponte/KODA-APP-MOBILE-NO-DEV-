@@ -2248,13 +2248,13 @@ import { translations } from './translations.js';
                                     ${messageHTML}
                                 </p>
 
-                                <div style="width: 100%; display: flex; flex-direction: column; gap: 16px;">
-                                    <button data-action="confirm-ok" style="width: 100%; padding: 14px; border-radius: 500px; background-color: ${btnColor}; color: ${btnTextColor}; font-size: 16px; font-weight: 700; border: none; cursor: pointer; transition: transform 0.2s ease;" onmouseover="this.style.transform='scale(1.04)';" onmouseout="this.style.transform='scale(1)';">
-                                        ${confirmTextHTML}
+                                <div class="koda-modal-btn-row" style="width: 100%; display: flex; flex-direction: row; gap: 10px;">
+                                    <button data-action="confirm-cancel" style="flex: 1 1 0; min-width: 0; padding: 13px 12px; border-radius: 500px; background-color: transparent; border: 1px solid #727272; color: var(--Koda-text); font-size: 15px; font-weight: 700; cursor: pointer; transition: border-color 0.2s ease;" onmouseover="this.style.borderColor='#fff';" onmouseout="this.style.borderColor='#727272';">
+                                        ${cancelTextHTML}
                                     </button>
 
-                                    <button data-action="confirm-cancel" style="width: 100%; padding: 14px; border-radius: 500px; background-color: transparent; border: 1px solid #727272; color: var(--Koda-text); font-size: 16px; font-weight: 700; cursor: pointer; transition: border-color 0.2s ease;" onmouseover="this.style.borderColor='#fff';" onmouseout="this.style.borderColor='#727272';">
-                                        ${cancelTextHTML}
+                                    <button data-action="confirm-ok" style="flex: 1 1 0; min-width: 0; padding: 13px 12px; border-radius: 500px; background-color: ${btnColor}; color: ${btnTextColor}; font-size: 15px; font-weight: 700; border: none; cursor: pointer; transition: transform 0.2s ease;" onmouseover="this.style.transform='scale(1.03)';" onmouseout="this.style.transform='scale(1)';">
+                                        ${confirmTextHTML}
                                     </button>
                                 </div>
                             </div>
@@ -2631,7 +2631,7 @@ import { translations } from './translations.js';
                                 onkeypress="if(event.key === 'Enter') window.handleMultiCollectionSubmit()"
                             />
                         </div>
-                        <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                        <div class="review-modal-actions" style="margin-top: 8px;">
                             <button class="review-cancel-btn" onclick="document.getElementById('multi-select-create-collection-modal').remove()">
                                 ${t.cancel}
                             </button>
@@ -2944,15 +2944,15 @@ import { translations } from './translations.js';
                             </div>
 
                             <!-- Sticky Footer Buttons -->
-                            <div style="position: sticky; bottom: 0; background: linear-gradient(to top, var(--Koda-bg) 80%, transparent); padding: 24px; display: flex; flex-direction: column; gap: 12px; padding-bottom: max(24px, env(safe-area-inset-bottom));">
+                            <div class="koda-modal-btn-row" style="position: sticky; bottom: 0; background: linear-gradient(to top, var(--Koda-bg) 80%, transparent); padding: 16px 20px; display: flex; flex-direction: row; gap: 10px; padding-bottom: max(20px, env(safe-area-inset-bottom));">
+                                <button data-action="create-collection-from-modal" style="flex: 1 1 0; min-width: 0; padding: 13px 12px; border-radius: 500px; background-color: transparent; border: 1px solid #727272; color: var(--Koda-text); font-size: 14.5px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: border-color 0.2s ease;" onmouseover="this.style.borderColor='#fff';" onmouseout="this.style.borderColor='#727272';">
+                                    ${t.createCollection}
+                                </button>
                                 ${hasCollections ? `
-                                    <button data-action="close-add-to-collection-modal" style="width: 100%; padding: 14px; border-radius: 500px; background-color: var(--Koda-accent); color: #000; font-size: 16px; font-weight: 700; border: none; cursor: pointer; transition: transform 0.2s ease;">
+                                    <button data-action="close-add-to-collection-modal" style="flex: 1 1 0; min-width: 0; padding: 13px 12px; border-radius: 500px; background-color: var(--Koda-accent); color: #000; font-size: 14.5px; font-weight: 700; border: none; cursor: pointer; white-space: nowrap; transition: transform 0.2s ease;">
                                         ${currentLanguage === 'it' ? 'Fine' : 'Done'}
                                     </button>
                                 ` : ''}
-                                <button data-action="create-collection-from-modal" style="width: 100%; padding: 14px; border-radius: 500px; background-color: transparent; border: 1px solid #727272; color: var(--Koda-text); font-size: 16px; font-weight: 700; cursor: pointer; transition: border-color 0.2s ease;" onmouseover="this.style.borderColor='#fff';" onmouseout="this.style.borderColor='#727272';">
-                                    ${t.createCollection}
-                                </button>
                             </div>
 
                         </div>
@@ -5456,9 +5456,9 @@ ${filtersHTML}
                             <label for="rename-collection-name">${t.collectionName}</label>
                             <input type="text" id="rename-collection-name" maxlength="80" value="${escapeHTML(currentName)}" placeholder="${t.collectionNamePlaceholder}" style="margin-top: 8px;">
                         </div>
-                        <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
-                            <button class="pill-btn" data-action="close-modal">${t.cancel}</button>
-                            <button class="button" data-action="submit-rename-collection" data-collection-id="${escapeHTML(collectionId)}">${t.saveChanges}</button>
+                        <div class="koda-modal-btn-row" style="display: flex; flex-direction: row; gap: 10px; margin-top: 24px;">
+                            <button class="pill-btn" data-action="close-modal" style="flex: 1 1 0; min-width: 0; justify-content: center; min-height: 44px;">${t.cancel}</button>
+                            <button class="button" data-action="submit-rename-collection" data-collection-id="${escapeHTML(collectionId)}" style="flex: 1 1 0; min-width: 0; padding: 12px 14px;">${t.saveChanges}</button>
                         </div>
                     </div>
                 </div>`;
@@ -5952,7 +5952,7 @@ ${filtersHTML}
                                         <h4>${escapeHTML(playlist.name)}</h4>
                                         <p>${playlist.videos.length} ${currentLanguage === 'it' ? 'video' : 'videos'}</p>
                                     </div>
-                                    <div style="display: flex; flex-direction: column; gap: 8px; margin-left: auto;">
+                                    <div style="display: flex; flex-direction: row; align-items: center; gap: 8px; margin-left: auto;">
                                         <button class="global-btn" data-action="edit-playlist" data-playlist-id="${escapeHTML(playlist.id)}" title="${currentLanguage === 'it' ? 'Modifica' : 'Edit'}" style="padding: 8px;">
                                             <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 0 24 24" width="20" fill="currentColor">
                                                 <path d="M0 0h24v24H0z" fill="none"/>
@@ -6475,12 +6475,12 @@ ${filtersHTML}
                         </div>
 
                         <!-- Footer Actions -->
-                        <div style="padding: 24px; display: flex; flex-direction: column; gap: 12px; background: linear-gradient(to top, var(--Koda-bg) 80%, transparent); padding-bottom: max(24px, env(safe-area-inset-bottom));">
-                            <button data-action="create-playlist-from-modal" data-video-id="${videoId}" style="width: 100%; padding: 14px; border-radius: 500px; background-color: var(--Koda-accent); color: #000; font-size: 16px; font-weight: 700; border: none; cursor: pointer; transition: transform 0.2s ease;" onmouseover="this.style.transform='scale(1.04)';" onmouseout="this.style.transform='scale(1)';">
-                                ${currentLanguage === 'it' ? 'Nuova Playlist' : 'New Playlist'}
-                            </button>
-                            <button data-action="close-playlist-modal" style="width: 100%; padding: 14px; border-radius: 500px; background-color: transparent; border: 1px solid #727272; color: var(--Koda-text); font-size: 16px; font-weight: 700; cursor: pointer; transition: border-color 0.2s ease;" onmouseover="this.style.borderColor='#fff';" onmouseout="this.style.borderColor='#727272';">
+                        <div class="koda-modal-btn-row" style="padding: 16px 20px; display: flex; flex-direction: row; gap: 10px; background: linear-gradient(to top, var(--Koda-bg) 80%, transparent); padding-bottom: max(20px, env(safe-area-inset-bottom));">
+                            <button data-action="close-playlist-modal" style="flex: 1 1 0; min-width: 0; padding: 13px 12px; border-radius: 500px; background-color: transparent; border: 1px solid #727272; color: var(--Koda-text); font-size: 14.5px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: border-color 0.2s ease;" onmouseover="this.style.borderColor='#fff';" onmouseout="this.style.borderColor='#727272';">
                                 ${currentLanguage === 'it' ? 'Chiudi' : 'Close'}
+                            </button>
+                            <button data-action="create-playlist-from-modal" data-video-id="${videoId}" style="flex: 1 1 0; min-width: 0; padding: 13px 12px; border-radius: 500px; background-color: var(--Koda-accent); color: #000; font-size: 14.5px; font-weight: 700; border: none; cursor: pointer; white-space: nowrap; transition: transform 0.2s ease;" onmouseover="this.style.transform='scale(1.03)';" onmouseout="this.style.transform='scale(1)';">
+                                ${currentLanguage === 'it' ? 'Nuova Playlist' : 'New Playlist'}
                             </button>
                         </div>
                     </div>

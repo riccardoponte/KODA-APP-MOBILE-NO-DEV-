@@ -751,6 +751,47 @@ body.light-mode {
     border-radius: var(--k-radius-pill) !important;
     font-weight: 800 !important;
 }
+/* Pulsanti modali e conferme sempre affiancati (Annulla / Conferma, ecc.) */
+.confirm-modal-actions,
+.review-modal-actions,
+.category-modal-actions,
+.form-actions,
+.koda-modal-btn-row {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch;
+    gap: 10px !important;
+}
+.confirm-modal-actions > button,
+.review-modal-actions > button,
+.category-modal-actions > button,
+.form-actions > button {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    width: auto !important;
+    padding: 13px 12px !important;
+    font-size: 14.5px !important;
+}
+/* Pulsanti azione nel dettaglio AI in griglia 2x2 affiancati */
+#detail-content .detail-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+}
+#detail-content .detail-actions > .button,
+#detail-content .detail-actions > a.button {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 12px 10px !important;
+    font-size: 13.5px !important;
+    line-height: 1.25;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
 .tool-connection-section {
     margin-top: 18px;
 }

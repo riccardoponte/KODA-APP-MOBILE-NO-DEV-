@@ -273,12 +273,12 @@ const readPagePreference = (key, fallback, isValid = () => true) =>
                         ${selectedTool.description || ''}
                     </p>
 
-                    <div style="width: 100%; display: flex; flex-direction: column; gap: 16px;">
-                        <button id="dice-view-btn-new" style="width: 100%; padding: 14px; border-radius: 500px; background-color: var(--Koda-accent); color: #000; font-size: 16px; font-weight: 700; border: none; cursor: pointer; transition: transform 0.2s ease;">
-                            ${lang === 'it' ? 'Visita Sito Web' : 'Visit Website'}
-                        </button>
-                        <button id="dice-close-btn-new" style="width: 100%; padding: 14px; border-radius: 500px; background-color: transparent; border: 1px solid #727272; color: var(--Koda-text); font-size: 16px; font-weight: 700; cursor: pointer; transition: border-color 0.2s ease;">
+                    <div class="koda-modal-btn-row" style="width: 100%; display: flex; flex-direction: row; gap: 10px;">
+                        <button id="dice-close-btn-new" style="flex: 1 1 0; min-width: 0; padding: 13px 12px; border-radius: 500px; background-color: transparent; border: 1px solid #727272; color: var(--Koda-text); font-size: 15px; font-weight: 700; cursor: pointer; transition: border-color 0.2s ease;">
                             ${lang === 'it' ? 'Chiudi' : 'Close'}
+                        </button>
+                        <button id="dice-view-btn-new" style="flex: 1 1 0; min-width: 0; padding: 13px 12px; border-radius: 500px; background-color: var(--Koda-accent); color: #000; font-size: 15px; font-weight: 700; border: none; cursor: pointer; transition: transform 0.2s ease;">
+                            ${lang === 'it' ? 'Visita Sito Web' : 'Visit Website'}
                         </button>
                     </div>
                 </div>
