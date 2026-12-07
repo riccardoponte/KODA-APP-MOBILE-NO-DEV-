@@ -116,15 +116,6 @@ body.light-mode {
     height: 36px;
     padding: 0 !important;
 }
-#multi-select-toolbar .pill-btn.koda-compare-pill {
-    background: var(--Koda-accent) !important;
-    border-color: var(--Koda-accent) !important;
-    color: #000 !important;
-}
-#multi-select-toolbar .pill-btn.koda-compare-pill svg {
-    fill: none;
-    stroke: currentColor;
-}
 .section-title,
 .feed-section-title {
     font-size: 18px !important;
@@ -574,12 +565,6 @@ body.light-mode {
 .secondary-btn {
     border-radius: var(--k-radius-pill) !important;
     font-weight: 800 !important;
-}
-.compare-table-wrapper {
-    border-radius: var(--k-radius-lg) !important;
-    border: 1px solid var(--k-border) !important;
-    background: var(--k-surface) !important;
-    overflow: hidden;
 }
 .tool-connection-section {
     margin-top: 18px;

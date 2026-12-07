@@ -1119,12 +1119,10 @@ import { translations } from './translations.js';
                     return `<button class="tool-connection-card" data-action="open-video-detail" data-video-id="${escapeHTML(video.id)}"><img class="tool-connection-thumb" src="${thumbnail}" alt=""><span class="tool-connection-copy"><span class="tool-connection-kicker">Video</span><span class="tool-connection-title">${escapeHTML(getLocalizedCatalogField(video, 'title'))}</span></span></button>`;
                 }).join('');
                 const newsHTML = relatedNews.map(item => `<button class="tool-connection-card" data-action="open-news-detail" data-id="${escapeHTML(item.id)}"><img class="tool-connection-thumb" src="${safeImageSrc(item.imageUrl || 'https://i.postimg.cc/bN4DrwdT/Sfondo-website-koda.png')}" alt=""><span class="tool-connection-copy"><span class="tool-connection-kicker">News</span><span class="tool-connection-title">${escapeHTML(getLocalizedCatalogField(item, 'title'))}</span></span></button>`).join('');
-                const comparisonsHTML = recommendations.map(item => `<button class="tool-connection-card" data-action="compare-related-tools" data-primary-id="${escapeHTML(tool.id)}" data-related-id="${escapeHTML(item.tool.id)}"><img class="tool-connection-thumb" src="${safeImageSrc(item.tool.logoUrl)}" alt=""><span class="tool-connection-copy"><span class="tool-connection-kicker">${currentLanguage === 'it' ? 'Confronta con' : 'Compare with'}</span><span class="tool-connection-title">${escapeHTML(item.tool.name)}</span><span class="recommendation-reason">${currentLanguage === 'it' ? 'Consigliato perché' : 'Recommended because'}: ${escapeHTML(item.reasons.join(' · '))}</span></span></button>`).join('');
                 const promptsHTML = prompts.map(prompt => `<button class="tool-connection-card tool-prompt-card" data-action="copy-related-prompt" data-prompt="${escapeHTML(prompt)}"><span class="tool-connection-copy"><span class="tool-connection-kicker">${currentLanguage === 'it' ? 'Copia prompt' : 'Copy prompt'}</span><span class="tool-connection-title">${escapeHTML(prompt)}</span></span>${kodaIcon('copy', 18)}</button>`).join('');
                 return `<div class="tool-connections">
                     ${section('video', currentLanguage === 'it' ? 'Video pertinenti' : 'Related videos', videosHTML)}
                     ${section('news', currentLanguage === 'it' ? 'News pertinenti' : 'Related news', newsHTML)}
-                    ${section('compare', currentLanguage === 'it' ? 'Confronti pertinenti' : 'Relevant comparisons', comparisonsHTML)}
                     ${section('prompt', currentLanguage === 'it' ? 'Prompt pronti' : 'Ready-to-use prompts', promptsHTML)}
                 </div>`;
             };
@@ -2405,12 +2403,6 @@ import { translations } from './translations.js';
                             <button class="pill-btn koda-ico-pill" data-action="multi-select-collection" title="${t.addToCollection}" aria-label="${t.addToCollection}">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--Koda-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
                             </button>
-                            ${(selectedCount === 2 || selectedCount === 3) ? `
-                            <button class="pill-btn koda-compare-pill" data-action="open-compare-modal">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-                                <span>${currentLanguage === 'it' ? 'Confronta' : 'Compare'}</span>
-                            </button>
-                            ` : ''}
                         ` : ''}
                     `;
 
@@ -7569,132 +7561,6 @@ ${filtersHTML}
                 el.modalContainer.innerHTML = modalHTML;
             };
 
-            // ========================================
-            // POWER USER: MODALITÀ CONFRONTA E SPOTLIGHT
-            // ========================================
-
-            // 1. Modalità Confronta
-            const openCompareModal = () => {
-                if (exploreSelectedTools.length < 2 || exploreSelectedTools.length > 3) return;
-
-                const allTools = getAllToolsForCurrentUser();
-                const toolsToCompare = exploreSelectedTools.map(id => allTools.find(t => t.id === id)).filter(Boolean);
-
-                const t = translations[currentLanguage];
-                const isIT = currentLanguage === 'it';
-
-                let thHeaders = '';
-                let tdCategories = '';
-                let tdPricing = '';
-                let tdCountry = '';
-                let tdDescription = '';
-
-                toolsToCompare.forEach(tool => {
-                    const desc = typeof tool.description === 'object' ? (tool.description[currentLanguage] || tool.description['en']) : tool.description;
-
-                    thHeaders += `
-                        <th>
-                            <img src="${safeImageSrc(tool.logoUrl)}" class="compare-table-img"><br>
-                            <span style="font-size: 20px; font-weight: 800;">${escapeHTML(tool.name)}</span>
-                        </th>`;
-                    tdCategories += `<td><span class="compare-label">${t.categoryLabel}</span><span class="compare-value">${getTranslatedCategoryName(tool.category)}</span></td>`;
-                    tdPricing += `<td><span class="compare-label">${isIT ? 'Prezzo' : 'Pricing'}</span><span class="compare-value">${getPricingBadgeHTML(tool.pricing) || '-'}</span></td>`;
-                    tdCountry += `<td><span class="compare-label">${t.countryLabel}</span><span class="compare-value">${tool.country || '-'}</span></td>`;
-                    tdDescription += `<td class="compare-desc">${desc}</td>`;
-                });
-
-                const modalHTML = `
-                <div id="compare-modal" class="modal-overlay visible" style="background: var(--Koda-bg); z-index: 10006;">
-                    <div style="width: 100%; max-width: 1200px; height: 100vh; display: flex; flex-direction: column; padding: 24px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-shrink: 0;">
-                            <h2 style="font-size: 32px; font-weight: 900; letter-spacing: -1px; margin: 0; color: var(--Koda-accent);">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 8px; vertical-align: bottom;"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-                                ${isIT ? 'Confronto AI' : 'AI Compare'}
-                            </h2>
-                            <div style="display: flex; align-items: center; gap: 16px;">
-                                <button id="compare-share-btn" title="${isIT ? 'Condividi confronto' : 'Share comparison'}" style="background: var(--Koda-accent); border: none; color: #000; border-radius: 500px; padding: 10px 18px; font-size: 14px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
-                                    ${isIT ? 'Condividi' : 'Share'}
-                                </button>
-                                <button data-action="close-modal" style="background: none; border: none; color: var(--Koda-text); font-size: 36px; cursor: pointer; line-height: 1;">&times;</button>
-                            </div>
-                        </div>
-
-                        <div class="compare-table-wrapper" style="flex: 1;">
-                            <table class="compare-table">
-                                <tr>${thHeaders}</tr>
-                                <tr>${tdCategories}</tr>
-                                <tr>${tdPricing}</tr>
-                                <tr>${tdCountry}</tr>
-                                <tr>${tdDescription}</tr>
-                            </table>
-                        </div>
-                    </div>
-                </div>`;
-
-                el.modalContainer.innerHTML = modalHTML;
-                history.pushState({ modal: 'compare' }, '', '');
-
-                // NUOVO: Condivisione del confronto (Web Share API o copia negli appunti)
-                const shareBtn = document.getElementById('compare-share-btn');
-                if (shareBtn) {
-                    shareBtn.addEventListener('click', async () => {
-                        const lines = [];
-                        lines.push(isIT ? '🔍 Confronto strumenti AI (via Koda)' : '🔍 AI Tools Comparison (via Koda)');
-                        lines.push('');
-                        toolsToCompare.forEach(tool => {
-                            const desc = typeof tool.description === 'object'
-                                ? (tool.description[currentLanguage] || tool.description['en'])
-                                : tool.description;
-                            const pricingText = tool.pricing ? tool.pricing.charAt(0).toUpperCase() + tool.pricing.slice(1) : '-';
-                            lines.push(`• ${tool.name}`);
-                            lines.push(`  ${isIT ? 'Categoria' : 'Category'}: ${getTranslatedCategoryName(tool.category)}`);
-                            lines.push(`  ${isIT ? 'Prezzo' : 'Pricing'}: ${pricingText}`);
-                            if (tool.country) lines.push(`  ${isIT ? 'Paese' : 'Country'}: ${tool.country}`);
-                            if (desc) lines.push(`  ${desc}`);
-                            if (tool.website) lines.push(`  🔗 ${tool.website}`);
-                            lines.push('');
-                        });
-                        const shareText = lines.join('\n').trim();
-                        const shareTitle = isIT ? 'Confronto AI - Koda' : 'AI Comparison - Koda';
-
-                        try {
-                            if (navigator.share) {
-                                await navigator.share({ title: shareTitle, text: shareText });
-                            } else if (navigator.clipboard) {
-                                await navigator.clipboard.writeText(shareText);
-                                showToast(isIT ? 'Confronto copiato negli appunti' : 'Comparison copied to clipboard');
-                            } else {
-                                throw new Error('no-share');
-                            }
-                            if (window.triggerHaptic) window.triggerHaptic('light');
-                        } catch (err) {
-                            if (err && err.name === 'AbortError') return; // L'utente ha annullato la condivisione
-                            // Fallback: copia manuale tramite textarea
-                            try {
-                                const ta = document.createElement('textarea');
-                                ta.value = shareText;
-                                ta.style.position = 'fixed';
-                                ta.style.opacity = '0';
-                                document.body.appendChild(ta);
-                                ta.select();
-                                document.execCommand('copy');
-                                document.body.removeChild(ta);
-                                showToast(isIT ? 'Confronto copiato negli appunti' : 'Comparison copied to clipboard');
-                            } catch (e) {
-                                showToast(isIT ? 'Impossibile condividere il confronto' : 'Unable to share comparison');
-                            }
-                        }
-                    });
-                }
-
-                // Disattiva la selezione multipla pulendo lo stato
-                exploreMultiSelectMode = false;
-                exploreSelectedTools = [];
-                updateMultiSelectUI();
-                renderView(); // Aggiorna lo sfondo per togliere i check
-            };
-
             // NUOVO: Sistema completo di gestione della cronologia del browser
             window.addEventListener('popstate', (event) => {
                 if (ignoreNextPopstate) {
@@ -8152,11 +8018,6 @@ ${filtersHTML}
                             if (detailVideoId) {
                                 window.openVideoDetailModal(detailVideoId);
                             }
-                            break;
-                        case 'compare-related-tools':
-                            event.stopPropagation();
-                            exploreSelectedTools = [actionTarget.dataset.primaryId, actionTarget.dataset.relatedId].filter(Boolean);
-                            openCompareModal();
                             break;
                         case 'copy-related-prompt':
                             event.stopPropagation();
@@ -8848,9 +8709,6 @@ ${filtersHTML}
                             break;
 
                         // --- NUOVE POWER USER ACTIONS ---
-                        case 'open-compare-modal':
-                            openCompareModal();
-                            break;
                         case 'clear-recently-viewed':
                             removeStoredValue(RECENTLY_VIEWED_KEY);
                             showToast(currentLanguage === 'it' ? 'Cronologia cancellata' : 'History cleared');
