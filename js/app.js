@@ -2528,7 +2528,7 @@ import { translations } from './translations.js';
                         </div>
                         <div style="padding: 16px 0 0 0; border-top: 1px solid rgba(128, 128, 128, 0.2); margin-top: 16px;">
                             <button class="add-review-btn" data-action="create-new-collection-multi" style="width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
-                                ${kodaIcon('plus', 16)} ${t.createCollection}
+                                ${t.createCollection}
                             </button>
                         </div>
                     </div>
@@ -3278,7 +3278,7 @@ import { translations } from './translations.js';
                                         ${currentLanguage === 'it' ? 'Annulla' : 'Cancel'}
                                     </button>
                                     <button class="create-new-collection-btn" data-action="confirm-add-multiple-tools" data-collection-id="${collectionId}" style="flex: 1;">
-                                        ${currentLanguage === 'it' ? '✓ Aggiungi Selezionati' : '✓ Add Selected'}
+                                        ${currentLanguage === 'it' ? 'Aggiungi' : 'Add'}
                                     </button>
                                 </div>
                             ` : ''}
@@ -3399,7 +3399,7 @@ import { translations } from './translations.js';
                                         ${currentLanguage === 'it' ? 'Annulla' : 'Cancel'}
                                     </button>
                                     <button class="create-new-collection-btn" data-action="confirm-add-multiple-videos" data-playlist-id="${playlistId}" style="flex: 1;">
-                                        ${currentLanguage === 'it' ? '✓ Aggiungi Selezionati' : '✓ Add Selected'}
+                                        ${currentLanguage === 'it' ? 'Aggiungi' : 'Add'}
                                     </button>
                                 </div>
                             ` : ''}
@@ -3529,10 +3529,19 @@ import { translations } from './translations.js';
                 const menu = document.querySelector('.collection-context-menu');
                 activeContextMenu = menu;
 
-                // Posiziona il menu vicino al pulsante
+                // Posiziona il menu vicino al pulsante restando sempre dentro lo schermo
                 const rect = buttonElement.getBoundingClientRect();
-                menu.style.top = `${rect.bottom + 5}px`;
-                menu.style.right = `${window.innerWidth - rect.right}px`;
+                const mw = menu.offsetWidth || 210;
+                const mh = menu.offsetHeight || 190;
+                const pad = 12;
+                let left = rect.right - mw;
+                if (left < pad) left = Math.max(pad, rect.left);
+                if (left + mw > window.innerWidth - pad) left = Math.max(pad, window.innerWidth - mw - pad);
+                let top = rect.bottom + 6;
+                if (top + mh > window.innerHeight - pad) top = Math.max(pad, rect.top - mh - 6);
+                menu.style.left = `${Math.round(left)}px`;
+                menu.style.top = `${Math.round(top)}px`;
+                menu.style.right = 'auto';
 
                 // Chiudi menu quando si clicca fuori
                 setTimeout(() => {
@@ -4895,7 +4904,7 @@ ${filtersHTML}
                                         <div class="empty-state-icon">${kodaIcon('library')}</div>
                                         <div class="empty-state-title">${t.emptyCollections}</div>
                                         <div class="empty-state-text">${currentLanguage === 'it' ? 'Organizza le tue AI preferite in raccolte tematiche.' : 'Organize your favorite AIs into themed collections.'}</div>
-                                        <button class="empty-state-cta" data-action="create-collection">${currentLanguage === 'it' ? '+ Crea collezione' : '+ Create collection'}</button>
+                                        <button class="empty-state-cta" data-action="create-collection">${currentLanguage === 'it' ? 'Crea collezione' : 'Create collection'}</button>
                                     </div>`;
                             }
                         }
@@ -5922,12 +5931,12 @@ ${filtersHTML}
                                     </div>
                                     <div class="tool-name">${escapeHTML(playlist.name)}</div>
                                     <p style="color: var(--Koda-text-secondary); font-size: 12px; margin: 4px 0 0 0;">${playlist.videos.length} ${currentLanguage === 'it' ? 'video' : 'videos'}</p>
-                                    <div class="video-options-menu" id="playlist-options-${escapeHTML(playlist.id)}" style="position: absolute; top: 48px; right: 8px; z-index: 20; display: none; background: var(--Koda-card); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); min-width: 150px;">
-                                        <button data-action="edit-playlist" data-playlist-id="${escapeHTML(playlist.id)}" style="width: 100%; padding: 12px 16px; background: none; border: none; color: var(--Koda-text); text-align: left; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 14px; transition: background 0.2s;" onmouseover="this.style.background='var(--Koda-bg-light)'" onmouseout="this.style.background='none'">
+                                    <div class="video-options-menu" id="playlist-options-${escapeHTML(playlist.id)}" style="top: 48px; right: 8px; left: auto;">
+                                        <button class="video-options-item" data-action="edit-playlist" data-playlist-id="${escapeHTML(playlist.id)}">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
                                             ${currentLanguage === 'it' ? 'Modifica' : 'Edit'}
                                         </button>
-                                        <button data-action="delete-playlist" data-playlist-id="${escapeHTML(playlist.id)}" style="width: 100%; padding: 12px 16px; background: none; border: none; color: #ff6b6b; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 14px; transition: background 0.2s;" onmouseover="this.style.background='var(--Koda-bg-light)'" onmouseout="this.style.background='none'">
+                                        <button class="video-options-item danger" data-action="delete-playlist" data-playlist-id="${escapeHTML(playlist.id)}">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
                                             ${currentLanguage === 'it' ? 'Elimina' : 'Delete'}
                                         </button>
@@ -6470,7 +6479,7 @@ ${filtersHTML}
                         <!-- Footer Actions -->
                         <div style="padding: 24px; display: flex; flex-direction: column; gap: 12px; background: linear-gradient(to top, var(--Koda-bg) 80%, transparent); padding-bottom: max(24px, env(safe-area-inset-bottom));">
                             <button data-action="create-playlist-from-modal" data-video-id="${videoId}" style="width: 100%; padding: 14px; border-radius: 500px; background-color: var(--Koda-accent); color: #000; font-size: 16px; font-weight: 700; border: none; cursor: pointer; transition: transform 0.2s ease;" onmouseover="this.style.transform='scale(1.04)';" onmouseout="this.style.transform='scale(1)';">
-                                ${currentLanguage === 'it' ? '+ Nuova Playlist' : '+ New Playlist'}
+                                ${currentLanguage === 'it' ? 'Nuova Playlist' : 'New Playlist'}
                             </button>
                             <button data-action="close-playlist-modal" style="width: 100%; padding: 14px; border-radius: 500px; background-color: transparent; border: 1px solid #727272; color: var(--Koda-text); font-size: 16px; font-weight: 700; cursor: pointer; transition: border-color 0.2s ease;" onmouseover="this.style.borderColor='#fff';" onmouseout="this.style.borderColor='#727272';">
                                 ${currentLanguage === 'it' ? 'Chiudi' : 'Close'}
@@ -6584,38 +6593,35 @@ ${filtersHTML}
                 const pageHTML = `
                     <div class="playlist-detail-page" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--Koda-bg); z-index: 10000; overflow-y: auto;">
                         <div style="max-width: 1200px; margin: 0 auto; padding: 24px;">
-                            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap;">
+                            <div class="koda-collection-toolbar">
                                 ${!playlistSelectionMode ? `
-                                    <button class="pill-btn" data-action="close-playlist-detail" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 8px;">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+                                    <button class="pill-btn" data-action="close-playlist-detail" aria-label="${currentLanguage === 'it' ? 'Indietro' : 'Back'}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+                                        ${currentLanguage === 'it' ? 'Indietro' : 'Back'}
                                     </button>
-                                ` : ''}
-                                <h2 style="margin: 0; flex: 1;">${escapeHTML(playlist.name)}</h2>
-                                ${!playlistSelectionMode ? `
-                                    <button class="pill-btn" data-action="share-playlist" data-playlist-id="${escapeHTML(playlistId)}" title="${currentLanguage === 'it' ? 'Condividi playlist' : 'Share playlist'}" aria-label="${currentLanguage === 'it' ? 'Condividi playlist' : 'Share playlist'}" style="display: inline-flex; align-items: center; gap: 8px;">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11C16.5 7.69 17.21 8 18 8c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
+                                    <button class="pill-btn" data-action="share-playlist" data-playlist-id="${escapeHTML(playlistId)}" title="${currentLanguage === 'it' ? 'Condividi playlist' : 'Share playlist'}" aria-label="${currentLanguage === 'it' ? 'Condividi playlist' : 'Share playlist'}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11C16.5 7.69 17.21 8 18 8c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
                                         ${currentLanguage === 'it' ? 'Condividi' : 'Share'}
                                     </button>
                                 ` : ''}
                                 ${playlist.videos.length > 0 && playlistSelectionMode ? `
-                                    <div style="display: flex; gap: 8px;">
-                                        <button class="pill-btn" data-action="toggle-playlist-selection-mode" style="display: inline-flex; align-items: center; gap: 8px;">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-                                            ${currentLanguage === 'it' ? 'Annulla' : 'Cancel'}
-                                        </button>
-                                        <button class="pill-btn" data-action="remove-selected-from-playlist" ${selectedPlaylistVideos.size === 0 ? 'disabled' : ''} style="display: inline-flex; align-items: center; gap: 8px;">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
-                                            ${currentLanguage === 'it' ? 'Rimuovi' : 'Remove'}
-                                        </button>
-                                    </div>
+                                    <button class="pill-btn" data-action="toggle-playlist-selection-mode">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                                        ${currentLanguage === 'it' ? 'Annulla' : 'Cancel'}
+                                    </button>
+                                    <button class="pill-btn" data-action="remove-selected-from-playlist" ${selectedPlaylistVideos.size === 0 ? 'disabled' : ''}>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                                        ${currentLanguage === 'it' ? 'Rimuovi' : 'Remove'}
+                                    </button>
                                 ` : ''}
                                 ${playlist.videos.length > 0 && !playlistSelectionMode ? `
-                                    <button class="pill-btn" data-action="toggle-playlist-selection-mode" style="display: inline-flex; align-items: center; gap: 8px;">
+                                    <button class="pill-btn koda-collection-toolbar-right" data-action="toggle-playlist-selection-mode">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
                                         ${currentLanguage === 'it' ? 'Seleziona' : 'Select'}
                                     </button>
                                 ` : ''}
                             </div>
+                            <h2 class="section-title" style="margin: 0 0 14px;">${escapeHTML(playlist.name)}</h2>
 
                             <div style="background: var(--Koda-card-bg); padding: 24px; border-radius: 12px; margin-bottom: 24px;">
                                 <div style="display: flex; gap: 24px; align-items: start;">
@@ -6643,7 +6649,7 @@ ${filtersHTML}
                                 </div>
                             ` : ''}
 
-                            <div class="video-grid" id="playlist-videos-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; min-height: 40vh;">
+                            <div class="video-grid" id="playlist-videos-grid">
                                 ${videosHTML.length > 0 ? videosHTML : `<div id="empty-state" style="grid-column: 1 / -1;">${translations[currentLanguage].emptyPlaylist}</div>`}
                             </div>
                         </div>
@@ -7953,11 +7959,11 @@ ${filtersHTML}
                                 // Chiudi tutti gli altri menu
                                 document.querySelectorAll('.video-options-menu').forEach(m => {
                                     if (m !== playlistOptionsMenu) {
-                                        m.style.display = 'none';
+                                        m.classList.remove('visible');
                                     }
                                 });
                                 // Toggle il menu corrente
-                                playlistOptionsMenu.style.display = playlistOptionsMenu.style.display === 'none' ? 'block' : 'none';
+                                playlistOptionsMenu.classList.toggle('visible');
                             }
                             break;
                         // NUOVO: Elimina singola playlist

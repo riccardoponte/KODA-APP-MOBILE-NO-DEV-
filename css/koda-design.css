@@ -456,14 +456,84 @@ body.light-mode {
 
 /* ----- Libreria & Collezioni ----- */
 .koda-collection-toolbar {
-    padding: 4px 0 14px;
+    padding: 0 0 14px;
     display: flex;
     align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
+    gap: 6px;
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+.koda-collection-toolbar .pill-btn {
+    min-height: 36px;
+    padding: 0 11px !important;
+    font-size: 12.5px !important;
+    gap: 5px;
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: nowrap !important;
+}
+.koda-collection-toolbar .pill-btn svg {
+    width: 15px;
+    height: 15px;
 }
 .koda-collection-toolbar-right {
     margin-left: auto;
+}
+
+/* Menu contestuali (Collezioni, Video, Playlist) */
+.collection-context-menu,
+.video-options-menu {
+    background: var(--k-surface) !important;
+    border: 1px solid var(--k-border-strong) !important;
+    border-radius: var(--k-radius-lg) !important;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, .5) !important;
+    padding: 6px !important;
+    min-width: 204px !important;
+    max-width: calc(100vw - 24px) !important;
+    z-index: 10050 !important;
+}
+.collection-context-menu-item,
+.video-options-item {
+    display: flex !important;
+    align-items: center;
+    gap: 10px !important;
+    width: 100%;
+    background: none;
+    border: none;
+    text-align: left;
+    padding: 11px 12px !important;
+    border-radius: 10px !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+    color: var(--Koda-text);
+    cursor: pointer;
+    transition: background .14s ease;
+}
+.collection-context-menu-item:hover,
+.collection-context-menu-item:active,
+.video-options-item:hover,
+.video-options-item:active {
+    background: color-mix(in srgb, var(--Koda-text) 8%, transparent) !important;
+}
+.collection-context-menu-item svg,
+.video-options-item svg {
+    width: 17px !important;
+    height: 17px !important;
+    flex-shrink: 0;
+    opacity: .9;
+}
+.collection-context-menu-item.danger,
+.video-options-item.danger {
+    color: #f87171 !important;
+}
+.collection-context-menu-item.danger:hover,
+.collection-context-menu-item.danger:active,
+.video-options-item.danger:hover,
+.video-options-item.danger:active {
+    background: rgba(248, 113, 113, .12) !important;
 }
 .collection-detail-header {
     border-radius: var(--k-radius-xl) !important;
