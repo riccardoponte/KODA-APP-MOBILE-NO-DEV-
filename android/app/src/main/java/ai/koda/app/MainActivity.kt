@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -147,7 +148,7 @@ class MainActivity : ComponentActivity() {
             domStorageEnabled = true          // localStorage, usato dal sito
             javaScriptCanOpenWindowsAutomatically = true
             setSupportMultipleWindows(true)   // window.open -> onCreateWindow
-            mediaPlaybackRequiresUserGesture = true
+            mediaPlaybackRequiresUserGesture = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             allowFileAccess = false
             allowContentAccess = false
@@ -201,6 +202,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private inner class MainChromeClient : WebChromeClient() {
+        // Evita l'icona grigia gigante di Play che Android WebView disegna sui <video> prima del primo frame
+        override fun getDefaultVideoPoster(): Bitmap =
+            Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+
         override fun onShowFileChooser(
             view: WebView,
             callback: ValueCallback<Array<Uri>>,

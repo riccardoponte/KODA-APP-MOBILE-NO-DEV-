@@ -177,6 +177,8 @@ function renderWeeklySummary() {
 }
 
 // ===== Scanner (BarcodeDetector) =====
+const SCANNER_BLACK_POSTER = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="1" height="1"%3E%3Crect width="1" height="1" fill="%23000"/%3E%3C/svg%3E';
+
 async function openScanner(refresh) {
   if (!('BarcodeDetector' in window)) {
     toast('Scanner non supportato in questo browser. Usa "Inserisci barcode".', 'error');
@@ -184,31 +186,68 @@ async function openScanner(refresh) {
   }
   let stream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-  } catch (e) {
-    toast('Permesso fotocamera negato', 'error');
-    return;
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } },
+      audio: false,
+    });
+  } catch (firstErr) {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    } catch (e) {
+      toast('Permesso fotocamera negato', 'error');
+      return;
+    }
   }
   const ov = el('div', { id: 'scanner-view' });
-  const video = el('video', { autoplay: true, playsinline: true, muted: true });
+  const video = el('video', {
+    autoplay: true,
+    playsinline: true,
+    'webkit-playsinline': true,
+    muted: true,
+    poster: SCANNER_BLACK_POSTER,
+  });
+  // Proprietà IDL esplicite: su Android WebView il solo attributo HTML non imposta sempre muted/playsInline.
+  video.muted = true;
+  video.defaultMuted = true;
+  video.autoplay = true;
+  video.playsInline = true;
+  video.controls = false;
+  video.disablePictureInPicture = true;
+
   ov.appendChild(video);
   ov.appendChild(el('div', { class: 'scan-frame' }));
+
+  // Fallback discreto se Android WebView blocca l'autoplay dopo il prompt async di getUserMedia
+  const tapStartBtn = el('button', {
+    type: 'button',
+    class: 'btn primary scan-tap-play',
+    style: { display: 'none' },
+    onclick: () => tryStartVideo(true),
+  }, 'Tocca per avviare la fotocamera');
+  ov.appendChild(tapStartBtn);
+
   const actions = el('div', { class: 'scan-actions' });
   actions.appendChild(el('button', { class: 'btn ghost full', onclick: () => close() }, 'Annulla'));
   ov.appendChild(actions);
   document.body.appendChild(ov);
-  video.srcObject = stream;
+
   const detector = new BarcodeDetector({ formats: ['ean_13','ean_8','upc_a','upc_e','code_128','code_39'] });
   let stopped = false;
+  let loopStarted = false;
+  let playCheckTimer = null;
+
   history.pushState({ ...(history.state || {}), allenOverlay: 'scanner' }, '');
   function onScannerPop() {
     if (history.state?.allenOverlay !== 'scanner') close(true);
   }
   window.addEventListener('popstate', onScannerPop);
+
   function close(fromHistory = false, afterPop = null) {
     if (stopped) return;
     stopped = true;
+    clearTimeout(playCheckTimer);
     window.removeEventListener('popstate', onScannerPop);
+    try { video.pause(); video.srcObject = null; } catch {}
     stream.getTracks().forEach(t => t.stop());
     ov.remove();
     if (!fromHistory && history.state?.allenOverlay === 'scanner') {
@@ -223,19 +262,64 @@ async function openScanner(refresh) {
       afterPop();
     }
   }
-  async function loop() {
+
+  function startLoop() {
+    if (loopStarted || stopped) return;
+    loopStarted = true;
+    loop();
+  }
+
+  async function tryStartVideo(fromUserTap = false) {
     if (stopped) return;
     try {
-      const codes = await detector.detect(video);
-      if (codes.length) {
-        const code = codes[0].rawValue;
-        close(false, () => lookupBarcode(code, refresh));
-        return;
+      video.muted = true;
+      await video.play();
+      tapStartBtn.style.display = 'none';
+      startLoop();
+    } catch (err) {
+      if (!stopped) {
+        tapStartBtn.style.display = '';
+        if (fromUserTap) {
+          toast('Impossibile avviare il video della fotocamera', 'error');
+        }
       }
-    } catch {}
+    }
+  }
+
+  video.addEventListener('loadedmetadata', () => {
+    tryStartVideo(false);
+  }, { once: true });
+
+  video.addEventListener('playing', () => {
+    tapStartBtn.style.display = 'none';
+    startLoop();
+  });
+
+  // Consenti anche il tocco diretto sul video se WebView richiede un gesto per partire
+  video.addEventListener('click', () => {
+    if (video.paused) tryStartVideo(true);
+  });
+
+  video.srcObject = stream;
+  tryStartVideo(false);
+  playCheckTimer = setTimeout(() => {
+    if (!stopped && video.paused) tapStartBtn.style.display = '';
+  }, 450);
+
+  async function loop() {
+    if (stopped) return;
+    if (video.readyState >= 2 && video.videoWidth > 0 && !video.paused) {
+      try {
+        const codes = await detector.detect(video);
+        if (codes.length) {
+          const code = codes[0].rawValue;
+          close(false, () => lookupBarcode(code, refresh));
+          return;
+        }
+      } catch {}
+    }
     requestAnimationFrame(loop);
   }
-  video.onloadedmetadata = () => loop();
 }
 
 function openBarcodeInput(refresh) {
