@@ -3046,29 +3046,27 @@ import { translations } from './translations.js';
                 const pricingOptions = [...new Set(availableTools.map(t => t.pricing))].filter(Boolean);
 
                 const filtersHTML = `
-                    <div style="padding: 12px 16px; border-bottom: 1px solid rgba(128, 128, 128, 0.2);">
-                        <input type="text" id="search-tools-input" placeholder="${currentLanguage === 'it' ? 'Cerca AI...' : 'Search AI...'}" style="width: 100%; padding: 10px 16px; font-size: 14px; background-color: var(--Koda-bg-light); border: 1px solid rgba(128, 128, 128, 0.2); border-radius: 8px; color: var(--Koda-text); margin-bottom: 12px;">
-                    </div>
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid rgba(128, 128, 128, 0.2);">
-                        <div class="filter-pills" style="display: flex; gap: 8px; overflow-x: auto; flex: 1;">
-                            ${categories.length > 0 ? `<button class="pill-btn" data-filter-action="show-categories">${kodaIcon('categories')}${currentLanguage === 'it' ? 'Categorie' : 'Categories'}</button>` : ''}
-                            ${pricingOptions.length > 0 ? `<button class="pill-btn" data-filter-action="show-pricing">${currentLanguage === 'it' ? 'Prezzo' : 'Price'}</button>` : ''}
-                        </div>
-                        <div style="display: flex; gap: 8px; flex-shrink: 0;">
-                            <button id="confirm-add-tools-btn" class="button-primary" disabled style="padding: 8px 16px; font-size: 14px; border-radius: 8px;">
+                    <div class="koda-add-tools-controls">
+                        <input type="text" id="search-tools-input" class="modal-search-input" placeholder="${currentLanguage === 'it' ? 'Cerca AI...' : 'Search AI...'}">
+                        <div class="koda-add-tools-bar">
+                            <div class="filter-pills" style="display: flex; gap: 8px; overflow-x: auto; flex: 1; min-width: 0;">
+                                ${categories.length > 0 ? `<button class="pill-btn" data-filter-action="show-categories">${kodaIcon('categories')}${currentLanguage === 'it' ? 'Categorie' : 'Categories'}</button>` : ''}
+                                ${pricingOptions.length > 0 ? `<button class="pill-btn" data-filter-action="show-pricing">${currentLanguage === 'it' ? 'Prezzo' : 'Price'}</button>` : ''}
+                            </div>
+                            <button id="confirm-add-tools-btn" disabled>
                                 ${currentLanguage === 'it' ? 'Aggiungi' : 'Add'}
                             </button>
                         </div>
                     </div>
-                    <div id="filter-options" style="padding: 12px 16px; display: none; border-bottom: 1px solid rgba(128, 128, 128, 0.2);"></div>
+                    <div id="filter-options" class="koda-add-tools-filter-options" style="display: none;"></div>
                 `;
 
                 const modalHTML = `
                     <div id="add-tools-modal" class="modal-overlay visible">
                         <div class="modal-content">
-                            <div class="modal-header" style="padding-top: 24px;">
-                                <button class="modal-close-btn" data-action="close-add-tools-modal">×</button>
-                                <h2>${currentLanguage === 'it' ? 'Aggiungi AI a' : 'Add AI to'} "${collection.name}"</h2>
+                            <div class="modal-header">
+                                <h2>${currentLanguage === 'it' ? 'Aggiungi AI a' : 'Add AI to'} "${escapeHTML(collection.name)}"</h2>
+                                <button class="modal-close-btn" data-action="close-add-tools-modal" aria-label="${currentLanguage === 'it' ? 'Chiudi' : 'Close'}">×</button>
                             </div>
                             <div class="modal-body">
                                 ${filtersHTML}
