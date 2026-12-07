@@ -78,10 +78,52 @@ body.light-mode {
 }
 
 /* ----- Contenuto & Titoli di sezione ----- */
+#main-content {
+    overflow-x: clip !important;
+}
 #content-area {
     padding: 16px !important;
     max-width: 1120px;
     margin: 0 auto;
+    box-sizing: border-box;
+    width: 100%;
+    overflow-x: clip;
+}
+.koda-explore-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 8px;
+    margin-bottom: 16px;
+    min-width: 0;
+    max-width: 100%;
+}
+.koda-explore-head .section-title {
+    margin-bottom: 0 !important;
+    min-width: 0;
+}
+#multi-select-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    min-width: 0;
+}
+#multi-select-toolbar .pill-btn.koda-ico-pill {
+    width: 36px;
+    height: 36px;
+    padding: 0 !important;
+}
+#multi-select-toolbar .pill-btn.koda-compare-pill {
+    background: var(--Koda-accent) !important;
+    border-color: var(--Koda-accent) !important;
+    color: #000 !important;
+}
+#multi-select-toolbar .pill-btn.koda-compare-pill svg {
+    fill: none;
+    stroke: currentColor;
 }
 .section-title,
 .feed-section-title {

@@ -2394,25 +2394,21 @@ import { translations } from './translations.js';
                     const selectedCount = exploreSelectedTools.length;
                     const countText = t.itemsSelected.replace('%d', selectedCount);
 
-                    toolbar.style.display = 'flex';
-                    toolbar.style.alignItems = 'center';
-                    toolbar.style.gap = '8px';
                     toolbar.innerHTML = `
-                        <button class="pill-btn active" data-action="toggle-multi-select" style="font-size: 13px;">
+                        <button class="pill-btn active" data-action="toggle-multi-select">
                             ${t.multiSelect} ${selectedCount > 0 ? `(${selectedCount})` : ''}
                         </button>
                         ${selectedCount > 0 ? `
-                            <button class="pill-btn" data-action="multi-select-favorites" title="${t.addToFavorites}" style="padding: 8px 12px;">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--Koda-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                            <button class="pill-btn koda-ico-pill" data-action="multi-select-favorites" title="${t.addToFavorites}" aria-label="${t.addToFavorites}">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--Koda-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
                             </button>
-                            <button class="pill-btn" data-action="multi-select-collection" title="${t.addToCollection}" style="padding: 8px 12px;">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--Koda-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                            <button class="pill-btn koda-ico-pill" data-action="multi-select-collection" title="${t.addToCollection}" aria-label="${t.addToCollection}">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--Koda-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
                             </button>
                             ${(selectedCount === 2 || selectedCount === 3) ? `
-                            <!-- NUOVO: Bottone Confronta -->
-                            <button class="pill-btn" data-action="open-compare-modal" style="padding: 8px 12px; background: #6C63FF; color: white; border-color: #6C63FF;">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-                                <span style="margin-left:4px; font-weight:700;">${currentLanguage === 'it' ? 'Confronta' : 'Compare'}</span>
+                            <button class="pill-btn koda-compare-pill" data-action="open-compare-modal">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                                <span>${currentLanguage === 'it' ? 'Confronta' : 'Compare'}</span>
                             </button>
                             ` : ''}
                         ` : ''}
@@ -2442,11 +2438,8 @@ import { translations } from './translations.js';
                     });
                 } else {
                     // Mostra solo il pulsante di attivazione
-                    toolbar.style.display = 'flex';
-                    toolbar.style.alignItems = 'center';
-                    toolbar.style.gap = '8px';
                     toolbar.innerHTML = `
-                        <button class="pill-btn" data-action="toggle-multi-select" style="font-size: 13px;">
+                        <button class="pill-btn" data-action="toggle-multi-select">
                             ${t.multiSelect}
                         </button>
                     `;
@@ -4603,10 +4596,10 @@ ${filtersHTML}
 
                         contentArea.innerHTML = `
                             <div class="back-button" data-action="back-to-explore">${t.backToSearch}</div>
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 8px;">
-                                <h2 class="section-title" style="margin-bottom: 0;">${title}</h2>
-                                <div id="multi-select-toolbar" style="display: flex; align-items: center; gap: 8px;">
-                                    <button class="pill-btn" data-action="toggle-multi-select" style="font-size: 13px;">
+                            <div class="koda-explore-head">
+                                <h2 class="section-title">${title}</h2>
+                                <div id="multi-select-toolbar">
+                                    <button class="pill-btn" data-action="toggle-multi-select">
                                         ${t.multiSelect}
                                     </button>
                                 </div>
