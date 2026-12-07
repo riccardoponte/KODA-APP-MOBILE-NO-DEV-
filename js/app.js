@@ -3691,7 +3691,6 @@ import { translations } from './translations.js';
                 const cinemaNavHTML = `
                     <nav class="cinema-bottom-nav">
                         <div class="koda-sidebar-brand">
-                            <img src="icons/favicon.svg?v=2" alt="Koda AI" class="koda-sidebar-logo">
                             <span class="koda-sidebar-title">Koda Cinema</span>
                             <button type="button" class="koda-sidebar-toggle" data-action="toggle-desktop-sidebar" title="${currentLanguage === 'it' ? 'Apri/chiudi barra laterale' : 'Toggle sidebar'}" aria-label="${currentLanguage === 'it' ? 'Apri/chiudi barra laterale' : 'Toggle sidebar'}">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>
@@ -4423,38 +4422,10 @@ import { translations } from './translations.js';
                     {
                     home.innerHTML = `
                         <div class="koda-home-logo" aria-hidden="true"><span>Koda</span> <span class="koda-home-logo-ai">AI</span></div>
-                        <p class="koda-home-desktop-sub">${it ? 'Il tuo spazio unico per scoprire i migliori strumenti AI, video e mini-app offline.' : 'Your all-in-one workspace to discover top AI tools, videos, and offline mini-apps.'}</p>
                         <button type="button" class="koda-home-bar" data-action="replay-tutorial" aria-label="${it ? 'Avvia il tutorial di Koda' : 'Start the Koda tutorial'}">
                             <span class="koda-home-bar-text">${it ? 'Tocca per scoprire Koda' : 'Tap to discover Koda'}</span>
                             <span class="koda-home-bar-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-                        </button>
-                        <div class="koda-home-desktop-grid">
-                            <button type="button" class="koda-home-card" data-action="go-to-page" data-page="top-ai">
-                                <span class="koda-home-card-ico">${kodaIcon('featured')}</span>
-                                <strong>${t.navTopAI}</strong>
-                                <span>${it ? 'Scoperta del giorno e classifiche AI' : 'Daily spotlight and AI rankings'}</span>
-                            </button>
-                            <button type="button" class="koda-home-card" data-action="go-to-page" data-page="explore">
-                                <span class="koda-home-card-ico">${kodaIcon('categories')}</span>
-                                <strong>${t.navSearch}</strong>
-                                <span>${it ? 'Cerca tra tutte le AI per categoria e prezzo' : 'Browse all AI tools by category and price'}</span>
-                            </button>
-                            <button type="button" class="koda-home-card" data-action="go-to-page" data-page="favorites">
-                                <span class="koda-home-card-ico">${kodaIcon('library')}</span>
-                                <strong>${t.navLibrary}</strong>
-                                <span>${it ? 'Preferiti e collezioni organizzate' : 'Favorites and organized collections'}</span>
-                            </button>
-                            <button type="button" class="koda-home-card" data-action="open-video-catalog">
-                                <span class="koda-home-card-ico">${kodaIcon('video')}</span>
-                                <strong>Cinema</strong>
-                                <span>${it ? 'Tutorial, Uni e le tue playlist video' : 'Tutorials, Uni, and your video playlists'}</span>
-                            </button>
-                            <button type="button" class="koda-home-card" data-action="go-to-page" data-page="apps">
-                                <span class="koda-home-card-ico">${kodaIcon('sparkle')}</span>
-                                <strong>${t.navApps}</strong>
-                                <span>${it ? 'Allen.AI, Doc2MD e CraftPDF offline' : 'Allen.AI, Doc2MD, and CraftPDF offline'}</span>
-                            </button>
-                        </div>`;
+                        </button>`;
                     el.mainContent.appendChild(home);
                     }
                 } else if (currentView === 'top-ai') {
@@ -5051,7 +5022,6 @@ ${filtersHTML}
                 const t = translations[currentLanguage];
                 let html = `
                     <div class="koda-sidebar-brand">
-                        <img src="icons/favicon.svg?v=2" alt="Koda AI" class="koda-sidebar-logo">
                         <span class="koda-sidebar-title">Koda AI</span>
                         <button type="button" class="koda-sidebar-toggle" data-action="toggle-desktop-sidebar" title="${currentLanguage === 'it' ? 'Apri/chiudi barra laterale' : 'Toggle sidebar'}" aria-label="${currentLanguage === 'it' ? 'Apri/chiudi barra laterale' : 'Toggle sidebar'}">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>

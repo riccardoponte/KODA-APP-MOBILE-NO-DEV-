@@ -1320,9 +1320,7 @@ body.light-mode .video-options-item.danger {
    + ridisegno completo di tutte le interfacce per PC (mobile invariato)
    ===================================================================== */
 .koda-sidebar-brand,
-.koda-sidebar-footer,
-.koda-home-desktop-sub,
-.koda-home-desktop-grid {
+.koda-sidebar-footer {
     display: none;
 }
 
@@ -1564,82 +1562,22 @@ body.light-mode .video-options-item.danger {
         padding: 28px 36px 56px !important;
     }
 
-    /* ===== HOME DESKTOP REDESIGN ===== */
+    /* ===== HOME DESKTOP ===== */
     #koda-home {
         justify-content: center !important;
         padding: 36px 40px 56px !important;
-        gap: 18px;
-        overflow-y: auto;
+        gap: 24px;
     }
     #koda-home .koda-home-logo {
-        font-size: clamp(52px, 5.5vw, 72px) !important;
+        font-size: clamp(54px, 5.5vw, 76px) !important;
         letter-spacing: -2px !important;
         margin-bottom: 0 !important;
-    }
-    .koda-home-desktop-sub {
-        display: block !important;
-        margin: 0 0 8px;
-        max-width: 560px;
-        text-align: center;
-        font-size: 16px;
-        line-height: 1.5;
-        color: var(--Koda-text-secondary);
-        font-weight: 500;
     }
     #koda-home .koda-home-bar {
         width: min(100%, 540px) !important;
         min-height: 56px !important;
         padding: 8px 10px 8px 24px !important;
         font-size: 16px !important;
-    }
-    .koda-home-desktop-grid {
-        display: grid !important;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 14px;
-        width: min(100%, 1040px);
-        margin-top: 22px;
-    }
-    .koda-home-card {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 8px;
-        padding: 20px 18px;
-        border-radius: 20px;
-        background: color-mix(in srgb, var(--k-surface) 84%, transparent);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border: 1px solid var(--k-border-strong);
-        color: var(--Koda-text);
-        text-align: left;
-        cursor: pointer;
-        font-family: inherit;
-        transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
-    }
-    .koda-home-card:hover {
-        transform: translateY(-4px);
-        border-color: var(--Koda-accent);
-        box-shadow: 0 14px 32px rgba(0, 0, 0, .28);
-    }
-    .koda-home-card-ico {
-        width: 40px;
-        height: 40px;
-        border-radius: 12px;
-        background: color-mix(in srgb, var(--Koda-accent) 14%, transparent);
-        color: var(--Koda-accent);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-    }
-    .koda-home-card strong {
-        font-size: 15.5px;
-        font-weight: 800;
-        color: var(--Koda-text);
-    }
-    .koda-home-card span:last-child {
-        font-size: 12.5px;
-        line-height: 1.4;
-        color: var(--Koda-text-secondary);
     }
 
     /* ===== CLASSIFICHE (TOP AI) DESKTOP REDESIGN ===== */
