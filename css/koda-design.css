@@ -77,6 +77,43 @@ body.light-mode {
     color: var(--Koda-accent) !important;
 }
 
+/* Pulsanti FAB fluttuanti in basso a destra sopra la barra di navigazione */
+#bottom-nav-fab,
+#cinema-fab-btn,
+#wrench-fab {
+    position: fixed !important;
+    bottom: calc(var(--bottom-nav-height, 64px) + var(--safe-bottom, 0px) + 18px) !important;
+    right: 18px !important;
+    margin: 0 !important;
+    width: 54px !important;
+    height: 54px !important;
+    border-radius: 50% !important;
+    background-color: var(--Koda-accent) !important;
+    color: #000 !important;
+    border: none !important;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .42) !important;
+    z-index: 1002 !important;
+    cursor: pointer;
+    transition: transform .18s ease, box-shadow .18s ease !important;
+}
+#cinema-fab-btn {
+    bottom: calc(70px + var(--safe-bottom, 0px) + 18px) !important;
+    z-index: 10002 !important;
+}
+#bottom-nav-fab:hover,
+#cinema-fab-btn:hover,
+#wrench-fab:hover {
+    transform: scale(1.06) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .5) !important;
+}
+#bottom-nav-fab:active,
+#cinema-fab-btn:active,
+#wrench-fab:active {
+    transform: scale(0.95) !important;
+}
+
 /* ----- Contenuto & Titoli di sezione ----- */
 #main-content {
     overflow-x: clip !important;

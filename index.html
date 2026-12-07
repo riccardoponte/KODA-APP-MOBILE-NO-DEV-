@@ -129,11 +129,6 @@
                         <path d="M5 9.2h3V19H5zM10.6 5h3v14h-3zm5.6 8H19v6h-2.8z" />
                     </svg></span><span data-translate="navTopAI">TOP AI</span></button>
 
-            <!-- PULSANTE CENTRALE FAB -->
-            <button class="nav-btn-fab" id="bottom-nav-fab" data-action="" style="display: none;">
-                <span class="fab-icon"></span>
-            </button>
-
             <button class="nav-btn" data-page="explore"><span class="icon"><svg xmlns="http://www.w3.org/2000/svg"
                         height="24" viewBox="0 0 24 24" width="24" fill="currentColor">
                         <path d="M0 0h24v24H0z" fill="none" />
@@ -149,6 +144,11 @@
                     </svg></span><span data-translate="navLibrary">Libreria</span></button>
             <button class="nav-btn" data-page="apps"><span class="icon"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" fill="currentColor"><path d="M0 0h24v24H0z" fill="none" /><path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm13 0h-2v3h-3v2h3v3h2v-3h3v-2h-3z" /></svg></span><span data-translate="navApps">Apps</span></button>
         </nav>
+
+        <!-- FAB fluttuante in basso a destra (Crea collezione / Aggiungi AI) -->
+        <button class="nav-btn-fab" id="bottom-nav-fab" data-action="" style="display: none;">
+            <span class="fab-icon"></span>
+        </button>
 
         <!-- NUOVO: FAB fisso per aggiungere app custom (chiave inglese) -->
         <button id="wrench-fab" data-action="open-add-app-modal" title="Add Custom App">

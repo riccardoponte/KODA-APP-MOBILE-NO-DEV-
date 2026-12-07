@@ -3680,6 +3680,7 @@ import { translations } from './translations.js';
                     // Rimuovi la nav esistente
                     existingNav.remove();
                 }
+                document.getElementById('cinema-fab-btn')?.remove();
 
                 // Crea la nuova nav con le traduzioni aggiornate
                 const cinemaNavHTML = `
@@ -3697,13 +3698,6 @@ import { translations } from './translations.js';
                             </svg>
                             <span>Uni</span>
                         </button>
-                        <button id="cinema-fab-btn" class="nav-btn-fab" data-action="create-playlist" title="${currentLanguage === 'it' ? 'Crea playlist' : 'Create playlist'}">
-                            <div class="fab-icon">
-                                <svg xmlns="http://www.w3.org/2000/svg" height="28" viewBox="0 0 24 24" width="28" fill="currentColor">
-                                    <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
-                                </svg>
-                            </div>
-                        </button>
                         <button class="cinema-nav-btn ${activeTab === 'favorites' ? 'active' : ''}" data-action="set-cinema-tab" data-tab="favorites">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
                                 <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
@@ -3717,6 +3711,13 @@ import { translations } from './translations.js';
                             <span>${t.navCinemaPlaylists || (currentLanguage === 'it' ? 'Playlist' : 'Playlists')}</span>
                         </button>
                     </nav>
+                    <button id="cinema-fab-btn" class="nav-btn-fab" data-action="create-playlist" title="${currentLanguage === 'it' ? 'Crea playlist' : 'Create playlist'}" style="display: none;">
+                        <div class="fab-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" height="28" viewBox="0 0 24 24" width="28" fill="currentColor">
+                                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                            </svg>
+                        </div>
+                    </button>
                 `;
                 document.body.insertAdjacentHTML('beforeend', cinemaNavHTML);
             };
@@ -4930,18 +4931,9 @@ ${filtersHTML}
             const renderBottomNav = () => {
                 const t = translations[currentLanguage];
                 let html = '';
-                const visibleItems = userNavConfig.filter(i => i.visible);
-                // Calcoliamo la metà esatta per posizionare in modo corretto il bottone tondo (FAB)
-                const middleIndex = Math.ceil(visibleItems.length / 2);
 
-                const fabHtml = `<button class="nav-btn-fab" id="bottom-nav-fab" data-action="" style="display: none;"><span class="fab-icon"></span></button>`;
-
-                let itemRenderedCount = 0;
                 userNavConfig.forEach((item) => {
                     if (!item.visible) return;
-
-                    // Inserisce il FAB al centro
-                    if (itemRenderedCount === middleIndex) html += fabHtml;
 
                     // Aggiunge dinamicamente il badge html se la pagina è explore o news
                     let badgeHtml = '';
@@ -4957,11 +4949,18 @@ ${filtersHTML}
                             <span data-translate="${item.translateKey}">${t[item.translateKey]}</span>
                         </button>
                     `;
-                    itemRenderedCount++;
                 });
 
-                // Fallback nel caso ci siano pochissimi bottoni
-                if (itemRenderedCount <= middleIndex) html += fabHtml;
+                // Garantisce che il FAB fluttuante esista fuori dalla barra di navigazione
+                if (!document.getElementById('bottom-nav-fab')) {
+                    const fab = document.createElement('button');
+                    fab.className = 'nav-btn-fab';
+                    fab.id = 'bottom-nav-fab';
+                    fab.dataset.action = '';
+                    fab.style.display = 'none';
+                    fab.innerHTML = '<span class="fab-icon"></span>';
+                    document.body.appendChild(fab);
+                }
 
                 el.bottomNav.innerHTML = html;
                 updateBottomNavFAB(libraryTab); // Riaggancia il FAB al nuovo DOM
@@ -7626,6 +7625,7 @@ ${filtersHTML}
                 const cinemaNav = document.querySelector('.cinema-bottom-nav');
                 if (cinemaNav && (!event.state || event.state.page !== 'cinema')) {
                     cinemaNav.remove();
+                    document.getElementById('cinema-fab-btn')?.remove();
                 }
 
                 // 6. Gestisci il ripristino dei filtri
@@ -7679,6 +7679,7 @@ ${filtersHTML}
                         // Rimuovi la bottom nav del cinema se esiste
                         const cinemaNav = document.querySelector('.cinema-bottom-nav');
                         if (cinemaNav) cinemaNav.remove();
+                        document.getElementById('cinema-fab-btn')?.remove();
                         // Chiudi eventuali pagine di dettaglio playlist
                         document.querySelectorAll('.playlist-detail-page').forEach(p => p.remove());
                         // Chiudi eventuali modali aperti
@@ -7744,6 +7745,7 @@ ${filtersHTML}
                         // Rimuovi la bottom nav del cinema se esiste
                         const cinemaNav = document.querySelector('.cinema-bottom-nav');
                         if (cinemaNav) cinemaNav.remove();
+                        document.getElementById('cinema-fab-btn')?.remove();
                         // Chiudi eventuali pagine di dettaglio playlist
                         document.querySelectorAll('.playlist-detail-page').forEach(p => p.remove());
                         // Chiudi eventuali modali aperti
@@ -7801,6 +7803,7 @@ ${filtersHTML}
                             // Rimuovi la bottom nav del Cinema
                             const cinemaNav = document.querySelector('.cinema-bottom-nav');
                             if (cinemaNav) cinemaNav.remove();
+                            document.getElementById('cinema-fab-btn')?.remove();
 
                             currentView = 'home';
                             history.pushState({ page: 'home' }, '', '#home');
