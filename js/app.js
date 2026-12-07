@@ -3687,46 +3687,47 @@ import { translations } from './translations.js';
                 }
                 document.getElementById('cinema-fab-btn')?.remove();
 
-                // Crea la nuova nav con le traduzioni aggiornate (bottom bar su mobile, sidebar verticale su desktop)
+                // Crea la nuova nav con le traduzioni aggiornate (bottom bar su mobile, sidebar richiudibile su desktop)
                 const cinemaNavHTML = `
                     <nav class="cinema-bottom-nav">
                         <div class="koda-sidebar-brand">
                             <img src="icons/favicon.svg?v=2" alt="Koda AI" class="koda-sidebar-logo">
-                            <div class="koda-sidebar-brand-text">
-                                <span class="koda-sidebar-title">Koda Cinema</span>
-                            </div>
+                            <span class="koda-sidebar-title">Koda Cinema</span>
+                            <button type="button" class="koda-sidebar-toggle" data-action="toggle-desktop-sidebar" title="${currentLanguage === 'it' ? 'Apri/chiudi barra laterale' : 'Toggle sidebar'}" aria-label="${currentLanguage === 'it' ? 'Apri/chiudi barra laterale' : 'Toggle sidebar'}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>
+                            </button>
                         </div>
-                        <button class="cinema-nav-btn ${activeTab === 'videos' ? 'active' : ''}" data-action="set-cinema-tab" data-tab="videos">
+                        <button class="cinema-nav-btn ${activeTab === 'videos' ? 'active' : ''}" data-action="set-cinema-tab" data-tab="videos" title="${t.navCinemaVideos || (currentLanguage === 'it' ? 'Video' : 'Videos')}">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
                                 <path d="M0 0h24v24H0V0z" fill="none"/>
                                 <path d="M10 16.5l6-4.5-6-4.5v9zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/>
                             </svg>
                             <span>${t.navCinemaVideos || (currentLanguage === 'it' ? 'Video' : 'Videos')}</span>
                         </button>
-                        <button class="cinema-nav-btn ${activeTab === 'uni' ? 'active' : ''}" data-action="set-cinema-tab" data-tab="uni">
+                        <button class="cinema-nav-btn ${activeTab === 'uni' ? 'active' : ''}" data-action="set-cinema-tab" data-tab="uni" title="Uni">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
                                 <path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3L1 9l11 6 9-4.91V17h2V9L12 3z"/>
                             </svg>
                             <span>Uni</span>
                         </button>
-                        <button class="cinema-nav-btn ${activeTab === 'favorites' ? 'active' : ''}" data-action="set-cinema-tab" data-tab="favorites">
+                        <button class="cinema-nav-btn ${activeTab === 'favorites' ? 'active' : ''}" data-action="set-cinema-tab" data-tab="favorites" title="${t.navCinemaFavorites || (currentLanguage === 'it' ? 'Preferiti' : 'Favorites')}">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
                                 <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
                             </svg>
                             <span>${t.navCinemaFavorites || (currentLanguage === 'it' ? 'Preferiti' : 'Favorites')}</span>
                         </button>
-                        <button class="cinema-nav-btn ${activeTab === 'playlists' ? 'active' : ''}" data-action="set-cinema-tab" data-tab="playlists">
+                        <button class="cinema-nav-btn ${activeTab === 'playlists' ? 'active' : ''}" data-action="set-cinema-tab" data-tab="playlists" title="${t.navCinemaPlaylists || (currentLanguage === 'it' ? 'Playlist' : 'Playlists')}">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
                                 <path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/>
                             </svg>
                             <span>${t.navCinemaPlaylists || (currentLanguage === 'it' ? 'Playlist' : 'Playlists')}</span>
                         </button>
                         <div class="koda-sidebar-footer">
-                            <button class="koda-sidebar-action" data-action="exit-cinema">
+                            <button class="koda-sidebar-action" data-action="exit-cinema" title="${currentLanguage === 'it' ? 'Torna a Koda' : 'Back to Koda'}">
                                 <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></span>
                                 <span>${currentLanguage === 'it' ? 'Torna a Koda' : 'Back to Koda'}</span>
                             </button>
-                            <button class="koda-sidebar-action" data-action="open-settings-modal">
+                            <button class="koda-sidebar-action" data-action="open-settings-modal" title="${currentLanguage === 'it' ? 'Impostazioni' : 'Settings'}">
                                 <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></span>
                                 <span>${currentLanguage === 'it' ? 'Impostazioni' : 'Settings'}</span>
                             </button>
@@ -4422,10 +4423,38 @@ import { translations } from './translations.js';
                     {
                     home.innerHTML = `
                         <div class="koda-home-logo" aria-hidden="true"><span>Koda</span> <span class="koda-home-logo-ai">AI</span></div>
+                        <p class="koda-home-desktop-sub">${it ? 'Il tuo spazio unico per scoprire i migliori strumenti AI, video e mini-app offline.' : 'Your all-in-one workspace to discover top AI tools, videos, and offline mini-apps.'}</p>
                         <button type="button" class="koda-home-bar" data-action="replay-tutorial" aria-label="${it ? 'Avvia il tutorial di Koda' : 'Start the Koda tutorial'}">
                             <span class="koda-home-bar-text">${it ? 'Tocca per scoprire Koda' : 'Tap to discover Koda'}</span>
                             <span class="koda-home-bar-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-                        </button>`;
+                        </button>
+                        <div class="koda-home-desktop-grid">
+                            <button type="button" class="koda-home-card" data-action="go-to-page" data-page="top-ai">
+                                <span class="koda-home-card-ico">${kodaIcon('featured')}</span>
+                                <strong>${t.navTopAI}</strong>
+                                <span>${it ? 'Scoperta del giorno e classifiche AI' : 'Daily spotlight and AI rankings'}</span>
+                            </button>
+                            <button type="button" class="koda-home-card" data-action="go-to-page" data-page="explore">
+                                <span class="koda-home-card-ico">${kodaIcon('categories')}</span>
+                                <strong>${t.navSearch}</strong>
+                                <span>${it ? 'Cerca tra tutte le AI per categoria e prezzo' : 'Browse all AI tools by category and price'}</span>
+                            </button>
+                            <button type="button" class="koda-home-card" data-action="go-to-page" data-page="favorites">
+                                <span class="koda-home-card-ico">${kodaIcon('library')}</span>
+                                <strong>${t.navLibrary}</strong>
+                                <span>${it ? 'Preferiti e collezioni organizzate' : 'Favorites and organized collections'}</span>
+                            </button>
+                            <button type="button" class="koda-home-card" data-action="open-video-catalog">
+                                <span class="koda-home-card-ico">${kodaIcon('video')}</span>
+                                <strong>Cinema</strong>
+                                <span>${it ? 'Tutorial, Uni e le tue playlist video' : 'Tutorials, Uni, and your video playlists'}</span>
+                            </button>
+                            <button type="button" class="koda-home-card" data-action="go-to-page" data-page="apps">
+                                <span class="koda-home-card-ico">${kodaIcon('sparkle')}</span>
+                                <strong>${t.navApps}</strong>
+                                <span>${it ? 'Allen.AI, Doc2MD e CraftPDF offline' : 'Allen.AI, Doc2MD, and CraftPDF offline'}</span>
+                            </button>
+                        </div>`;
                     el.mainContent.appendChild(home);
                     }
                 } else if (currentView === 'top-ai') {
@@ -4853,16 +4882,18 @@ ${filtersHTML}
                         : (currentLanguage === 'it' ? 'Cerca nelle collezioni...' : 'Search collections...');
 
                     const filtersHTML = `
-                        <div id="library-filters-container">
-                            <div class="filter-pills" id="library-filters">
-                                <button class="pill-btn ${libraryTab === 'favorites' ? 'active' : ''}" data-action="set-library-tab" data-tab="favorites">${kodaIcon('star')} ${t.libraryFavorites}</button>
-                                <button class="pill-btn ${libraryTab === 'collections' ? 'active' : ''}" data-action="set-library-tab" data-tab="collections">${kodaIcon('library')} ${t.libraryCollections}</button>
+                        <div class="koda-library-topbar">
+                            <div id="library-filters-container">
+                                <div class="filter-pills" id="library-filters">
+                                    <button class="pill-btn ${libraryTab === 'favorites' ? 'active' : ''}" data-action="set-library-tab" data-tab="favorites">${kodaIcon('star')} ${t.libraryFavorites}</button>
+                                    <button class="pill-btn ${libraryTab === 'collections' ? 'active' : ''}" data-action="set-library-tab" data-tab="collections">${kodaIcon('library')} ${t.libraryCollections}</button>
+                                </div>
                             </div>
-                        </div>
-                        <div class="koda-library-search-wrap">
-                            <input type="search" id="library-search-input" class="modal-search-input"
-                                placeholder="${librarySearchPlaceholder}"
-                                value="${escapeHTML(librarySearchQuery)}" autocomplete="off">
+                            <div class="koda-library-search-wrap">
+                                <input type="search" id="library-search-input" class="modal-search-input"
+                                    placeholder="${librarySearchPlaceholder}"
+                                    value="${escapeHTML(librarySearchQuery)}" autocomplete="off">
+                            </div>
                         </div>
                     `;
 
@@ -5021,9 +5052,10 @@ ${filtersHTML}
                 let html = `
                     <div class="koda-sidebar-brand">
                         <img src="icons/favicon.svg?v=2" alt="Koda AI" class="koda-sidebar-logo">
-                        <div class="koda-sidebar-brand-text">
-                            <span class="koda-sidebar-title">Koda AI</span>
-                        </div>
+                        <span class="koda-sidebar-title">Koda AI</span>
+                        <button type="button" class="koda-sidebar-toggle" data-action="toggle-desktop-sidebar" title="${currentLanguage === 'it' ? 'Apri/chiudi barra laterale' : 'Toggle sidebar'}" aria-label="${currentLanguage === 'it' ? 'Apri/chiudi barra laterale' : 'Toggle sidebar'}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>
+                        </button>
                     </div>
                 `;
 
@@ -5036,7 +5068,7 @@ ${filtersHTML}
                     if (item.id === 'news') badgeHtml = '<span id="news-notification-badge" class="notification-badge hidden">0</span>';
 
                     html += `
-                        <button class="nav-btn ${item.id === currentView ? 'active' : ''}" data-page="${item.id}">
+                        <button class="nav-btn ${item.id === currentView ? 'active' : ''}" data-page="${item.id}" title="${escapeHTML(t[item.translateKey] || item.id)}">
                             <span class="icon">
                                 ${item.icon}
                                 ${badgeHtml}
@@ -5048,11 +5080,11 @@ ${filtersHTML}
 
                 html += `
                     <div class="koda-sidebar-footer">
-                        <button class="koda-sidebar-action" data-action="open-video-catalog">
+                        <button class="koda-sidebar-action" data-action="open-video-catalog" title="Cinema">
                             <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M10 16.5l6-4.5-6-4.5v9zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg></span>
                             <span>Cinema</span>
                         </button>
-                        <button class="koda-sidebar-action" data-action="open-settings-modal">
+                        <button class="koda-sidebar-action" data-action="open-settings-modal" title="${currentLanguage === 'it' ? 'Impostazioni' : 'Settings'}">
                             <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></span>
                             <span>${currentLanguage === 'it' ? 'Impostazioni' : 'Settings'}</span>
                         </button>
@@ -8268,6 +8300,11 @@ ${filtersHTML}
                                 // Se è un'AI (ha id invece di videoId), gestisci come AI
                                 toggleFavorite(actionTarget.dataset.id);
                             }
+                            break;
+                        // Desktop: apri/chiudi barra laterale verticale
+                        case 'toggle-desktop-sidebar':
+                            event.stopPropagation();
+                            document.body.classList.toggle('koda-sidebar-expanded');
                             break;
                         // MODIFICA 4: Mostra menu opzioni video
                         case 'show-video-options':
