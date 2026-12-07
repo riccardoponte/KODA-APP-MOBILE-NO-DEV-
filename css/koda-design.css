@@ -2704,6 +2704,15 @@ body .koda-sheet-overlay > .koda-admin-sheet {
     border-color: rgba(239, 68, 68, 0.35);
     background: rgba(239, 68, 68, 0.08);
 }
+.koda-admin-drag-row {
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+}
+#koda-rank-selected-list .koda-admin-drag-row,
+.koda-admin-drag-handle {
+    touch-action: none;
+}
 .koda-admin-drag-handle {
     cursor: grab;
     color: var(--Koda-text-secondary);
@@ -2717,6 +2726,16 @@ body .koda-sheet-overlay > .koda-admin-sheet {
 .koda-admin-drag-handle svg {
     width: 18px;
     height: 18px;
+}
+.koda-sortable-ghost {
+    opacity: 0.35;
+    border-style: dashed !important;
+    border-color: var(--Koda-accent) !important;
+}
+.koda-sortable-chosen {
+    border-color: var(--Koda-accent) !important;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    cursor: grabbing;
 }
 .koda-admin-rank-num {
     width: 26px;

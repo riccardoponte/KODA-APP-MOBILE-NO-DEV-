@@ -96,8 +96,6 @@ const commitChunkedBatch = async (db, operations) => {
 
 const BACK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
 const GRIP_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
-const UP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>';
-const DOWN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 const SHIELD_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>';
 
 export function createKodaAdmin(ctx) {
@@ -933,7 +931,7 @@ export function createKodaAdmin(ctx) {
                         </div>
 
                         <div class="koda-admin-field">
-                            <label>${it ? 'AI in classifica (max 3 — trascina o usa le frecce)' : 'Ranked AIs (max 3 — drag or use arrows)'}</label>
+                            <label>${it ? 'AI in classifica (max 3 — trascina per ordinare)' : 'Ranked AIs (max 3 — drag to reorder)'}</label>
                             <div id="koda-rank-selected-list" class="koda-admin-list"></div>
                         </div>
 
@@ -975,8 +973,6 @@ export function createKodaAdmin(ctx) {
                             <div class="koda-admin-manage-title">${escapeHTML(tool.name)}</div>
                         </div>
                         <div class="koda-admin-row-actions">
-                            <button type="button" class="koda-admin-icon-btn" data-move-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Su">${UP_SVG}</button>
-                            <button type="button" class="koda-admin-icon-btn" data-move-down="${idx}" ${idx === selectedIds.length - 1 ? 'disabled' : ''} aria-label="Giù">${DOWN_SVG}</button>
                             <button type="button" class="koda-admin-icon-btn is-danger" data-remove-rank-id="${escapeHTML(tool.id)}" aria-label="${it ? 'Rimuovi' : 'Remove'}">×</button>
                         </div>
                     </div>
@@ -986,8 +982,12 @@ export function createKodaAdmin(ctx) {
             if (window.Sortable) {
                 if (sortableInstance) sortableInstance.destroy();
                 sortableInstance = window.Sortable.create(selectedEl, {
-                    animation: 150,
-                    handle: '.koda-admin-drag-handle',
+                    animation: 160,
+                    filter: 'button',
+                    preventOnFilter: false,
+                    ghostClass: 'koda-sortable-ghost',
+                    chosenClass: 'koda-sortable-chosen',
+                    dragClass: 'koda-sortable-drag',
                     onEnd: () => {
                         selectedIds = Array.from(selectedEl.querySelectorAll('[data-rank-tool-id]'))
                             .map(el => el.dataset.rankToolId);
@@ -1000,24 +1000,6 @@ export function createKodaAdmin(ctx) {
         renderSelected();
 
         selectedEl.addEventListener('click', (e) => {
-            const up = e.target.closest('[data-move-up]');
-            if (up) {
-                const idx = Number(up.dataset.moveUp);
-                if (idx > 0) {
-                    [selectedIds[idx - 1], selectedIds[idx]] = [selectedIds[idx], selectedIds[idx - 1]];
-                    renderSelected();
-                }
-                return;
-            }
-            const down = e.target.closest('[data-move-down]');
-            if (down) {
-                const idx = Number(down.dataset.moveDown);
-                if (idx < selectedIds.length - 1) {
-                    [selectedIds[idx + 1], selectedIds[idx]] = [selectedIds[idx], selectedIds[idx + 1]];
-                    renderSelected();
-                }
-                return;
-            }
             const rem = e.target.closest('[data-remove-rank-id]');
             if (rem) {
                 selectedIds = selectedIds.filter(id => id !== rem.dataset.removeRankId);
@@ -1810,7 +1792,7 @@ export function createKodaAdmin(ctx) {
                     </div>
                     <div class="koda-sheet-body">
                         <input type="search" id="koda-vid-search" class="koda-input" style="margin-bottom: 10px;" placeholder="${it ? 'Filtra video per titolo...' : 'Filter videos by title...'}">
-                        <p class="koda-admin-hint" id="koda-vid-hint">${it ? 'Trascina la maniglia o usa le frecce per riordinare, poi premi "Salva ordine".' : 'Drag the handle or use arrows to reorder, then press "Save order".'}</p>
+                        <p class="koda-admin-hint" id="koda-vid-hint">${it ? 'Trascina i video per riordinarli, poi premi "Salva ordine".' : 'Drag videos to reorder, then press "Save order".'}</p>
                         <div class="koda-admin-list" id="koda-vid-list"></div>
                     </div>
                     <div class="koda-sheet-footer koda-modal-btn-row">
@@ -1849,10 +1831,6 @@ export function createKodaAdmin(ctx) {
                             <div class="koda-admin-manage-sub">${escapeHTML(catLabel)}</div>
                         </div>
                         <div class="koda-admin-row-actions">
-                            ${!isFiltered ? `
-                                <button type="button" class="koda-admin-icon-btn" data-vid-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Su">${UP_SVG}</button>
-                                <button type="button" class="koda-admin-icon-btn" data-vid-down="${idx}" ${idx === list.length - 1 ? 'disabled' : ''} aria-label="Giù">${DOWN_SVG}</button>
-                            ` : ''}
                             <button type="button" class="koda-admin-chip-btn" data-vid-edit="${escapeHTML(video.id)}">${it ? 'Modifica' : 'Edit'}</button>
                             <button type="button" class="koda-admin-chip-btn is-danger" data-vid-del="${escapeHTML(video.id)}">${it ? 'Elimina' : 'Delete'}</button>
                         </div>
@@ -1863,8 +1841,14 @@ export function createKodaAdmin(ctx) {
             if (window.Sortable && !isFiltered) {
                 if (sortableInstance) sortableInstance.destroy();
                 sortableInstance = window.Sortable.create(listEl, {
-                    animation: 150,
-                    handle: '.koda-admin-drag-handle',
+                    animation: 160,
+                    filter: 'button',
+                    preventOnFilter: false,
+                    delay: 120,
+                    delayOnTouchOnly: true,
+                    ghostClass: 'koda-sortable-ghost',
+                    chosenClass: 'koda-sortable-chosen',
+                    dragClass: 'koda-sortable-drag',
                     onEnd: () => {
                         const newIds = Array.from(listEl.querySelectorAll('[data-video-row-id]')).map(el => el.dataset.videoRowId);
                         const byId = new Map(orderedVideos.map(v => [v.id, v]));
@@ -1885,28 +1869,6 @@ export function createKodaAdmin(ctx) {
         });
 
         listEl.addEventListener('click', (e) => {
-            const up = e.target.closest('[data-vid-up]');
-            if (up) {
-                const idx = Number(up.dataset.vidUp);
-                if (idx > 0) {
-                    [orderedVideos[idx - 1], orderedVideos[idx]] = [orderedVideos[idx], orderedVideos[idx - 1]];
-                    orderDirty = true;
-                    saveOrderBtn.disabled = false;
-                    renderVideos();
-                }
-                return;
-            }
-            const down = e.target.closest('[data-vid-down]');
-            if (down) {
-                const idx = Number(down.dataset.vidDown);
-                if (idx < orderedVideos.length - 1) {
-                    [orderedVideos[idx + 1], orderedVideos[idx]] = [orderedVideos[idx], orderedVideos[idx + 1]];
-                    orderDirty = true;
-                    saveOrderBtn.disabled = false;
-                    renderVideos();
-                }
-                return;
-            }
             const editBtn = e.target.closest('[data-vid-edit]');
             if (editBtn) {
                 openVideoEditorModal(editBtn.dataset.vidEdit);
