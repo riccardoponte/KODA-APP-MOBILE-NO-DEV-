@@ -865,7 +865,7 @@ export function createKodaAdmin(ctx) {
                     <div class="koda-sheet-body">
                         <div class="koda-admin-list" id="koda-admin-rankings-list">
                             ${rankings.length ? rankings.map(r => `
-                                <div class="koda-admin-manage-row">
+                                <div class="koda-admin-manage-row has-action-pills">
                                     <div class="koda-admin-manage-info">
                                         <div class="koda-admin-manage-title">${escapeHTML(it ? (r.title_it || r.title_en) : (r.title_en || r.title_it))}</div>
                                         <div class="koda-admin-manage-sub">${escapeHTML(getTranslatedCategoryName(r.category))} · ${(r.toolIds || []).length} AI</div>
@@ -1442,11 +1442,13 @@ export function createKodaAdmin(ctx) {
                                 const isBuiltIn = builtIns.some(b => b.id === cat.id);
                                 const count = tools.filter(t => t.category === cat.id).length;
                                 return `
-                                    <div class="koda-admin-manage-row">
-                                        <span class="koda-admin-color-dot" style="background: ${escapeHTML(cat.color || '#1db954')};"></span>
-                                        <div class="koda-admin-manage-info">
-                                            <div class="koda-admin-manage-title">${escapeHTML(cat.name.it)} / ${escapeHTML(cat.name.en)}</div>
-                                            <div class="koda-admin-manage-sub">${count} AI · ${isBuiltIn ? (it ? 'Predefinita' : 'Built-in') : (it ? 'Personalizzata' : 'Custom')}</div>
+                                    <div class="koda-admin-manage-row has-action-pills">
+                                        <div class="koda-admin-row-head">
+                                            <span class="koda-admin-color-dot" style="background: ${escapeHTML(cat.color || '#1db954')};"></span>
+                                            <div class="koda-admin-manage-info">
+                                                <div class="koda-admin-manage-title">${escapeHTML(cat.name.it)} / ${escapeHTML(cat.name.en)}</div>
+                                                <div class="koda-admin-manage-sub">${count} AI · ${isBuiltIn ? (it ? 'Predefinita' : 'Built-in') : (it ? 'Personalizzata' : 'Custom')}</div>
+                                            </div>
                                         </div>
                                         <div class="koda-admin-row-actions">
                                             <button type="button" class="koda-admin-chip-btn" data-edit-cat="${escapeHTML(cat.id)}">${it ? 'Modifica' : 'Edit'}</button>
@@ -1857,12 +1859,14 @@ export function createKodaAdmin(ctx) {
                 const thumb = ytId ? `https://img.youtube.com/vi/${ytId}/mqdefault.jpg` : '';
                 const catLabel = VIDEO_CATEGORY_MAP[video.category]?.[it ? 'it' : 'en'] || video.category || '';
                 return `
-                    <div class="koda-admin-manage-row koda-admin-drag-row" data-video-row-id="${escapeHTML(video.id)}">
-                        ${!isFiltered ? `<span class="koda-admin-drag-handle" aria-hidden="true">${GRIP_SVG}</span>` : ''}
-                        ${thumb ? `<img src="${thumb}" class="koda-admin-video-thumb" alt="">` : ''}
-                        <div class="koda-admin-manage-info">
-                            <div class="koda-admin-manage-title">${escapeHTML(video.title || '')}</div>
-                            <div class="koda-admin-manage-sub">${escapeHTML(catLabel)}</div>
+                    <div class="koda-admin-manage-row koda-admin-drag-row koda-admin-video-row has-action-pills" data-video-row-id="${escapeHTML(video.id)}">
+                        <div class="koda-admin-row-head">
+                            ${!isFiltered ? `<span class="koda-admin-drag-handle" aria-hidden="true">${GRIP_SVG}</span>` : ''}
+                            ${thumb ? `<img src="${thumb}" class="koda-admin-video-thumb" alt="">` : ''}
+                            <div class="koda-admin-manage-info">
+                                <div class="koda-admin-manage-title koda-admin-title-wrap">${escapeHTML(video.title || '')}</div>
+                                <div class="koda-admin-manage-sub">${escapeHTML(catLabel)}</div>
+                            </div>
                         </div>
                         <div class="koda-admin-row-actions">
                             <button type="button" class="koda-admin-chip-btn" data-vid-edit="${escapeHTML(video.id)}">${it ? 'Modifica' : 'Edit'}</button>
