@@ -3687,9 +3687,15 @@ import { translations } from './translations.js';
                 }
                 document.getElementById('cinema-fab-btn')?.remove();
 
-                // Crea la nuova nav con le traduzioni aggiornate
+                // Crea la nuova nav con le traduzioni aggiornate (bottom bar su mobile, sidebar verticale su desktop)
                 const cinemaNavHTML = `
                     <nav class="cinema-bottom-nav">
+                        <div class="koda-sidebar-brand">
+                            <img src="icons/favicon.svg?v=2" alt="Koda AI" class="koda-sidebar-logo">
+                            <div class="koda-sidebar-brand-text">
+                                <span class="koda-sidebar-title">Koda Cinema</span>
+                            </div>
+                        </div>
                         <button class="cinema-nav-btn ${activeTab === 'videos' ? 'active' : ''}" data-action="set-cinema-tab" data-tab="videos">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
                                 <path d="M0 0h24v24H0V0z" fill="none"/>
@@ -3715,6 +3721,16 @@ import { translations } from './translations.js';
                             </svg>
                             <span>${t.navCinemaPlaylists || (currentLanguage === 'it' ? 'Playlist' : 'Playlists')}</span>
                         </button>
+                        <div class="koda-sidebar-footer">
+                            <button class="koda-sidebar-action" data-action="exit-cinema">
+                                <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></span>
+                                <span>${currentLanguage === 'it' ? 'Torna a Koda' : 'Back to Koda'}</span>
+                            </button>
+                            <button class="koda-sidebar-action" data-action="open-settings-modal">
+                                <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></span>
+                                <span>${currentLanguage === 'it' ? 'Impostazioni' : 'Settings'}</span>
+                            </button>
+                        </div>
                     </nav>
                     <button id="cinema-fab-btn" class="nav-btn-fab" data-action="create-playlist" title="${currentLanguage === 'it' ? 'Crea playlist' : 'Create playlist'}" style="display: none;">
                         <div class="fab-icon">
@@ -5002,7 +5018,14 @@ ${filtersHTML}
 
             const renderBottomNav = () => {
                 const t = translations[currentLanguage];
-                let html = '';
+                let html = `
+                    <div class="koda-sidebar-brand">
+                        <img src="icons/favicon.svg?v=2" alt="Koda AI" class="koda-sidebar-logo">
+                        <div class="koda-sidebar-brand-text">
+                            <span class="koda-sidebar-title">Koda AI</span>
+                        </div>
+                    </div>
+                `;
 
                 userNavConfig.forEach((item) => {
                     if (!item.visible) return;
@@ -5022,6 +5045,19 @@ ${filtersHTML}
                         </button>
                     `;
                 });
+
+                html += `
+                    <div class="koda-sidebar-footer">
+                        <button class="koda-sidebar-action" data-action="open-video-catalog">
+                            <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M10 16.5l6-4.5-6-4.5v9zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg></span>
+                            <span>Cinema</span>
+                        </button>
+                        <button class="koda-sidebar-action" data-action="open-settings-modal">
+                            <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></span>
+                            <span>${currentLanguage === 'it' ? 'Impostazioni' : 'Settings'}</span>
+                        </button>
+                    </div>
+                `;
 
                 // Garantisce che il FAB fluttuante esista fuori dalla barra di navigazione
                 if (!document.getElementById('bottom-nav-fab')) {

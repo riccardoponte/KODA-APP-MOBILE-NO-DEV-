@@ -1313,3 +1313,393 @@ body.light-mode .collection-context-menu-item.danger,
 body.light-mode .video-options-item.danger {
     color: #dc2626 !important;
 }
+
+/* =====================================================================
+   DESKTOP WORKSPACE (>= 900px)
+   Barra laterale verticale stile LLM (Claude/ChatGPT) + layout ampio
+   ===================================================================== */
+.koda-sidebar-brand,
+.koda-sidebar-footer {
+    display: none;
+}
+
+@media (min-width: 900px) {
+    :root {
+        --k-sidebar-w: 256px;
+    }
+
+    /* Sidebar verticale fissa a sinistra */
+    #bottom-nav,
+    .cinema-bottom-nav {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        bottom: 0 !important;
+        right: auto !important;
+        width: var(--k-sidebar-w) !important;
+        height: 100dvh !important;
+        padding: 18px 12px 16px !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        gap: 4px !important;
+        background: var(--k-surface) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        border-top: none !important;
+        border-right: 1px solid var(--k-border) !important;
+        box-sizing: border-box !important;
+        overflow-y: auto;
+    }
+
+    .koda-sidebar-brand {
+        display: flex !important;
+        align-items: center;
+        gap: 11px;
+        padding: 4px 10px 18px;
+        margin-bottom: 8px;
+        border-bottom: 1px solid var(--k-border);
+        flex-shrink: 0;
+    }
+    .koda-sidebar-logo {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        flex-shrink: 0;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, .24);
+    }
+    .koda-sidebar-title {
+        font-size: 18px;
+        font-weight: 900;
+        letter-spacing: -.4px;
+        color: var(--Koda-text);
+        white-space: nowrap;
+    }
+
+    #bottom-nav .nav-btn,
+    .cinema-bottom-nav .cinema-nav-btn,
+    .koda-sidebar-action {
+        flex: 0 0 auto !important;
+        width: 100% !important;
+        height: 44px !important;
+        min-height: 44px !important;
+        padding: 0 14px !important;
+        margin: 0 !important;
+        border: none !important;
+        border-radius: 12px !important;
+        background: transparent !important;
+        color: var(--Koda-text-secondary) !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 13px !important;
+        font-family: inherit;
+        font-size: 14.5px !important;
+        font-weight: 700 !important;
+        text-align: left !important;
+        cursor: pointer;
+        position: relative;
+        transition: background .15s ease, color .15s ease !important;
+    }
+    #bottom-nav .nav-btn:hover,
+    .cinema-bottom-nav .cinema-nav-btn:hover,
+    .koda-sidebar-action:hover {
+        background: color-mix(in srgb, var(--Koda-text) 6%, transparent) !important;
+        color: var(--Koda-text) !important;
+    }
+    #bottom-nav .nav-btn.active,
+    .cinema-bottom-nav .cinema-nav-btn.active {
+        background: color-mix(in srgb, var(--Koda-accent) 14%, transparent) !important;
+        color: var(--Koda-accent) !important;
+        box-shadow: inset 3px 0 0 var(--Koda-accent);
+    }
+    #bottom-nav .nav-btn .icon,
+    .koda-sidebar-action .icon {
+        width: 22px;
+        height: 22px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        margin: 0 !important;
+        position: relative;
+    }
+    #bottom-nav .nav-btn .icon svg,
+    .cinema-bottom-nav .cinema-nav-btn svg,
+    .koda-sidebar-action .icon svg {
+        width: 21px !important;
+        height: 21px !important;
+        margin: 0 !important;
+        flex-shrink: 0;
+    }
+    #bottom-nav .nav-btn span:not(.icon):not(.notification-badge),
+    .cinema-bottom-nav .cinema-nav-btn span {
+        font-size: 14.5px !important;
+        font-weight: 700 !important;
+        line-height: 1.2 !important;
+        margin: 0 !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .koda-sidebar-footer {
+        display: flex !important;
+        flex-direction: column;
+        gap: 4px;
+        margin-top: auto;
+        padding-top: 12px;
+        border-top: 1px solid var(--k-border);
+        flex-shrink: 0;
+    }
+
+    /* Area principale a destra della sidebar */
+    #app-container {
+        padding-left: var(--k-sidebar-w) !important;
+        box-sizing: border-box;
+    }
+    #main-content {
+        padding-bottom: 48px !important;
+    }
+    body:has(.cinema-bottom-nav) #content-area {
+        padding-bottom: 56px !important;
+    }
+
+    /* Topbar ampia e pulita */
+    .user-chat-header {
+        padding: 16px 36px !important;
+        min-height: 68px !important;
+    }
+    .user-chat-header .user-chat-info span {
+        font-size: 26px !important;
+        letter-spacing: -.6px !important;
+    }
+    #global-controls .global-btn,
+    .user-chat-header .chat-header-btn {
+        width: 42px;
+        height: 42px;
+    }
+
+    /* Area contenuti vera da desktop (non più stretta da smartphone) */
+    #content-area {
+        max-width: 1440px !important;
+        width: 100% !important;
+        padding: 28px 36px 56px !important;
+    }
+
+    .section-title {
+        font-size: 23px !important;
+        margin-bottom: 18px !important;
+    }
+    #search-input,
+    .modal-search-input,
+    .video-search-input {
+        height: 48px !important;
+        font-size: 15px !important;
+        padding: 0 18px !important;
+    }
+    .pill-btn,
+    .filter-btn {
+        min-height: 40px !important;
+        padding: 0 18px !important;
+        font-size: 14px !important;
+    }
+
+    /* Home & Classifiche: card più grandi e ben spaziate */
+    .featured-ai-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 20px !important;
+    }
+    .tool-item-horizontal {
+        width: 162px !important;
+    }
+    .tool-item-horizontal .tool-item-logo-container {
+        width: 148px !important;
+        height: 148px !important;
+        border-radius: 20px !important;
+    }
+    .tool-item-horizontal .tool-item-name {
+        font-size: 14.5px !important;
+    }
+    .ranking-item {
+        padding: 16px 20px !important;
+        gap: 18px !important;
+    }
+    .ranking-item .tool-name {
+        font-size: 16.5px !important;
+    }
+
+    /* Liste (Catalogo, Preferiti, Collezioni, Playlist): card più grandi e griglia 2 colonne su PC */
+    .tool-card-list,
+    .collection-card.collection-card-list,
+    .koda-playlist-card-list {
+        padding: 15px 18px !important;
+        gap: 16px !important;
+    }
+    .tool-card-list .logo-container,
+    .collection-cover-list {
+        width: 56px !important;
+        height: 56px !important;
+        border-radius: 14px !important;
+    }
+    .tool-card-list .tool-name,
+    .collection-info-list .collection-name {
+        font-size: 16px !important;
+    }
+    .tool-card-list .tool-subtext,
+    .collection-info-list .collection-count {
+        font-size: 13.5px !important;
+    }
+
+    /* Categorie & Griglie */
+    .categories-grid,
+    .grid-view-container {
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important;
+        gap: 18px !important;
+    }
+
+    /* Cinema: griglia video ampia + dettaglio playlist a destra della sidebar */
+    .video-grid {
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)) !important;
+        gap: 20px !important;
+    }
+    .video-card-grid .video-info {
+        padding: 14px 16px 16px !important;
+    }
+    .video-card-grid .video-info h4 {
+        font-size: 15.5px !important;
+    }
+    .playlist-detail-page {
+        left: var(--k-sidebar-w) !important;
+        width: calc(100% - var(--k-sidebar-w)) !important;
+    }
+    .koda-playlist-detail-inner {
+        max-width: 1440px !important;
+        padding: 28px 36px 56px !important;
+    }
+    .koda-playlist-video-row {
+        padding: 12px 16px !important;
+        gap: 16px !important;
+    }
+    .koda-playlist-video-thumb {
+        width: 124px !important;
+        height: 70px !important;
+    }
+    .koda-playlist-video-title {
+        font-size: 15.5px !important;
+    }
+
+    /* Sezione Apps (Launcher) scalata per desktop */
+    .koda-launcher {
+        margin: -28px -36px -56px !important;
+        min-height: calc(100dvh - 68px) !important;
+        padding: 64px 36px 40px !important;
+    }
+    .koda-launcher-grid {
+        width: min(100%, 660px) !important;
+        gap: 36px 28px !important;
+    }
+    .koda-launcher-icon {
+        width: 82px !important;
+        height: 82px !important;
+        border-radius: 22px !important;
+    }
+    .koda-launcher-label {
+        font-size: 13.5px !important;
+    }
+
+    /* FAB fluttuanti in basso a destra del workspace desktop */
+    #bottom-nav-fab,
+    #cinema-fab-btn,
+    #wrench-fab {
+        bottom: 28px !important;
+        right: 32px !important;
+        width: 58px !important;
+        height: 58px !important;
+    }
+
+    /* Modali desktop centrati come finestre elevate (non fogli stretti in mezzo al nero) */
+    body .koda-sheet-overlay,
+    body #add-tools-modal.modal-overlay {
+        background: rgba(0, 0, 0, .62) !important;
+        backdrop-filter: blur(8px) !important;
+        -webkit-backdrop-filter: blur(8px) !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 28px !important;
+    }
+    body.light-mode .koda-sheet-overlay,
+    body.light-mode #add-tools-modal.modal-overlay {
+        background: rgba(15, 23, 42, .4) !important;
+    }
+    body #create-collection-modal.koda-sheet-overlay > .koda-sheet,
+    body .koda-sheet-overlay > .koda-sheet,
+    body #add-tools-modal.modal-overlay > .modal-content {
+        width: 100% !important;
+        max-width: 680px !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: 86vh !important;
+        margin: auto !important;
+        padding: 0 !important;
+        border-radius: 22px !important;
+        border: 1px solid var(--k-border-strong) !important;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, .5) !important;
+    }
+    body #add-tools-modal.modal-overlay > .modal-content {
+        height: 84vh !important;
+        max-width: 740px !important;
+    }
+    body .koda-sheet-overlay .koda-center-sheet-body {
+        padding: 36px 32px 32px;
+    }
+    body #detail-modal.modal-overlay {
+        background: rgba(0, 0, 0, .62) !important;
+        backdrop-filter: blur(8px) !important;
+        -webkit-backdrop-filter: blur(8px) !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 28px !important;
+    }
+    body.light-mode #detail-modal.modal-overlay {
+        background: rgba(15, 23, 42, .4) !important;
+    }
+    body #detail-modal.modal-overlay > .modal-content {
+        width: 100% !important;
+        max-width: 680px !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: 88vh !important;
+        margin: auto !important;
+        border-radius: 24px !important;
+        border: 1px solid var(--k-border-strong) !important;
+        padding: 32px !important;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, .5) !important;
+    }
+    body #detail-modal.modal-overlay > .modal-content > .modal-close-btn {
+        position: sticky !important;
+        top: 0 !important;
+        right: 0 !important;
+        margin-left: auto;
+        float: right;
+    }
+}
+
+@media (min-width: 1120px) {
+    /* Liste in 2 colonne ordinate su schermi desktop medi/grandi */
+    .list-container {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 14px !important;
+        align-items: start;
+    }
+    .list-container > #empty-state,
+    .list-container > .empty-state-rich {
+        grid-column: 1 / -1;
+    }
+    #add-tools-modal #add-tools-list.list-container {
+        display: flex !important;
+        flex-direction: column !important;
+    }
+}
