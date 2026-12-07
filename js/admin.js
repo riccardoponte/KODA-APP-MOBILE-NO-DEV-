@@ -94,6 +94,12 @@ const commitChunkedBatch = async (db, operations) => {
     }
 };
 
+const BACK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+const GRIP_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+const UP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>';
+const DOWN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const SHIELD_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>';
+
 export function createKodaAdmin(ctx) {
     const {
         app,
@@ -234,26 +240,33 @@ export function createKodaAdmin(ctx) {
                     <div class="koda-sheet-header">
                         <div class="koda-admin-header-title">
                             <span class="koda-admin-badge">ADMIN</span>
-                            <h3>${it ? 'Accesso riservato' : 'Restricted access'}</h3>
+                            <h2>${it ? 'Accesso riservato' : 'Restricted access'}</h2>
                         </div>
                         <button type="button" class="koda-sheet-close" id="koda-admin-login-close" aria-label="${it ? 'Chiudi' : 'Close'}">×</button>
                     </div>
-                    <form id="koda-admin-login-form" class="koda-sheet-body koda-admin-form" autocomplete="on">
-                        <div class="koda-admin-field">
-                            <label for="koda-admin-email">Email</label>
-                            <input type="email" id="koda-admin-email" class="koda-input" required placeholder="admin@email.com" autocomplete="username">
+                    <form id="koda-admin-login-form" class="koda-sheet-body koda-admin-login-body" autocomplete="on">
+                        <div class="koda-admin-login-hero">
+                            <div class="koda-admin-login-emblem">${SHIELD_SVG}</div>
+                            <div class="koda-admin-login-title">Koda <span>Admin</span></div>
+                            <p class="koda-admin-login-sub">${it ? 'Accedi con il tuo account amministratore per gestire catalogo, classifiche e Cinema.' : 'Sign in with your administrator account to manage catalog, rankings, and Cinema.'}</p>
                         </div>
-                        <div class="koda-admin-field">
-                            <label for="koda-admin-password">Password</label>
-                            <div class="koda-admin-password-wrap">
-                                <input type="password" id="koda-admin-password" class="koda-input" required placeholder="••••••••" autocomplete="current-password">
-                                <button type="button" class="koda-admin-eye-btn" id="koda-admin-toggle-pw" aria-label="${it ? 'Mostra password' : 'Show password'}">${eyeIconSVG}</button>
+                        <div class="koda-admin-login-card">
+                            <div class="koda-admin-field">
+                                <label for="koda-admin-email">Email</label>
+                                <input type="email" id="koda-admin-email" class="koda-input" required placeholder="admin@email.com" autocomplete="username">
                             </div>
-                        </div>
-                        <div id="koda-admin-login-error" class="koda-admin-error" hidden></div>
-                        <div class="koda-sheet-footer koda-modal-btn-row" style="padding: 12px 0 0 0; border-top: none;">
-                            <button type="button" class="koda-btn-secondary" id="koda-admin-login-cancel">${it ? 'Annulla' : 'Cancel'}</button>
-                            <button type="submit" class="koda-btn-primary" id="koda-admin-login-submit">${it ? 'Accedi' : 'Sign in'}</button>
+                            <div class="koda-admin-field">
+                                <label for="koda-admin-password">Password</label>
+                                <div class="koda-admin-password-wrap">
+                                    <input type="password" id="koda-admin-password" class="koda-input" required placeholder="••••••••" autocomplete="current-password">
+                                    <button type="button" class="koda-admin-eye-btn" id="koda-admin-toggle-pw" aria-label="${it ? 'Mostra password' : 'Show password'}">${eyeIconSVG}</button>
+                                </div>
+                            </div>
+                            <div id="koda-admin-login-error" class="koda-admin-error" hidden></div>
+                            <div class="koda-modal-btn-row koda-admin-login-actions">
+                                <button type="button" class="koda-btn-secondary" id="koda-admin-login-cancel">${it ? 'Annulla' : 'Cancel'}</button>
+                                <button type="submit" class="koda-btn-primary" id="koda-admin-login-submit">${it ? 'Accedi' : 'Sign in'}</button>
+                            </div>
                         </div>
                     </form>
                 </div>
@@ -404,8 +417,8 @@ export function createKodaAdmin(ctx) {
                     <div class="koda-sheet-header">
                         <div class="koda-admin-header-title">
                             <span class="koda-admin-badge">ADMIN</span>
-                            <div>
-                                <h3>${it ? 'Console Admin' : 'Admin Console'}</h3>
+                            <div style="min-width:0;">
+                                <h2>${it ? 'Console Admin' : 'Admin Console'}</h2>
                                 <div class="koda-admin-email">${escapeHTML(adminState.email || '')}</div>
                             </div>
                         </div>
@@ -587,8 +600,8 @@ export function createKodaAdmin(ctx) {
                 <div class="koda-sheet koda-admin-sheet koda-admin-sheet-lg">
                     <div class="koda-sheet-header">
                         <div class="koda-admin-header-title">
-                            <button type="button" class="koda-admin-back-btn" id="koda-admin-tool-back" aria-label="${it ? 'Indietro' : 'Back'}">‹</button>
-                            <h3>${isEdit ? `${it ? 'Modifica' : 'Edit'} ${escapeHTML(tool.name)}` : (it ? 'Aggiungi nuova AI' : 'Add new AI')}</h3>
+                            <button type="button" class="koda-admin-back-btn" id="koda-admin-tool-back" aria-label="${it ? 'Indietro' : 'Back'}">${BACK_SVG}</button>
+                            <h2>${isEdit ? `${it ? 'Modifica' : 'Edit'} ${escapeHTML(tool.name)}` : (it ? 'Aggiungi nuova AI' : 'Add new AI')}</h2>
                         </div>
                         <button type="button" class="koda-sheet-close" id="koda-admin-tool-close" aria-label="${it ? 'Chiudi' : 'Close'}">×</button>
                     </div>
@@ -812,8 +825,8 @@ export function createKodaAdmin(ctx) {
                 <div class="koda-sheet koda-admin-sheet koda-admin-sheet-lg">
                     <div class="koda-sheet-header">
                         <div class="koda-admin-header-title">
-                            <button type="button" class="koda-admin-back-btn" id="koda-rank-back" aria-label="${it ? 'Indietro' : 'Back'}">‹</button>
-                            <h3>${it ? 'Classifiche TOP AI' : 'TOP AI Rankings'}</h3>
+                            <button type="button" class="koda-admin-back-btn" id="koda-rank-back" aria-label="${it ? 'Indietro' : 'Back'}">${BACK_SVG}</button>
+                            <h2>${it ? 'Classifiche TOP AI' : 'TOP AI Rankings'}</h2>
                         </div>
                         <button type="button" class="koda-sheet-close" id="koda-rank-close" aria-label="${it ? 'Chiudi' : 'Close'}">×</button>
                     </div>
@@ -894,8 +907,8 @@ export function createKodaAdmin(ctx) {
                 <div class="koda-sheet koda-admin-sheet koda-admin-sheet-lg">
                     <div class="koda-sheet-header">
                         <div class="koda-admin-header-title">
-                            <button type="button" class="koda-admin-back-btn" id="koda-edit-rank-back" aria-label="${it ? 'Indietro' : 'Back'}">‹</button>
-                            <h3>${isEdit ? (it ? 'Modifica classifica' : 'Edit ranking') : (it ? 'Nuova classifica' : 'New ranking')}</h3>
+                            <button type="button" class="koda-admin-back-btn" id="koda-edit-rank-back" aria-label="${it ? 'Indietro' : 'Back'}">${BACK_SVG}</button>
+                            <h2>${isEdit ? (it ? 'Modifica classifica' : 'Edit ranking') : (it ? 'Nuova classifica' : 'New ranking')}</h2>
                         </div>
                         <button type="button" class="koda-sheet-close" id="koda-edit-rank-close" aria-label="${it ? 'Chiudi' : 'Close'}">×</button>
                     </div>
@@ -955,15 +968,15 @@ export function createKodaAdmin(ctx) {
                 if (!tool) return '';
                 return `
                     <div class="koda-admin-manage-row koda-admin-drag-row" data-rank-tool-id="${escapeHTML(tool.id)}">
-                        <span class="koda-admin-drag-handle" aria-hidden="true">⋮⋮</span>
+                        <span class="koda-admin-drag-handle" aria-hidden="true">${GRIP_SVG}</span>
                         <span class="koda-admin-rank-num">${idx + 1}</span>
                         <img src="${safeImageSrc(tool.logoUrl)}" class="koda-admin-row-thumb" alt="">
                         <div class="koda-admin-manage-info">
                             <div class="koda-admin-manage-title">${escapeHTML(tool.name)}</div>
                         </div>
                         <div class="koda-admin-row-actions">
-                            <button type="button" class="koda-admin-icon-btn" data-move-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Su">↑</button>
-                            <button type="button" class="koda-admin-icon-btn" data-move-down="${idx}" ${idx === selectedIds.length - 1 ? 'disabled' : ''} aria-label="Giù">↓</button>
+                            <button type="button" class="koda-admin-icon-btn" data-move-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Su">${UP_SVG}</button>
+                            <button type="button" class="koda-admin-icon-btn" data-move-down="${idx}" ${idx === selectedIds.length - 1 ? 'disabled' : ''} aria-label="Giù">${DOWN_SVG}</button>
                             <button type="button" class="koda-admin-icon-btn is-danger" data-remove-rank-id="${escapeHTML(tool.id)}" aria-label="${it ? 'Rimuovi' : 'Remove'}">×</button>
                         </div>
                     </div>
@@ -1103,8 +1116,8 @@ export function createKodaAdmin(ctx) {
                 <div class="koda-sheet koda-admin-sheet koda-admin-sheet-lg">
                     <div class="koda-sheet-header">
                         <div class="koda-admin-header-title">
-                            <button type="button" class="koda-admin-back-btn" id="koda-price-back" aria-label="${it ? 'Indietro' : 'Back'}">‹</button>
-                            <h3>${it ? 'Prezzi in blocco' : 'Bulk Pricing'}</h3>
+                            <button type="button" class="koda-admin-back-btn" id="koda-price-back" aria-label="${it ? 'Indietro' : 'Back'}">${BACK_SVG}</button>
+                            <h2>${it ? 'Prezzi in blocco' : 'Bulk Pricing'}</h2>
                         </div>
                         <button type="button" class="koda-sheet-close" id="koda-price-close" aria-label="${it ? 'Chiudi' : 'Close'}">×</button>
                     </div>
@@ -1244,8 +1257,8 @@ export function createKodaAdmin(ctx) {
                 <div class="koda-sheet koda-admin-sheet koda-admin-sheet-lg">
                     <div class="koda-sheet-header">
                         <div class="koda-admin-header-title">
-                            <button type="button" class="koda-admin-back-btn" id="koda-bdel-back" aria-label="${it ? 'Indietro' : 'Back'}">‹</button>
-                            <h3>${it ? 'Elimina AI multiple' : 'Bulk Delete AI'}</h3>
+                            <button type="button" class="koda-admin-back-btn" id="koda-bdel-back" aria-label="${it ? 'Indietro' : 'Back'}">${BACK_SVG}</button>
+                            <h2>${it ? 'Elimina AI multiple' : 'Bulk Delete AI'}</h2>
                         </div>
                         <button type="button" class="koda-sheet-close" id="koda-bdel-close" aria-label="${it ? 'Chiudi' : 'Close'}">×</button>
                     </div>
@@ -1380,8 +1393,8 @@ export function createKodaAdmin(ctx) {
                 <div class="koda-sheet koda-admin-sheet koda-admin-sheet-lg">
                     <div class="koda-sheet-header">
                         <div class="koda-admin-header-title">
-                            <button type="button" class="koda-admin-back-btn" id="koda-cat-back" aria-label="${it ? 'Indietro' : 'Back'}">‹</button>
-                            <h3>${it ? 'Gestisci Categorie' : 'Manage Categories'}</h3>
+                            <button type="button" class="koda-admin-back-btn" id="koda-cat-back" aria-label="${it ? 'Indietro' : 'Back'}">${BACK_SVG}</button>
+                            <h2>${it ? 'Gestisci Categorie' : 'Manage Categories'}</h2>
                         </div>
                         <button type="button" class="koda-sheet-close" id="koda-cat-close" aria-label="${it ? 'Chiudi' : 'Close'}">×</button>
                     </div>
@@ -1552,8 +1565,8 @@ export function createKodaAdmin(ctx) {
                 <div class="koda-sheet koda-admin-sheet">
                     <div class="koda-sheet-header">
                         <div class="koda-admin-header-title">
-                            <button type="button" class="koda-admin-back-btn" id="koda-ecat-back" aria-label="${it ? 'Indietro' : 'Back'}">‹</button>
-                            <h3>${it ? 'Modifica categoria' : 'Edit category'}</h3>
+                            <button type="button" class="koda-admin-back-btn" id="koda-ecat-back" aria-label="${it ? 'Indietro' : 'Back'}">${BACK_SVG}</button>
+                            <h2>${it ? 'Modifica categoria' : 'Edit category'}</h2>
                         </div>
                         <button type="button" class="koda-sheet-close" id="koda-ecat-close" aria-label="${it ? 'Chiudi' : 'Close'}">×</button>
                     </div>
@@ -1631,8 +1644,8 @@ export function createKodaAdmin(ctx) {
                 <div class="koda-sheet koda-admin-sheet koda-admin-sheet-lg">
                     <div class="koda-sheet-header">
                         <div class="koda-admin-header-title">
-                            <button type="button" class="koda-admin-back-btn" id="koda-alt-back" aria-label="${it ? 'Indietro' : 'Back'}">‹</button>
-                            <h3>${it ? 'Alternative AI' : 'AI Alternatives'}</h3>
+                            <button type="button" class="koda-admin-back-btn" id="koda-alt-back" aria-label="${it ? 'Indietro' : 'Back'}">${BACK_SVG}</button>
+                            <h2>${it ? 'Alternative AI' : 'AI Alternatives'}</h2>
                         </div>
                         <button type="button" class="koda-sheet-close" id="koda-alt-close" aria-label="${it ? 'Chiudi' : 'Close'}">×</button>
                     </div>
@@ -1790,8 +1803,8 @@ export function createKodaAdmin(ctx) {
                 <div class="koda-sheet koda-admin-sheet koda-admin-sheet-lg">
                     <div class="koda-sheet-header">
                         <div class="koda-admin-header-title">
-                            <button type="button" class="koda-admin-back-btn" id="koda-vid-back" aria-label="${it ? 'Indietro' : 'Back'}">‹</button>
-                            <h3>${it ? 'Video Cinema' : 'Cinema Videos'}</h3>
+                            <button type="button" class="koda-admin-back-btn" id="koda-vid-back" aria-label="${it ? 'Indietro' : 'Back'}">${BACK_SVG}</button>
+                            <h2>${it ? 'Video Cinema' : 'Cinema Videos'}</h2>
                         </div>
                         <button type="button" class="koda-sheet-close" id="koda-vid-close" aria-label="${it ? 'Chiudi' : 'Close'}">×</button>
                     </div>
@@ -1829,7 +1842,7 @@ export function createKodaAdmin(ctx) {
                 const catLabel = VIDEO_CATEGORY_MAP[video.category]?.[it ? 'it' : 'en'] || video.category || '';
                 return `
                     <div class="koda-admin-manage-row koda-admin-drag-row" data-video-row-id="${escapeHTML(video.id)}">
-                        ${!isFiltered ? `<span class="koda-admin-drag-handle" aria-hidden="true">⋮⋮</span>` : ''}
+                        ${!isFiltered ? `<span class="koda-admin-drag-handle" aria-hidden="true">${GRIP_SVG}</span>` : ''}
                         ${thumb ? `<img src="${thumb}" class="koda-admin-video-thumb" alt="">` : ''}
                         <div class="koda-admin-manage-info">
                             <div class="koda-admin-manage-title">${escapeHTML(video.title || '')}</div>
@@ -1837,8 +1850,8 @@ export function createKodaAdmin(ctx) {
                         </div>
                         <div class="koda-admin-row-actions">
                             ${!isFiltered ? `
-                                <button type="button" class="koda-admin-icon-btn" data-vid-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Su">↑</button>
-                                <button type="button" class="koda-admin-icon-btn" data-vid-down="${idx}" ${idx === list.length - 1 ? 'disabled' : ''} aria-label="Giù">↓</button>
+                                <button type="button" class="koda-admin-icon-btn" data-vid-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Su">${UP_SVG}</button>
+                                <button type="button" class="koda-admin-icon-btn" data-vid-down="${idx}" ${idx === list.length - 1 ? 'disabled' : ''} aria-label="Giù">${DOWN_SVG}</button>
                             ` : ''}
                             <button type="button" class="koda-admin-chip-btn" data-vid-edit="${escapeHTML(video.id)}">${it ? 'Modifica' : 'Edit'}</button>
                             <button type="button" class="koda-admin-chip-btn is-danger" data-vid-del="${escapeHTML(video.id)}">${it ? 'Elimina' : 'Delete'}</button>
@@ -1959,8 +1972,8 @@ export function createKodaAdmin(ctx) {
                 <div class="koda-sheet koda-admin-sheet">
                     <div class="koda-sheet-header">
                         <div class="koda-admin-header-title">
-                            <button type="button" class="koda-admin-back-btn" id="koda-ve-back" aria-label="${it ? 'Indietro' : 'Back'}">‹</button>
-                            <h3>${isEdit ? (it ? 'Modifica video' : 'Edit video') : (it ? 'Aggiungi video YouTube' : 'Add YouTube video')}</h3>
+                            <button type="button" class="koda-admin-back-btn" id="koda-ve-back" aria-label="${it ? 'Indietro' : 'Back'}">${BACK_SVG}</button>
+                            <h2>${isEdit ? (it ? 'Modifica video' : 'Edit video') : (it ? 'Aggiungi video YouTube' : 'Add YouTube video')}</h2>
                         </div>
                         <button type="button" class="koda-sheet-close" id="koda-ve-close" aria-label="${it ? 'Chiudi' : 'Close'}">×</button>
                     </div>
