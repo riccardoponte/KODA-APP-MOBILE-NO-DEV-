@@ -1090,8 +1090,9 @@ body .koda-confirm-overlay {
     margin: 0 0 14px;
 }
 
-/* Collezioni in vista lista (riga singola come Preferiti e Catalogo) */
-.collection-card.collection-card-list {
+/* Collezioni e Playlist in vista lista (riga singola come Preferiti e Catalogo) */
+.collection-card.collection-card-list,
+.koda-playlist-card-list {
     display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
@@ -1106,8 +1107,88 @@ body .koda-confirm-overlay {
     box-sizing: border-box;
     transition: border-color .15s ease, transform .15s ease;
 }
-.collection-card.collection-card-list:active {
+.collection-card.collection-card-list:active,
+.koda-playlist-card-list:active {
     transform: scale(.99);
+}
+
+/* Dettaglio Playlist Cinema: contenitore e righe video compatte */
+.koda-playlist-detail-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px calc(70px + var(--safe-bottom, 0px) + 90px);
+    box-sizing: border-box;
+}
+.koda-playlist-video-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: var(--k-radius-lg);
+    background: var(--k-surface);
+    border: 1px solid var(--k-border);
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease, transform .15s ease;
+}
+.koda-playlist-video-row:active {
+    transform: scale(.99);
+}
+.koda-playlist-video-row.selected {
+    border-color: var(--Koda-accent);
+    background: color-mix(in srgb, var(--Koda-accent) 10%, var(--k-surface));
+}
+.koda-playlist-video-thumb {
+    width: 96px;
+    height: 54px;
+    border-radius: 10px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: var(--k-surface-2);
+    border: 1px solid var(--k-border);
+}
+.koda-playlist-video-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.koda-playlist-video-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: left;
+}
+.koda-playlist-video-title {
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.25;
+    color: var(--Koda-text);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.koda-playlist-video-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.koda-playlist-play-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--Koda-accent) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--Koda-accent) 32%, transparent);
+    color: var(--Koda-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    padding: 0;
 }
 .collection-cover-list {
     width: 52px;

@@ -2086,6 +2086,11 @@ import { translations } from './translations.js';
             // NUOVO: Funzione per aprire il modale di dettaglio video
             // MODIFICATO: Ora apre una pagina invece di un modale
             window.openVideoDetailPage = (videoId, addToHistory = true) => {
+                // Chiude eventuali overlay di dettaglio playlist prima di aprire il video
+                document.querySelectorAll('.playlist-detail-page').forEach(p => p.remove());
+                const cinemaFab = document.getElementById('cinema-fab-btn');
+                if (cinemaFab) cinemaFab.style.display = 'none';
+
                 // Se apriamo un video a schermo intero, chiudiamo il mini player (se era acceso)
                 if (window.activeMiniPlayerVideoId) {
                     window.closeMiniPlayer();
@@ -5916,6 +5921,9 @@ ${filtersHTML}
                         : '';
 
                     contentArea.innerHTML = `
+                        <div class="video-search-bar">
+                            <input type="search" class="video-search-input" placeholder="${currentLanguage === 'it' ? 'Cerca nei preferiti...' : 'Search favorites...'}" id="cinema-favorites-search-input" autocomplete="off">
+                        </div>
                         <div class="cinema-filter-bar">
                             <button class="filter-btn ${filterMode === 'all' ? 'active' : ''}" data-action="set-filter-mode" data-mode="all">
                                 ${currentLanguage === 'it' ? 'Tutti' : 'All'}
@@ -5925,13 +5933,24 @@ ${filtersHTML}
                                 ${currentLanguage === 'it' ? 'Categorie' : 'Categories'}${categoryCountText}
                             </button>
                         </div>
-                        <div class="${videoViewMode === 'grid' ? 'video-grid' : 'video-list-view'}" style="padding-bottom: 20px;">
+                        <div class="${videoViewMode === 'grid' ? 'video-grid' : 'video-list-view'}" id="video-grid-favorites" style="padding-bottom: 20px;">
                             ${favoritesHTML}
                         </div>
                     `;
 
-                    // Aggiungi click listener per aprire il modale video
+                    // Ricerca live e click listener per aprire il modale video
                     setTimeout(() => {
+                        const favSearchInput = document.getElementById('cinema-favorites-search-input');
+                        if (favSearchInput) {
+                            favSearchInput.addEventListener('input', (e) => {
+                                const query = e.target.value.trim().toLowerCase();
+                                const cards = document.querySelectorAll('#video-grid-favorites .video-card-grid, #video-grid-favorites .video-card-list');
+                                cards.forEach(card => {
+                                    const title = (card.dataset.title || '').toLowerCase();
+                                    card.style.display = title.includes(query) ? '' : 'none';
+                                });
+                            });
+                        }
                         const videoCards = document.querySelectorAll('.video-card-grid, .video-card-list');
                         videoCards.forEach(card => {
                             card.addEventListener('click', (e) => {
@@ -5956,16 +5975,30 @@ ${filtersHTML}
                         : `<div id="empty-state">${currentLanguage === 'it' ? 'Nessun video educativo disponibile' : 'No educational videos available'}</div>`;
 
                     contentArea.innerHTML = `
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 8px; flex-wrap: wrap;">
-                            <span style="color: var(--Koda-text-secondary); font-size: 14px; font-weight: 500;">${translations[currentLanguage].educationalPurpose}</span>
+                        <div class="video-search-bar">
+                            <input type="search" class="video-search-input" placeholder="${currentLanguage === 'it' ? 'Cerca in Uni...' : 'Search Uni...'}" id="cinema-uni-search-input" autocomplete="off">
                         </div>
-                        <div class="${videoViewMode === 'grid' ? 'video-grid' : 'video-list-view'}" style="padding-bottom: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; flex-wrap: wrap;">
+                            <span style="color: var(--Koda-text-secondary); font-size: 13.5px; font-weight: 500;">${translations[currentLanguage].educationalPurpose}</span>
+                        </div>
+                        <div class="${videoViewMode === 'grid' ? 'video-grid' : 'video-list-view'}" id="video-grid-uni" style="padding-bottom: 20px;">
                             ${uniHTML}
                         </div>
                     `;
 
-                    // Aggiungi click listener per aprire il modale video
+                    // Ricerca live e click listener per aprire il modale video
                     setTimeout(() => {
+                        const uniSearchInput = document.getElementById('cinema-uni-search-input');
+                        if (uniSearchInput) {
+                            uniSearchInput.addEventListener('input', (e) => {
+                                const query = e.target.value.trim().toLowerCase();
+                                const cards = document.querySelectorAll('#video-grid-uni .video-card-grid, #video-grid-uni .video-card-list');
+                                cards.forEach(card => {
+                                    const title = (card.dataset.title || '').toLowerCase();
+                                    card.style.display = title.includes(query) ? '' : 'none';
+                                });
+                            });
+                        }
                         const videoCards = document.querySelectorAll('.video-card-grid, .video-card-list');
                         videoCards.forEach(card => {
                             card.addEventListener('click', (e) => {
@@ -5982,76 +6015,90 @@ ${filtersHTML}
                     }, 100);
 
                 } else if (tab === 'playlists') {
-                    // Genera le playlist in base alla modalità di visualizzazione
-                    const generateCinemaPlaylistCard = (playlist, mode) => {
-                        const logoUrl = currentTheme === 'light'
-                            ? 'https://i.postimg.cc/15Fy64s4/LOGO-KODA.png'
-                            : 'https://i.postimg.cc/d03sh61v/LOGO-KODA-Copia-1.png';
+                    // Renderizza le playlist come lista a righe (come Collezioni) con ricerca live per nome
+                    const logoUrl = currentTheme === 'light'
+                        ? 'https://i.postimg.cc/15Fy64s4/LOGO-KODA.png'
+                        : 'https://i.postimg.cc/d03sh61v/LOGO-KODA-Copia-1.png';
 
-                        const coverHTML = playlist.coverImage
-                            ? `<img src="${safeImageSrc(playlist.coverImage)}" alt="${escapeHTML(playlist.name)}" style="width: 100%; height: 100%; object-fit: cover;">`
-                            : `<img src="${logoUrl}" alt="Koda Logo" style="width: 100%; height: 100%; object-fit: cover; background: var(--Koda-card);">`;
+                    const renderCinemaPlaylists = (query = '') => {
+                        const listEl = document.getElementById('playlist-list-container');
+                        if (!listEl) return;
 
-                        if (mode === 'grid') {
+                        if (videoPlaylists.length === 0) {
+                            listEl.innerHTML = `
+                                <div id="empty-state" class="empty-state-rich">
+                                    <div class="empty-state-icon">${kodaIcon('video')}</div>
+                                    <div class="empty-state-title">${translations[currentLanguage].emptyPlaylists}</div>
+                                    <div class="empty-state-text">${currentLanguage === 'it' ? 'Crea una playlist per raccogliere i tuoi video preferiti.' : 'Create a playlist to organize your favorite videos.'}</div>
+                                    <button class="empty-state-cta" data-action="create-playlist">${currentLanguage === 'it' ? 'Nuova Playlist' : 'New Playlist'}</button>
+                                </div>`;
+                            return;
+                        }
+
+                        const q = query.trim().toLowerCase();
+                        const filtered = q
+                            ? videoPlaylists.filter(p => (p.name || '').toLowerCase().includes(q))
+                            : videoPlaylists;
+
+                        if (filtered.length === 0) {
+                            listEl.innerHTML = `<div id="empty-state">${translations[currentLanguage].noResultsFor} "${escapeHTML(query.trim())}"</div>`;
+                            return;
+                        }
+
+                        listEl.innerHTML = filtered.map(playlist => {
+                            const coverHTML = playlist.coverImage
+                                ? `<img src="${safeImageSrc(playlist.coverImage)}" alt="${escapeHTML(playlist.name)}">`
+                                : `<img src="${logoUrl}" alt="Koda Logo">`;
+                            const countText = `${playlist.videos.length} ${currentLanguage === 'it' ? 'video' : 'videos'}`;
+
                             return `
-                                <div class="tool-card-grid" data-action="open-playlist" data-playlist-id="${escapeHTML(playlist.id)}" style="cursor: pointer; position: relative;">
-                                    <div class="logo-container" style="position: relative;">
-                                        ${coverHTML}
-                                        <button class="video-options-btn" data-action="toggle-playlist-options" data-playlist-id="${escapeHTML(playlist.id)}" aria-label="${currentLanguage === 'it' ? 'Opzioni playlist' : 'Playlist options'}" style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.8); border: none; color: white; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10;">⋮</button>
+                                <div class="koda-playlist-card-list stagger-item" data-action="open-playlist" data-playlist-id="${escapeHTML(playlist.id)}">
+                                    <div class="collection-cover-list">${coverHTML}</div>
+                                    <div class="collection-info-list">
+                                        <div class="collection-name">${escapeHTML(playlist.name)}</div>
+                                        <div class="collection-count">${countText}</div>
                                     </div>
-                                    <div class="tool-name">${escapeHTML(playlist.name)}</div>
-                                    <p style="color: var(--Koda-text-secondary); font-size: 12px; margin: 4px 0 0 0;">${playlist.videos.length} ${currentLanguage === 'it' ? 'video' : 'videos'}</p>
-                                    <div class="video-options-menu" id="playlist-options-${escapeHTML(playlist.id)}" style="top: 48px; right: 8px; left: auto;">
+                                    <button class="collection-menu-btn collection-menu-btn-list" data-action="toggle-playlist-options" data-playlist-id="${escapeHTML(playlist.id)}" aria-label="${currentLanguage === 'it' ? 'Opzioni playlist' : 'Playlist options'}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+                                    </button>
+                                    <div class="video-options-menu" id="playlist-options-${escapeHTML(playlist.id)}">
                                         <button class="video-options-item" data-action="edit-playlist" data-playlist-id="${escapeHTML(playlist.id)}">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
-                                            ${currentLanguage === 'it' ? 'Modifica' : 'Edit'}
+                                            ${currentLanguage === 'it' ? 'Rinomina' : 'Rename'}
+                                        </button>
+                                        <button class="video-options-item" data-action="change-playlist-cover" data-playlist-id="${escapeHTML(playlist.id)}">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+                                            ${currentLanguage === 'it' ? 'Cambia copertina' : 'Change cover'}
+                                        </button>
+                                        <button class="video-options-item" data-action="share-playlist" data-playlist-id="${escapeHTML(playlist.id)}">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11C16.5 7.69 17.21 8 18 8c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
+                                            ${currentLanguage === 'it' ? 'Condividi' : 'Share'}
                                         </button>
                                         <button class="video-options-item danger" data-action="delete-playlist" data-playlist-id="${escapeHTML(playlist.id)}">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
-                                            ${currentLanguage === 'it' ? 'Elimina' : 'Delete'}
+                                            ${currentLanguage === 'it' ? 'Elimina playlist' : 'Delete playlist'}
                                         </button>
                                     </div>
                                 </div>
                             `;
-                        } else {
-                            return `
-                                <div class="playlist-item" data-action="open-playlist" data-playlist-id="${escapeHTML(playlist.id)}" style="position: relative;">
-                                    <div class="select-checkbox" data-playlist-id="${escapeHTML(playlist.id)}"></div>
-                                    <div style="width: 160px; min-width: 160px; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; flex-shrink: 0;">
-                                        ${coverHTML}
-                                    </div>
-                                    <div style="flex: 1;">
-                                        <h4>${escapeHTML(playlist.name)}</h4>
-                                        <p>${playlist.videos.length} ${currentLanguage === 'it' ? 'video' : 'videos'}</p>
-                                    </div>
-                                    <div style="display: flex; flex-direction: row; align-items: center; gap: 8px; margin-left: auto;">
-                                        <button class="global-btn" data-action="edit-playlist" data-playlist-id="${escapeHTML(playlist.id)}" title="${currentLanguage === 'it' ? 'Modifica' : 'Edit'}" style="padding: 8px;">
-                                            <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 0 24 24" width="20" fill="currentColor">
-                                                <path d="M0 0h24v24H0z" fill="none"/>
-                                                <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
-                                            </svg>
-                                        </button>
-                                        <button class="global-btn" data-action="delete-playlist" data-playlist-id="${escapeHTML(playlist.id)}" title="${currentLanguage === 'it' ? 'Elimina' : 'Delete'}" style="padding: 8px; color: #ff6b6b;">
-                                            <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 0 24 24" width="20" fill="currentColor">
-                                                <path d="M0 0h24v24H0z" fill="none"/>
-                                                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
-                                            </svg>
-                                        </button>
-                                    </div>
-                                </div>
-                            `;
-                        }
+                        }).join('');
                     };
 
-                    const playlistsHTML = videoPlaylists.length > 0
-                        ? videoPlaylists.map(p => generateCinemaPlaylistCard(p, videoViewMode)).join('')
-                        : '';
-
                     contentArea.innerHTML = `
-                        <div class="${videoViewMode === 'grid' ? 'grid-container' : 'playlist-list'}" id="playlist-list-container" style="padding-bottom: 80px;">
-                            ${playlistsHTML.length > 0 ? playlistsHTML : `<div id="empty-state">${translations[currentLanguage].emptyPlaylists}</div>`}
+                        <div class="koda-library-search-wrap">
+                            <input type="search" id="cinema-playlists-search-input" class="modal-search-input"
+                                placeholder="${currentLanguage === 'it' ? 'Cerca nelle playlist...' : 'Search playlists...'}" autocomplete="off">
                         </div>
+                        <div class="list-container" id="playlist-list-container" style="padding-bottom: 80px;"></div>
                     `;
+                    renderCinemaPlaylists('');
+
+                    const playlistsSearchInput = document.getElementById('cinema-playlists-search-input');
+                    if (playlistsSearchInput) {
+                        playlistsSearchInput.addEventListener('input', (e) => {
+                            renderCinemaPlaylists(e.target.value);
+                        });
+                    }
                 }
             };
 
@@ -6618,46 +6665,65 @@ ${filtersHTML}
 
                 if (!playlist) return;
 
-                const videosHTML = playlist.videos.map(videoId => {
-                    const video = youtubeVideosData.find(v => v.id === videoId);
-                    if (!video) return '';
+                const playlistVideos = playlist.videos
+                    .map(videoId => youtubeVideosData.find(v => v.id === videoId))
+                    .filter(Boolean);
 
-                    const videoIdYT = getYouTubeVideoId(video.youtubeUrl);
-                    const thumbnailUrl = videoIdYT ? `https://img.youtube.com/vi/${videoIdYT}/mqdefault.jpg` : '';
-                    const youtubeUrl = videoIdYT ? `https://www.youtube.com/watch?v=${videoIdYT}` : '';
-                    const videoIdAttr = escapeHTML(videoId);
+                const buildPlaylistVideosHTML = (query = '') => {
+                    if (playlistVideos.length === 0) {
+                        return `<div id="empty-state">${translations[currentLanguage].emptyPlaylist}</div>`;
+                    }
+                    const q = query.trim().toLowerCase();
+                    const filtered = q
+                        ? playlistVideos.filter(v => (v.title || '').toLowerCase().includes(q))
+                        : playlistVideos;
 
-                    const isSelected = selectedPlaylistVideos.has(videoId);
-                    return `
-                        <div class="video-card" style="position: relative; display: flex; flex-direction: column; padding: 0; margin: 0; background: var(--Koda-bg-light); border-radius: 12px; overflow: hidden; gap: 0;">
-                            ${playlistSelectionMode ? `
-                                <div class="selection-checkbox ${isSelected ? 'selected' : ''}" 
-                                     data-action="toggle-playlist-video-selection" 
-                                     data-video-id="${videoIdAttr}"
-                                     style="position: absolute; top: 8px; left: 8px; z-index: 10; width: 24px; height: 24px; background: ${isSelected ? 'var(--Koda-accent)' : 'rgba(0,0,0,0.6)'}; border-radius: 4px; display: flex; align-items: center; justify-content: center;">
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${isSelected ? 'black' : 'white'}" style="width: 16px; height: 16px;"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                    if (filtered.length === 0) {
+                        return `<div id="empty-state">${translations[currentLanguage].noResultsFor} "${escapeHTML(query.trim())}"</div>`;
+                    }
+
+                    return filtered.map(video => {
+                        const videoIdYT = getYouTubeVideoId(video.youtubeUrl);
+                        const thumbnailUrl = videoIdYT ? `https://img.youtube.com/vi/${videoIdYT}/mqdefault.jpg` : '';
+                        const videoIdAttr = escapeHTML(video.id);
+                        const isSelected = selectedPlaylistVideos.has(video.id);
+
+                        return `
+                            <div class="koda-playlist-video-row${isSelected ? ' selected' : ''}" data-action="${playlistSelectionMode ? 'toggle-playlist-video-selection' : 'open-video-detail'}" data-video-id="${videoIdAttr}">
+                                <div class="koda-playlist-video-thumb">
+                                    <img src="${thumbnailUrl}" alt="${escapeHTML(video.title)}" loading="lazy">
                                 </div>
-                            ` : ''}
-                            <img src="${thumbnailUrl}" class="video-thumbnail" alt="Thumbnail" style="width: 100%; height: auto; aspect-ratio: 16/9; border-radius: 0; object-fit: cover;">
-                            <div class="video-info" style="padding: 12px; flex-grow: 0;">
-                                <h4 style="font-size: 14px; font-weight: 600; margin: 0 0 8px 0; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">${escapeHTML(video.title)} ${video.category ? getCategoryBadgeHTML(video.category) : ''}</h4>
-                                <button class="button" data-action="watch-youtube-video" data-url="${youtubeUrl}" ${youtubeUrl ? '' : 'disabled'} style="width: 100%; padding: 8px; font-size: 13px;">${currentLanguage === 'it' ? 'Guarda' : 'Watch'}</button>
+                                <div class="koda-playlist-video-info">
+                                    <div class="koda-playlist-video-title">${escapeHTML(video.title)}</div>
+                                    ${video.category ? `<div class="koda-playlist-video-meta">${getCategoryBadgeHTML(video.category)}</div>` : ''}
+                                </div>
+                                ${playlistSelectionMode ? `
+                                    <div class="selection-checkbox-list ${isSelected ? 'selected' : ''}" data-action="toggle-playlist-video-selection" data-video-id="${videoIdAttr}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                                    </div>
+                                ` : `
+                                    <button class="koda-playlist-play-btn" data-action="open-video-detail" data-video-id="${videoIdAttr}" aria-label="${currentLanguage === 'it' ? 'Guarda' : 'Watch'}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                                    </button>
+                                `}
                             </div>
-                        </div>
-                    `;
-                }).join('');
+                        `;
+                    }).join('');
+                };
 
                 const logoUrl = currentTheme === 'light'
                     ? 'https://i.postimg.cc/15Fy64s4/LOGO-KODA.png'
                     : 'https://i.postimg.cc/d03sh61v/LOGO-KODA-Copia-1.png';
 
                 const coverHTML = playlist.coverImage
-                    ? `<img src="${safeImageSrc(playlist.coverImage)}" alt="${escapeHTML(playlist.name)}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px;">`
-                    : `<img src="${logoUrl}" alt="Koda Logo" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px; background: var(--Koda-card);">`;
+                    ? `<img src="${safeImageSrc(playlist.coverImage)}" alt="${escapeHTML(playlist.name)}">`
+                    : `<img src="${logoUrl}" alt="Koda Logo">`;
+
+                const prevSearchVal = document.getElementById('search-playlist-videos-input')?.value || '';
 
                 const pageHTML = `
-                    <div class="playlist-detail-page" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--Koda-bg); z-index: 10000; overflow-y: auto;">
-                        <div style="max-width: 1200px; margin: 0 auto; padding: 24px;">
+                    <div class="playlist-detail-page" style="position: fixed; inset: 0; background: var(--Koda-bg); z-index: 10000; overflow-y: auto;">
+                        <div class="koda-playlist-detail-inner">
                             <div class="koda-collection-toolbar">
                                 ${!playlistSelectionMode ? `
                                     <button class="pill-btn" data-action="close-playlist-detail" aria-label="${currentLanguage === 'it' ? 'Indietro' : 'Back'}">
@@ -6686,36 +6752,28 @@ ${filtersHTML}
                                     </button>
                                 ` : ''}
                             </div>
-                            <h2 class="section-title" style="margin: 0 0 14px;">${escapeHTML(playlist.name)}</h2>
 
-                            <div style="background: var(--Koda-card-bg); padding: 24px; border-radius: 12px; margin-bottom: 24px;">
-                                <div style="display: flex; gap: 24px; align-items: start;">
-                                    <div style="position: relative; flex-shrink: 0;">
-                                        <div style="width: 200px; height: 133px;">${coverHTML}</div>
-                                        <button class="pill-btn" data-action="change-playlist-cover" data-playlist-id="${escapeHTML(playlistId)}" style="position: absolute; bottom: 8px; right: 8px; padding: 8px;">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
-                                        </button>
-                                    </div>
-                                    <div style="flex: 1;">
-    <p style="color: var(--Koda-text-secondary); margin: 0 0 8px 0;">${playlist.videos.length} ${currentLanguage === 'it' ? 'video' : 'videos'}</p>
-</div>
+                            <div class="collection-detail-header">
+                                <div class="collection-detail-cover">${coverHTML}</div>
+                                <div class="collection-detail-info">
+                                    <h1 class="collection-detail-name">${escapeHTML(playlist.name)}</h1>
+                                    <div class="collection-detail-count">${playlist.videos.length} ${currentLanguage === 'it' ? 'video' : 'videos'}</div>
                                 </div>
+                                <button class="collection-menu-btn collection-menu-btn-list" data-action="change-playlist-cover" data-playlist-id="${escapeHTML(playlistId)}" title="${currentLanguage === 'it' ? 'Cambia copertina' : 'Change cover'}" aria-label="${currentLanguage === 'it' ? 'Cambia copertina' : 'Change cover'}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+                                </button>
                             </div>
 
                             ${playlist.videos.length > 0 ? `
-                                <style>
-                                    #search-playlist-videos-input:focus {
-                                        outline: none !important;
-                                        border: 2px solid var(--Koda-accent) !important;
-                                    }
-                                </style>
-                                <div style="margin-bottom: 16px;">
-                                    <input type="text" id="search-playlist-videos-input" placeholder="${currentLanguage === 'it' ? 'Cerca video...' : 'Search videos...'}" style="width: 100%; padding: 12px 16px; border-radius: 8px; border: 2px solid var(--Koda-accent); background: var(--Koda-card); color: var(--Koda-text); font-size: 14px;">
+                                <div class="koda-library-search-wrap">
+                                    <input type="search" id="search-playlist-videos-input" class="modal-search-input"
+                                        placeholder="${currentLanguage === 'it' ? 'Cerca nella playlist...' : 'Search in playlist...'}"
+                                        value="${escapeHTML(prevSearchVal)}" autocomplete="off">
                                 </div>
                             ` : ''}
 
-                            <div class="video-grid" id="playlist-videos-grid">
-                                ${videosHTML.length > 0 ? videosHTML : `<div id="empty-state" style="grid-column: 1 / -1;">${translations[currentLanguage].emptyPlaylist}</div>`}
+                            <div class="list-container" id="playlist-videos-grid">
+                                ${buildPlaylistVideosHTML(prevSearchVal)}
                             </div>
                         </div>
                     </div>
@@ -6725,22 +6783,12 @@ ${filtersHTML}
                 document.querySelectorAll('.playlist-detail-page').forEach(p => p.remove());
                 document.body.insertAdjacentHTML('beforeend', pageHTML);
 
-                // Event listener per la ricerca nella playlist
+                // Event listener per la ricerca live nella playlist
                 const searchInput = document.getElementById('search-playlist-videos-input');
                 if (searchInput) {
                     searchInput.addEventListener('input', (e) => {
-                        const query = e.target.value.toLowerCase();
-                        const videoGrid = document.getElementById('playlist-videos-grid');
-                        const videoCards = videoGrid.querySelectorAll('.video-card');
-
-                        videoCards.forEach(card => {
-                            const title = card.querySelector('h4').textContent.toLowerCase();
-                            if (title.includes(query)) {
-                                card.style.display = 'flex';
-                            } else {
-                                card.style.display = 'none';
-                            }
-                        });
+                        const listEl = document.getElementById('playlist-videos-grid');
+                        if (listEl) listEl.innerHTML = buildPlaylistVideosHTML(e.target.value);
                     });
                 }
             };
@@ -8019,20 +8067,30 @@ ${filtersHTML}
                                 }
                             }
                             break;
-                        // NUOVO: Toggle menu opzioni playlist
+                        // NUOVO: Toggle menu opzioni playlist (clamped dentro la viewport)
                         case 'toggle-playlist-options':
                             event.stopPropagation();
                             const playlistIdForMenu = actionTarget.dataset.playlistId;
                             const playlistOptionsMenu = document.getElementById(`playlist-options-${playlistIdForMenu}`);
                             if (playlistOptionsMenu) {
-                                // Chiudi tutti gli altri menu
-                                document.querySelectorAll('.video-options-menu').forEach(m => {
-                                    if (m !== playlistOptionsMenu) {
-                                        m.classList.remove('visible');
-                                    }
-                                });
-                                // Toggle il menu corrente
-                                playlistOptionsMenu.classList.toggle('visible');
+                                const wasVisible = playlistOptionsMenu.classList.contains('visible');
+                                document.querySelectorAll('.video-options-menu').forEach(m => m.classList.remove('visible'));
+                                if (!wasVisible) {
+                                    playlistOptionsMenu.classList.add('visible');
+                                    const rect = actionTarget.getBoundingClientRect();
+                                    const mw = playlistOptionsMenu.offsetWidth || 210;
+                                    const mh = playlistOptionsMenu.offsetHeight || 190;
+                                    const pad = 12;
+                                    let left = rect.right - mw;
+                                    if (left < pad) left = Math.max(pad, rect.left);
+                                    if (left + mw > window.innerWidth - pad) left = Math.max(pad, window.innerWidth - mw - pad);
+                                    let top = rect.bottom + 6;
+                                    if (top + mh > window.innerHeight - pad) top = Math.max(pad, rect.top - mh - 6);
+                                    playlistOptionsMenu.style.position = 'fixed';
+                                    playlistOptionsMenu.style.left = `${Math.round(left)}px`;
+                                    playlistOptionsMenu.style.top = `${Math.round(top)}px`;
+                                    playlistOptionsMenu.style.right = 'auto';
+                                }
                             }
                             break;
                         // NUOVO: Elimina singola playlist
