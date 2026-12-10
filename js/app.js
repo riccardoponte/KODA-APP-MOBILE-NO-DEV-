@@ -8886,7 +8886,8 @@ ${filtersHTML}
                 renderView();
             };
 
-            kodaAdmin = createKodaAdmin({
+            // L'area admin non deve mai bloccare l'avvio dell'app (es. file in cache non allineati)
+            try { kodaAdmin = createKodaAdmin({
                 app,
                 db,
                 getModalContainer: () => el.modalContainer,
@@ -8926,9 +8927,12 @@ ${filtersHTML}
                         renderView();
                     }
                 }
-            });
+            }); } catch (error) {
+                console.error('Admin init error:', error);
+                kodaAdmin = null;
+            }
             window.kodaAdmin = kodaAdmin;
-            if (kodaAdmin.isAdmin()) window.kodaLoadSortable().catch(() => {});
+            if (kodaAdmin && kodaAdmin.isAdmin()) window.kodaLoadSortable().catch(() => {});
 
             initializeGuestApplication().catch((error) => {
                 console.error('Guest initialization error:', error);

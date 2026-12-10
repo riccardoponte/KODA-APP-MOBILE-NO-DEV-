@@ -7,7 +7,7 @@
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v136';
+const CACHE_VERSION = 'koda-v137';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 // Librerie, font e modelli OCR locali (cartella vendor/): cambiano solo quando si aggiorna una libreria.
@@ -76,7 +76,8 @@ self.addEventListener('install', (event) => {
     event.waitUntil((async () => {
         const cache = await caches.open(APP_SHELL_CACHE);
         // Un SW installato deve avere tutto il necessario per il primo avvio offline
-        await cache.addAll([...APP_SHELL, ...STARTUP_DEPENDENCIES]);
+        // cache: 'reload' scavalca la cache HTTP del browser: niente copie vecchie nella nuova versione
+        await cache.addAll([...APP_SHELL, ...STARTUP_DEPENDENCIES].map(u => new Request(u, { cache: 'reload' })));
         await self.skipWaiting();
     })());
 });
@@ -159,6 +160,7 @@ self.addEventListener('fetch', (event) => {
             '/css/koda-design.css',
             '/js/translations.js',
             '/js/app.js',
+            '/js/admin.js',
             '/js/extras.js',
             '/apps/markdown.html',
             '/apps/craftpdf.html',
