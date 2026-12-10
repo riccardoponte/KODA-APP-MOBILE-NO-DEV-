@@ -1,0 +1,9 @@
+# File binari: Git non deve mai modificarli (fine riga, codifica)
+*.wasm binary
+*.onnx binary
+*.woff2 binary
+*.png binary
+*.jpg binary
+*.webp binary
+# Librerie di terze parti: copiate così come sono
+vendor/** -text

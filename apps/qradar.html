@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QRadar · Koda</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="qradar-icon.svg" type="image/svg+xml">
+<!-- App "QRadar" di Koda: scansiona e crea QR e codici a barre. Tutto avviene sul dispositivo;
+     le librerie sono copie locali (vendor/): qrcode-generator, JsBarcode, ZXing. -->
+<style>
+    :root {
+        --bg: #121212; --card: #1c1c1e; --card-2: #2a2a2d; --text: #f2f2f2; --muted: #a1a1a6;
+        --line: rgba(255, 255, 255, .09); --accent: #1DB954; --accent-ink: #04140a; --danger: #ef6b6b;
+        color-scheme: dark;
+    }
+    html.light { --bg: #f5f5f7; --card: #ffffff; --card-2: #ececef; --text: #1c1c1e; --muted: #6e6e73; --line: rgba(0, 0, 0, .08); color-scheme: light; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; min-height: 100%; }
+    body { background: var(--bg); color: var(--text); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    svg.i { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+    .topbar { position: sticky; top: 0; z-index: 8; display: flex; align-items: center; gap: 4px; min-height: 60px; padding: env(safe-area-inset-top, 0px) 8px 0; background: var(--bg); }
+    .topbar h1 { flex: 1; margin: 0; padding-left: 8px; font-size: 22px; font-weight: 800; letter-spacing: -.3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .icon-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; display: grid; place-items: center; cursor: pointer; color: var(--text); }
+    .icon-btn svg { width: 23px; height: 23px; }
+    #appBack { color: var(--accent); }
+    .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: flex; height: calc(66px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--bg); border-top: 1px solid var(--line); }
+    .tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; color: var(--muted); font-size: 11.5px; font-weight: 700; cursor: pointer; transition: color .2s; }
+    .tabbar button svg { width: 24px; height: 24px; transition: transform .2s; }
+    .tabbar button.active { color: var(--accent); }
+    html.light .tabbar button.active { color: color-mix(in srgb, var(--accent) 72%, #000); }
+    .tabbar button.active svg { transform: translateY(-1px) scale(1.08); }
+    .tab-icon { position: relative; display: inline-flex; }
+    .badge { position: absolute; top: -5px; right: -11px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 800; display: grid; place-items: center; }
+
+    .wrap { max-width: 760px; margin: 0 auto; padding: 12px 16px calc(96px + env(safe-area-inset-bottom, 0px)); }
+    .view { animation: in .25s ease both; }
+    @keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .section-title { margin: 18px 4px 10px; font-size: 12px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card { padding: 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+    .note { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+    .center { text-align: center; }
+    .hero { display: flex; align-items: center; gap: 14px; margin: 4px 0 16px; }
+    .hero img { width: 56px; height: 56px; flex: 0 0 auto; border-radius: 15px; box-shadow: 0 8px 22px rgba(0, 0, 0, .3); }
+    .hero p { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-2); cursor: pointer; font-weight: 700; font-size: 14px; transition: transform .15s, background .2s; white-space: nowrap; }
+    .btn:active { transform: scale(.97); }
+    .btn.primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+    .btn.danger { color: var(--danger); }
+    .btn.block { width: 100%; min-height: 48px; font-size: 15px; }
+    .btn.small { min-height: 36px; padding: 0 12px; font-size: 13px; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .btn-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; }
+    .field { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-2); outline: none; font-size: 16px; }
+    .field:focus { border-color: var(--accent); }
+    textarea.field { min-height: 92px; resize: vertical; }
+    .label { display: block; margin: 12px 2px 6px; font-size: 12px; font-weight: 800; letter-spacing: .4px; color: var(--muted); }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 13px; border-radius: 999px; border: 0; background: var(--card-2); color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer; }
+    .chip svg { width: 16px; height: 16px; }
+    .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent); }
+    .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--card-2); }
+    .seg button { border: 0; padding: 10px 6px; border-radius: 10px; background: none; color: var(--muted); font-weight: 700; font-size: 13.5px; cursor: pointer; }
+    .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+    .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 2px; cursor: pointer; font-weight: 700; font-size: 14px; }
+    .switch input { position: absolute; opacity: 0; pointer-events: none; }
+    .switch i { width: 46px; height: 28px; flex: 0 0 auto; border-radius: 999px; background: var(--card-2); position: relative; transition: background .2s; }
+    .switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); transition: transform .2s; }
+    .switch input:checked + i { background: var(--accent); }
+    .switch input:checked + i::after { transform: translateX(18px); }
+    .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .swatch { width: 32px; height: 32px; border-radius: 50%; border: 3px solid transparent; box-shadow: 0 0 0 1px var(--line) inset; cursor: pointer; padding: 0; }
+    .swatch[aria-pressed="true"] { border-color: var(--bg); box-shadow: 0 0 0 2px var(--text); }
+    input[type=color].swatch { -webkit-appearance: none; appearance: none; overflow: hidden; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
+    input[type=color].swatch::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type=color].swatch::-webkit-color-swatch { border: 0; opacity: 0; }
+    input[type=range] { width: 100%; accent-color: var(--accent); }
+
+    /* Scansione */
+    .scan-hero { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 26px 18px; border-radius: 22px; border: 2px dashed color-mix(in srgb, var(--accent) 35%, var(--line));
+        background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 14%, var(--card)), var(--card) 70%); }
+    .scan-hero .big { width: 46px; height: 46px; color: var(--accent); filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--accent) 40%, transparent)); }
+    .scan-hero strong { font-size: 16px; }
+    .link-btn { color: var(--accent); font-size: 13px; font-weight: 700; cursor: pointer; padding: 4px 8px; }
+    .scan-hero small { color: var(--muted); font-size: 12.5px; max-width: 420px; }
+    .stage { position: relative; border-radius: 22px; overflow: hidden; background: #000; aspect-ratio: 3 / 4; max-height: 62vh; margin: 0 auto; width: 100%; box-shadow: 0 14px 40px rgba(0,0,0,.45); }
+    .stage video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .reticle { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+    .reticle .box { position: relative; width: min(70%, 300px); aspect-ratio: 1; border-radius: 22px; box-shadow: 0 0 0 9999px rgba(0,0,0,.42); }
+    .reticle .box::before, .reticle .box::after { content: ''; position: absolute; inset: 0; border-radius: 22px; border: 3px solid transparent;
+        background: linear-gradient(var(--accent), var(--accent)) top left / 36px 3px no-repeat, linear-gradient(var(--accent), var(--accent)) top left / 3px 36px no-repeat,
+                    linear-gradient(var(--accent), var(--accent)) top right / 36px 3px no-repeat, linear-gradient(var(--accent), var(--accent)) top right / 3px 36px no-repeat,
+                    linear-gradient(var(--accent), var(--accent)) bottom left / 36px 3px no-repeat, linear-gradient(var(--accent), var(--accent)) bottom left / 3px 36px no-repeat,
+                    linear-gradient(var(--accent), var(--accent)) bottom right / 36px 3px no-repeat, linear-gradient(var(--accent), var(--accent)) bottom right / 3px 36px no-repeat; }
+    .reticle .box::after { background: none; border: 0; }
+    .reticle .line { position: absolute; left: 8%; right: 8%; height: 2px; top: 10%; border-radius: 2px; background: var(--accent); box-shadow: 0 0 14px var(--accent); animation: sweep 2.2s ease-in-out infinite alternate; }
+    @keyframes sweep { to { top: 88%; } }
+    .stage-tools { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 12px; }
+    .round { width: 52px; height: 52px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: rgba(20,20,24,.72); color: #fff; backdrop-filter: blur(10px); }
+    .round.on { background: var(--accent); color: var(--accent-ink); }
+    .round svg { width: 24px; height: 24px; }
+    .stage-hint { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 6px 12px; border-radius: 99px; background: rgba(20,20,24,.72); color: #fff; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+    .tap-start { position: absolute; inset: 0; display: grid; place-items: center; }
+
+    /* Crea */
+    .preview { display: grid; place-items: center; padding: 18px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); }
+    .preview canvas { max-width: 100%; height: auto; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.28); image-rendering: pixelated; }
+    .preview .err { color: var(--danger); font-weight: 700; font-size: 13.5px; text-align: center; padding: 26px 8px; }
+    .warn { margin-top: 8px; color: #f5b942; font-size: 12.5px; font-weight: 700; }
+
+    /* Storico */
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); cursor: pointer; animation: in .25s ease both; }
+    .row .kind { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 16%, var(--card-2)); color: var(--accent); }
+    .row .kind svg { width: 22px; height: 22px; }
+    .row b { display: block; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .row span { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .x { width: 34px; height: 34px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--card-2); color: var(--muted); cursor: pointer; }
+    .x svg { width: 15px; height: 15px; }
+    .empty { text-align: center; padding: 30px 20px; border-radius: 18px; border: 1px dashed var(--line); color: var(--muted); }
+    .empty svg { width: 44px; height: 44px; color: var(--accent); opacity: .85; }
+
+    /* Risultato a tutto schermo */
+    .sheet { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: flex; flex-direction: column; transform: translateY(100%); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+    .sheet.open { transform: none; }
+    .sheet .body { flex: 1; overflow: auto; padding: 8px 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
+    .res-head { display: flex; align-items: center; gap: 14px; margin: 6px 0 14px; }
+    .res-head .kind { width: 52px; height: 52px; border-radius: 15px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 18%, var(--card-2)); color: var(--accent); flex: 0 0 auto; }
+    .res-head .kind svg { width: 26px; height: 26px; }
+    .res-head b { display: block; font-size: 18px; }
+    .res-head span { color: var(--muted); font-size: 12.5px; }
+    .res-content { padding: 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); word-break: break-word; white-space: pre-wrap; font-size: 15px; user-select: text; }
+    .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14.5px; }
+    .kv dt { color: var(--muted); font-weight: 700; }
+    .kv dd { margin: 0; word-break: break-word; user-select: text; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .actions .btn.primary { grid-column: 1 / -1; }
+    .product { display: flex; gap: 14px; align-items: center; }
+    .product img { width: 78px; height: 78px; object-fit: contain; border-radius: 12px; background: #fff; }
+
+    .modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.6); }
+    .modal-card { width: min(100%, 380px); padding: 20px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0,0,0,.5); }
+    .modal-card h2 { margin: 0 0 6px; font-size: 18px; }
+    .modal-card p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); opacity: 0; z-index: 60; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 700; transition: all .25s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Animazione di apertura: un QR si compone e la linea del radar lo legge */
+    #splash { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: radial-gradient(80% 60% at 50% 40%, color-mix(in srgb, var(--accent) 20%, var(--bg)), var(--bg) 70%); transition: opacity .35s ease; }
+    #splash.out { opacity: 0; pointer-events: none; }
+    .sp-qr { position: relative; width: 112px; height: 112px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 8px; border-radius: 18px; background: var(--card); box-shadow: 0 14px 34px rgba(0,0,0,.4); overflow: hidden; }
+    .sp-qr i { border-radius: 3px; background: var(--text); opacity: 0; animation: pop .3s ease both; }
+    .sp-qr i.o { opacity: 0 !important; animation: none; }
+    .sp-qr::after { content: ''; position: absolute; left: 0; right: 0; height: 3px; top: 0; background: var(--accent); box-shadow: 0 0 16px var(--accent); animation: sp-scan .9s .45s ease-in-out both; }
+    .sp-name { font-size: 26px; font-weight: 900; letter-spacing: -.5px; animation: in .5s .55s ease both; }
+    .sp-name span { color: var(--accent); }
+    @keyframes pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+    @keyframes sp-scan { from { top: 0; opacity: 1; } to { top: 100%; opacity: .2; } }
+    @media (prefers-reduced-motion: reduce) { .sp-qr i, .sp-qr::after, .sp-name, .reticle .line { animation: none; opacity: 1; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+    <button type="button" class="icon-btn" id="appBack" aria-label="Indietro"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 id="viewTitle">QRadar</h1>
+</header>
+
+<main class="wrap">
+    <!-- SCANSIONA -->
+    <section class="view" data-view="scan">
+        <header class="hero">
+            <img src="qradar-icon.svg" alt="" aria-hidden="true">
+            <p data-t="subtitle">Scansiona e crea QR e codici a barre. Tutto resta sul tuo dispositivo.</p>
+        </header>
+        <div class="scan-hero" id="scanIdle">
+            <svg class="big i" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+            <strong data-t="scanTitle">Inquadra un codice</strong>
+            <small data-t="scanText">QR, Data Matrix, Aztec, PDF417 e codici a barre dei prodotti (EAN, UPC, Code 128 e altri).</small>
+            <div class="btn-row" style="width:100%;max-width:420px">
+                <button type="button" class="btn primary" id="startCam"><svg class="i" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span data-t="startCam">Fotocamera</span></button>
+                <button type="button" class="btn" id="goCreate"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg><span data-t="createQr">Crea codice QR</span></button>
+            </div>
+            <label class="link-btn" for="imgInput" data-t="fromImage">Oppure leggi un codice da una foto</label>
+            <input type="file" id="imgInput" accept="image/*" hidden>
+        </div>
+        <div id="scanLive" hidden>
+            <div class="stage" id="stage">
+                <video id="video" playsinline muted autoplay></video>
+                <div class="reticle"><div class="box"><div class="line"></div></div></div>
+                <div class="stage-hint" id="stageHint">Cerco un codice…</div>
+                <div class="tap-start" id="tapStart" hidden><button type="button" class="btn primary" data-t="tapStart">Tocca per avviare la fotocamera</button></div>
+                <div class="stage-tools">
+                    <button type="button" class="round" id="torchBtn" hidden aria-label="Torcia"><svg class="i" viewBox="0 0 24 24"><path d="M9 2h6l-1 7h3l-8 13 2-9H8z"/></svg></button>
+                    <button type="button" class="round" id="flipBtn" aria-label="Cambia fotocamera"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg></button>
+                    <button type="button" class="round" id="stopBtn" aria-label="Chiudi fotocamera"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                </div>
+            </div>
+        </div>
+        <p class="note center" style="margin-top:18px" data-t="privacy">I codici vengono letti sul telefono: le immagini non escono dal dispositivo.</p>
+    </section>
+
+    <!-- CREA -->
+    <section class="view" data-view="create" hidden>
+        <div class="seg" id="kindSeg"><button type="button" data-v="qr" aria-pressed="true">QR</button><button type="button" data-v="bar" aria-pressed="false" data-t="barcode">Codice a barre</button></div>
+        <div id="qrForm">
+            <span class="label" data-t="content">Contenuto</span>
+            <div class="chips" id="qrTypes"></div>
+            <div id="qrFields"></div>
+        </div>
+        <div id="barForm" hidden>
+            <span class="label" data-t="format">Formato</span>
+            <div class="chips" id="barFormats"></div>
+            <label class="label" for="barValue" data-t="value">Valore</label>
+            <input class="field" id="barValue" inputmode="numeric" autocomplete="off">
+            <p class="note" id="barHelp" style="margin:6px 2px 0"></p>
+            <label class="switch"><span data-t="showText">Mostra il numero sotto il codice</span><input type="checkbox" id="barText" checked><i></i></label>
+        </div>
+
+        <div class="section-title"><span data-t="preview">Anteprima</span></div>
+        <div class="preview" id="preview"><canvas id="out"></canvas></div>
+        <p class="warn" id="contrastWarn" hidden data-t="contrastWarn">Colori poco contrastati: alcuni lettori potrebbero non riconoscere il codice.</p>
+
+        <div class="section-title"><span data-t="style">Stile</span></div>
+        <div class="card">
+            <span class="label" style="margin-top:0" data-t="fgColor">Colore del codice</span>
+            <div class="swatches" id="fgSw"></div>
+            <span class="label" data-t="bgColor">Sfondo</span>
+            <div class="swatches" id="bgSw"></div>
+            <div id="qrStyle">
+                <span class="label" data-t="shape">Forma dei punti</span>
+                <div class="seg" id="shapeSeg"><button type="button" data-v="square" aria-pressed="true" data-t="square">Quadrati</button><button type="button" data-v="rounded" aria-pressed="false" data-t="rounded">Arrotondati</button><button type="button" data-v="dots" aria-pressed="false" data-t="dots">Punti</button></div>
+                <span class="label" data-t="logo">Logo al centro</span>
+                <div class="chips">
+                    <button type="button" class="chip" id="logoNone" aria-pressed="true" data-t="none">Nessuno</button>
+                    <button type="button" class="chip" id="logoPick" aria-pressed="false" data-t="chooseImage">Scegli immagine</button>
+                </div>
+                <input type="file" id="logoInput" accept="image/*" hidden>
+            </div>
+            <span class="label"><span data-t="margin">Margine</span>: <b id="marginVal">4</b></span>
+            <input type="range" id="margin" min="0" max="8" value="4">
+        </div>
+
+        <div class="btn-row" style="margin-top:16px">
+            <button type="button" class="btn primary" id="savePng"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>PNG</span></button>
+            <button type="button" class="btn" id="saveSvg"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>SVG</span></button>
+            <button type="button" class="btn" id="shareCode"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span data-t="share">Condividi</span></button>
+        </div>
+    </section>
+
+    <!-- STORICO -->
+    <section class="view" data-view="history" hidden>
+        <div class="seg" id="histSeg"><button type="button" data-v="scanned" aria-pressed="true" data-t="scanned">Scansionati</button><button type="button" data-v="created" aria-pressed="false" data-t="created">Creati</button></div>
+        <input class="field" id="histSearch" type="search" placeholder="Cerca" style="margin-top:12px" autocomplete="off">
+        <div class="list" id="histList" style="margin-top:12px"></div>
+        <div class="empty" id="histEmpty" hidden>
+            <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <p id="histEmptyText" style="margin:8px 0 0"></p>
+        </div>
+        <button type="button" class="btn danger block" id="histClear" style="margin-top:14px" hidden><span data-t="clearAll">Svuota questo elenco</span></button>
+    </section>
+</main>
+
+<nav class="tabbar" role="tablist">
+    <button type="button" data-tab="scan" class="active"><svg class="i" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg><span data-t="tabScan">Scansiona</span></button>
+    <button type="button" data-tab="create"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20v1M20 14h1"/></svg><span data-t="tabCreate">Crea</span></button>
+    <button type="button" data-tab="history"><span class="tab-icon"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b class="badge" id="histBadge" hidden>0</b></span><span data-t="tabHistory">Storico</span></button>
+</nav>
+
+<!-- Risultato della scansione -->
+<div class="sheet" id="resSheet" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+    <header class="topbar">
+        <button type="button" class="icon-btn" id="resClose" aria-label="Indietro"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <h1 id="resTitle" data-t="result">Risultato</h1>
+    </header>
+    <div class="body" id="resBody"></div>
+</div>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true">
+    <div class="modal-card"><h2 id="modalTitle"></h2><p id="modalText"></p>
+        <div class="modal-actions"><button type="button" class="btn" id="modalNo"></button><button type="button" class="btn primary" id="modalYes"></button></div>
+    </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div id="splash" aria-hidden="true">
+    <div class="sp-qr" id="spQr"></div>
+    <div class="sp-name">QR<span>adar</span></div>
+</div>
+<script>
+    (function () {
+        // Un piccolo QR che si compone modulo per modulo
+        var pattern = '1110111101010110101111000101010001011110100011100101111110111011';
+        var box = document.getElementById('spQr');
+        for (var i = 0; i < 49; i++) {
+            var el = document.createElement('i');
+            if (pattern[i] !== '1') el.className = 'o';
+            el.style.animationDelay = (i % 7 * 35 + Math.floor(i / 7) * 25) + 'ms';
+            box.appendChild(el);
+        }
+        var sp = document.getElementById('splash');
+        var fast = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        setTimeout(function () { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 400); }, fast ? 120 : 1300);
+    })();
+</script>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------------------
+// Tema, colore principale e lingua: quelli scelti nelle Impostazioni di Koda.
+// ---------------------------------------------------------------------------
+const store = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+const LANG = store('koda-lang') === 'en' ? 'en' : 'it';
+document.documentElement.lang = LANG;
+const T = (it, en) => (LANG === 'en' ? en : it);
+const applyTheme = () => document.documentElement.classList.toggle('light', store('koda-theme') === 'light');
+const applyAccent = () => {
+    const color = store('koda-accent-color') || '#1DB954';
+    const full = color.replace('#', '').replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3');
+    const [r, g, b] = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16) / 255);
+    document.documentElement.style.setProperty('--accent', color);
+    document.documentElement.style.setProperty('--accent-ink', (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.55 ? '#0b0b0b' : '#ffffff');
+};
+applyTheme(); applyAccent();
+window.addEventListener('storage', e => {
+    if (e.key === 'koda-theme') applyTheme();
+    if (e.key === 'koda-accent-color') applyAccent();
+    if (e.key === 'koda-lang') location.reload();
+});
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.type === 'koda-theme') applyTheme(); });
+
+const EN = {
+    subtitle: 'Scan and create QR codes and barcodes. Everything stays on your device.', scanTitle: 'Point at a code',
+    scanText: 'QR, Data Matrix, Aztec, PDF417 and product barcodes (EAN, UPC, Code 128 and more).', startCam: 'Camera', createQr: 'Create QR code', fromImage: 'Or read a code from a photo',
+    tapStart: 'Tap to start the camera', privacy: 'Codes are read on the phone: images never leave the device.', barcode: 'Barcode', content: 'Content',
+    format: 'Format', value: 'Value', showText: 'Show the number under the code', preview: 'Preview', contrastWarn: 'Low contrast colors: some readers may not recognize the code.',
+    style: 'Style', fgColor: 'Code color', bgColor: 'Background', shape: 'Dot shape', square: 'Square', rounded: 'Rounded', dots: 'Dots', logo: 'Center logo',
+    none: 'None', chooseImage: 'Choose image', margin: 'Margin', share: 'Share', scanned: 'Scanned', created: 'Created', clearAll: 'Clear this list',
+    tabScan: 'Scan', tabCreate: 'Create', tabHistory: 'History', result: 'Result'
+};
+if (LANG === 'en') {
+    document.querySelectorAll('[data-t]').forEach(el => { if (EN[el.dataset.t]) el.textContent = EN[el.dataset.t]; });
+    document.getElementById('appBack').setAttribute('aria-label', 'Back');
+    document.getElementById('resClose').setAttribute('aria-label', 'Back');
+    document.getElementById('histSearch').placeholder = 'Search';
+    document.getElementById('stageHint').textContent = 'Looking for a code…';
+}
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let toastTimer = null;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400); }
+function askModal(title, text, yes, danger = false) {
+    return new Promise(resolve => {
+        $('modalTitle').textContent = title; $('modalText').textContent = text;
+        $('modalYes').textContent = yes; $('modalNo').textContent = T('Annulla', 'Cancel');
+        $('modalYes').classList.toggle('danger', danger);
+        $('modal').hidden = false;
+        const done = v => { $('modal').hidden = true; $('modalYes').onclick = $('modalNo').onclick = null; resolve(v); };
+        $('modalYes').onclick = () => done(true); $('modalNo').onclick = () => done(false);
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Librerie locali (cartella vendor/), caricate solo quando servono
+// ---------------------------------------------------------------------------
+const loadScript = src => new Promise((resolve, reject) => {
+    const s = document.createElement('script'); s.src = src; s.onload = resolve; s.onerror = () => reject(new Error('SCRIPT')); document.head.appendChild(s);
+});
+let qrLibP, barLibP, zxingP;
+const ensureQrLib = () => qrLibP ||= loadScript('../vendor/qrcode-generator/qrcode.min.js').catch(e => { qrLibP = null; throw e; });
+const ensureBarLib = () => barLibP ||= loadScript('../vendor/jsbarcode/JsBarcode.all.min.js').catch(e => { barLibP = null; throw e; });
+const ensureZxing = () => zxingP ||= loadScript('../vendor/zxing/index.min.js').catch(e => { zxingP = null; throw e; });
+
+// ---------------------------------------------------------------------------
+// Storico (solo sul dispositivo)
+// ---------------------------------------------------------------------------
+const HKEY = 'qradar-history';
+const MAX_ITEMS = 200;
+function readHistory() { try { const h = JSON.parse(store(HKEY) || '{}'); return { scanned: h.scanned || [], created: h.created || [] }; } catch (e) { return { scanned: [], created: [] }; } }
+function writeHistory(h) { try { localStorage.setItem(HKEY, JSON.stringify(h)); } catch (e) { /* spazio pieno */ } updateBadge(); }
+function addHistory(list, item) {
+    const h = readHistory();
+    h[list] = h[list].filter(x => !(x.text === item.text && x.format === item.format));
+    h[list].unshift({ id: Math.random().toString(36).slice(2, 10), date: Date.now(), ...item });
+    h[list] = h[list].slice(0, MAX_ITEMS);
+    writeHistory(h);
+}
+function updateBadge() { const h = readHistory(); const n = h.scanned.length + h.created.length; $('histBadge').hidden = !n; $('histBadge').textContent = n > 99 ? '99+' : String(n); }
+
+// ---------------------------------------------------------------------------
+// Riconoscimento del contenuto
+// ---------------------------------------------------------------------------
+const ICONS = {
+    url: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+    wifi: '<path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r="1"/>',
+    contact: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    email: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+    sms: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    geo: '<path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+    event: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    product: '<path d="M3 5v14M7 5v14M10 5v14M14 5v14M17 5v14M21 5v14"/>',
+    text: '<path d="M4 7V5h16v2M9 19h6M12 5v14"/>'
+};
+const ico = k => `<svg class="i" viewBox="0 0 24 24">${ICONS[k] || ICONS.text}</svg>`;
+const KIND_NAME = {
+    url: T('Link', 'Link'), wifi: 'Wi-Fi', contact: T('Contatto', 'Contact'), email: 'Email', phone: T('Telefono', 'Phone'), sms: 'SMS',
+    geo: T('Posizione', 'Location'), event: T('Evento', 'Event'), product: T('Prodotto', 'Product'), text: T('Testo', 'Text')
+};
+const PRODUCT_FORMATS = new Set(['ean_13', 'ean_8', 'upc_a', 'upc_e', 'EAN_13', 'EAN_8', 'UPC_A', 'UPC_E']);
+function unescapeField(s) { return String(s || '').replace(/\\([\\;,:"])/g, '$1'); }
+function splitFields(body) {
+    // Divide "A:1;B:2;" rispettando i caratteri protetti da "\"
+    const out = {}; let key = '', val = '', inVal = false;
+    for (let i = 0; i < body.length; i++) {
+        const c = body[i];
+        if (c === '\\' && i + 1 < body.length) { (inVal ? (val += c + body[++i]) : (key += body[++i])); continue; }
+        if (!inVal && c === ':') { inVal = true; continue; }
+        if (c === ';') { if (key) out[key.trim().toUpperCase()] = unescapeField(val); key = ''; val = ''; inVal = false; continue; }
+        if (inVal) val += c; else key += c;
+    }
+    if (key) out[key.trim().toUpperCase()] = unescapeField(val);
+    return out;
+}
+function parseVCard(text) {
+    const lines = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
+    const get = name => lines.filter(l => l.toUpperCase().startsWith(name)).map(l => l.slice(l.indexOf(':') + 1).trim());
+    const n = get('FN')[0] || (get('N')[0] || '').split(';').filter(Boolean).reverse().join(' ');
+    return { name: n, phones: get('TEL'), emails: get('EMAIL'), org: get('ORG')[0] || '', url: get('URL')[0] || '', addr: (get('ADR')[0] || '').split(';').filter(Boolean).join(', ') };
+}
+function parseContent(text, format) {
+    const t = String(text || '').trim();
+    const up = t.toUpperCase();
+    if (format && PRODUCT_FORMATS.has(format) && /^\d{8,14}$/.test(t)) return { kind: 'product', code: t };
+    if (/^https?:\/\//i.test(t) || /^www\.[^\s]+\.[a-z]{2,}/i.test(t)) return { kind: 'url', url: /^www\./i.test(t) ? 'https://' + t : t };
+    if (up.startsWith('WIFI:')) {
+        const f = splitFields(t.slice(5));
+        return { kind: 'wifi', ssid: f.S || '', password: f.P || '', security: (f.T || 'nopass').toUpperCase(), hidden: /^true$/i.test(f.H || '') };
+    }
+    if (up.startsWith('BEGIN:VCARD')) return { kind: 'contact', ...parseVCard(t) };
+    if (up.startsWith('MECARD:')) {
+        const f = splitFields(t.slice(7));
+        return { kind: 'contact', name: (f.N || '').split(',').reverse().join(' ').trim(), phones: f.TEL ? [f.TEL] : [], emails: f.EMAIL ? [f.EMAIL] : [], org: f.ORG || '', url: f.URL || '', addr: f.ADR || '' };
+    }
+    if (up.startsWith('MAILTO:')) {
+        const u = new URL(t.replace(/^mailto:/i, 'mailto:'));
+        return { kind: 'email', to: decodeURIComponent(u.pathname), subject: u.searchParams.get('subject') || '', body: u.searchParams.get('body') || '' };
+    }
+    if (up.startsWith('MATMSG:')) { const f = splitFields(t.slice(7)); return { kind: 'email', to: f.TO || '', subject: f.SUB || '', body: f.BODY || '' }; }
+    if (up.startsWith('TEL:')) return { kind: 'phone', number: t.slice(4).trim() };
+    if (up.startsWith('SMSTO:') || up.startsWith('SMS:')) {
+        const rest = t.slice(t.indexOf(':') + 1); const i = rest.indexOf(':');
+        return { kind: 'sms', number: i >= 0 ? rest.slice(0, i) : rest.split('?')[0], body: i >= 0 ? rest.slice(i + 1) : (new URLSearchParams(rest.split('?')[1] || '').get('body') || '') };
+    }
+    if (up.startsWith('GEO:')) {
+        const [lat, lng] = t.slice(4).split(/[,;?]/).map(Number);
+        if (isFinite(lat) && isFinite(lng)) return { kind: 'geo', lat, lng };
+    }
+    if (up.includes('BEGIN:VEVENT')) {
+        const get = k => (t.match(new RegExp('^' + k + '[^:]*:(.*)$', 'mi')) || [])[1]?.trim() || '';
+        return { kind: 'event', title: get('SUMMARY'), start: get('DTSTART'), end: get('DTEND'), place: get('LOCATION'), raw: t };
+    }
+    if (/^\d{8,14}$/.test(t) && format && /ean|upc/i.test(format)) return { kind: 'product', code: t };
+    return { kind: 'text' };
+}
+function summary(text, format) {
+    const p = parseContent(text, format);
+    if (p.kind === 'wifi') return p.ssid || 'Wi-Fi';
+    if (p.kind === 'contact') return p.name || T('Contatto', 'Contact');
+    if (p.kind === 'email') return p.to || 'Email';
+    if (p.kind === 'phone' || p.kind === 'sms') return p.number;
+    if (p.kind === 'geo') return `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`;
+    if (p.kind === 'event') return p.title || T('Evento', 'Event');
+    if (p.kind === 'url') return p.url.replace(/^https?:\/\//i, '');
+    return String(text).replace(/\s+/g, ' ').slice(0, 120);
+}
+const formatName = f => String(f || 'QR').replace(/_/g, ' ').replace(/\bqr code\b/i, 'QR').toUpperCase();
+const fmtDate = ts => new Date(ts).toLocaleString(LANG === 'en' ? 'en-GB' : 'it-IT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+const icsDate = s => { const m = String(s).match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/); if (!m) return s; const d = m[4] ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : new Date(+m[1], m[2] - 1, +m[3]); return d.toLocaleString(LANG === 'en' ? 'en-GB' : 'it-IT', m[4] ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' }); };
+
+// ---------------------------------------------------------------------------
+// Azioni comuni: apri, copia, condividi, salva file
+// ---------------------------------------------------------------------------
+function openExternal(url) {
+    const w = window.open(url, '_blank', 'noopener');
+    if (!w) { try { window.top.location.href = url; } catch (e) { location.href = url; } }
+}
+async function copyText(text, msg) {
+    try { await navigator.clipboard.writeText(text); toast(msg || T('Copiato', 'Copied')); }
+    catch (e) {
+        try { (window.median?.clipboard || window.parent?.median?.clipboard)?.set({ data: text }); toast(msg || T('Copiato', 'Copied')); }
+        catch (_) { toast(T('Copia non riuscita', 'Copy failed')); }
+    }
+}
+async function shareText(text) {
+    try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
+    copyText(text, T('Copiato: condividilo dove vuoi', 'Copied: share it anywhere'));
+}
+function bytesToBase64(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
+async function saveBlob(blob, filename, share = false) {
+    if (share) {
+        try {
+            const f = new File([blob], filename, { type: blob.type });
+            if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: filename }); return true; }
+        } catch (e) { if (e?.name === 'AbortError') return false; }
+        const ns = window.KodaApp?.shareFile || window.parent?.KodaApp?.shareFile;
+        if (typeof ns === 'function') { ns({ filename, mimeType: blob.type, content: bytesToBase64(new Uint8Array(await blob.arrayBuffer())) }); return true; }
+    }
+    const nativeSave = window.KodaApp?.saveFile || window.parent?.KodaApp?.saveFile;
+    if (typeof nativeSave === 'function') {
+        nativeSave({ filename, mimeType: blob.type, content: bytesToBase64(new Uint8Array(await blob.arrayBuffer())), encoding: 'base64' });
+        return true;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast(T(`Salvato: ${filename}`, `Saved: ${filename}`));
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+// Scheda risultato
+// ---------------------------------------------------------------------------
+let resultOpen = false;
+function openResult(text, format, fromHistory = false) {
+    const p = parseContent(text, format);
+    const body = $('resBody');
+    const head = `<div class="res-head"><span class="kind">${ico(p.kind)}</span><div><b>${esc(KIND_NAME[p.kind])}</b><span>${esc(formatName(format))}</span></div></div>`;
+    let html = '', actions = [];
+    const btn = (id, label, primary = false, icon = '') => `<button type="button" class="btn${primary ? ' primary' : ''}" data-a="${id}">${icon}<span>${esc(label)}</span></button>`;
+    if (p.kind === 'url') {
+        html = `<div class="res-content">${esc(p.url)}</div>`;
+        actions = [btn('open', T('Apri il link', 'Open link'), true), btn('copy', T('Copia', 'Copy')), btn('share', T('Condividi', 'Share'))];
+    } else if (p.kind === 'wifi') {
+        html = `<dl class="kv res-content"><dt>${T('Rete', 'Network')}</dt><dd>${esc(p.ssid)}</dd><dt>${T('Password', 'Password')}</dt><dd>${esc(p.password) || '—'}</dd><dt>${T('Sicurezza', 'Security')}</dt><dd>${esc(p.security === 'NOPASS' ? T('Nessuna', 'None') : p.security)}</dd>${p.hidden ? `<dt>${T('Rete nascosta', 'Hidden')}</dt><dd>${T('Sì', 'Yes')}</dd>` : ''}</dl>
+            <p class="note">${T('Android non permette alle app web di collegarsi da sole: copia la password e scegli la rete nelle impostazioni Wi-Fi.', 'Android does not let web apps connect by themselves: copy the password and pick the network in Wi-Fi settings.')}</p>`;
+        actions = [p.password ? btn('copyPass', T('Copia la password', 'Copy password'), true) : '', btn('copyName', T('Copia il nome della rete', 'Copy network name'))];
+    } else if (p.kind === 'contact') {
+        html = `<dl class="kv res-content">${p.name ? `<dt>${T('Nome', 'Name')}</dt><dd>${esc(p.name)}</dd>` : ''}${p.org ? `<dt>${T('Azienda', 'Company')}</dt><dd>${esc(p.org)}</dd>` : ''}${p.phones.map(x => `<dt>${T('Telefono', 'Phone')}</dt><dd>${esc(x)}</dd>`).join('')}${p.emails.map(x => `<dt>Email</dt><dd>${esc(x)}</dd>`).join('')}${p.url ? `<dt>Web</dt><dd>${esc(p.url)}</dd>` : ''}${p.addr ? `<dt>${T('Indirizzo', 'Address')}</dt><dd>${esc(p.addr)}</dd>` : ''}</dl>`;
+        actions = [btn('vcf', T('Salva nei contatti', 'Save to contacts'), true), p.phones[0] ? btn('call', T('Chiama', 'Call')) : '', p.emails[0] ? btn('mail', T('Scrivi', 'Email')) : '', btn('copy', T('Copia', 'Copy'))];
+    } else if (p.kind === 'email') {
+        html = `<dl class="kv res-content"><dt>${T('A', 'To')}</dt><dd>${esc(p.to)}</dd>${p.subject ? `<dt>${T('Oggetto', 'Subject')}</dt><dd>${esc(p.subject)}</dd>` : ''}${p.body ? `<dt>${T('Testo', 'Body')}</dt><dd>${esc(p.body)}</dd>` : ''}</dl>`;
+        actions = [btn('mail', T('Scrivi l\'email', 'Write email'), true), btn('copy', T('Copia', 'Copy'))];
+    } else if (p.kind === 'phone') {
+        html = `<div class="res-content">${esc(p.number)}</div>`;
+        actions = [btn('call', T('Chiama', 'Call'), true), btn('copy', T('Copia', 'Copy'))];
+    } else if (p.kind === 'sms') {
+        html = `<dl class="kv res-content"><dt>${T('Numero', 'Number')}</dt><dd>${esc(p.number)}</dd>${p.body ? `<dt>${T('Messaggio', 'Message')}</dt><dd>${esc(p.body)}</dd>` : ''}</dl>`;
+        actions = [btn('sms', T('Invia SMS', 'Send SMS'), true), btn('copy', T('Copia', 'Copy'))];
+    } else if (p.kind === 'geo') {
+        html = `<div class="res-content">${p.lat}, ${p.lng}</div>`;
+        actions = [btn('map', T('Apri nella mappa', 'Open in maps'), true), btn('copy', T('Copia', 'Copy'))];
+    } else if (p.kind === 'event') {
+        html = `<dl class="kv res-content">${p.title ? `<dt>${T('Titolo', 'Title')}</dt><dd>${esc(p.title)}</dd>` : ''}${p.start ? `<dt>${T('Inizio', 'Start')}</dt><dd>${esc(icsDate(p.start))}</dd>` : ''}${p.end ? `<dt>${T('Fine', 'End')}</dt><dd>${esc(icsDate(p.end))}</dd>` : ''}${p.place ? `<dt>${T('Luogo', 'Place')}</dt><dd>${esc(p.place)}</dd>` : ''}</dl>`;
+        actions = [btn('ics', T('Aggiungi al calendario', 'Add to calendar'), true), btn('copy', T('Copia', 'Copy'))];
+    } else if (p.kind === 'product') {
+        html = `<div class="res-content" id="productBox"><div class="product"><div><b style="font-size:20px;letter-spacing:1px">${esc(p.code)}</b><div class="note" id="productInfo">${T('Cerco il prodotto…', 'Looking up the product…')}</div></div></div></div>`;
+        actions = [btn('search', T('Cerca sul web', 'Search the web'), true), btn('copy', T('Copia', 'Copy')), btn('off', 'Open Food Facts')];
+    } else {
+        html = `<div class="res-content">${esc(text)}</div>`;
+        actions = [btn('copy', T('Copia', 'Copy'), true), btn('share', T('Condividi', 'Share')), btn('search', T('Cerca sul web', 'Search the web'))];
+    }
+    body.innerHTML = head + html + `<div class="actions">${actions.filter(Boolean).join('')}</div>`;
+    body.querySelector('.actions').addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        const a = b.dataset.a;
+        if (a === 'open') openExternal(p.url);
+        else if (a === 'copy') copyText(text);
+        else if (a === 'share') shareText(text);
+        else if (a === 'copyPass') copyText(p.password, T('Password copiata', 'Password copied'));
+        else if (a === 'copyName') copyText(p.ssid);
+        else if (a === 'call') openExternal('tel:' + (p.number || p.phones[0]).replace(/\s/g, ''));
+        else if (a === 'mail') openExternal('mailto:' + (p.to || p.emails[0]) + (p.subject || p.body ? `?subject=${encodeURIComponent(p.subject || '')}&body=${encodeURIComponent(p.body || '')}` : ''));
+        else if (a === 'sms') openExternal(`sms:${p.number}${p.body ? `?body=${encodeURIComponent(p.body)}` : ''}`);
+        else if (a === 'map') openExternal(`https://www.google.com/maps?q=${p.lat},${p.lng}`);
+        else if (a === 'search') openExternal('https://www.google.com/search?q=' + encodeURIComponent(p.code || text));
+        else if (a === 'off') openExternal(`https://world.openfoodfacts.org/product/${p.code}`);
+        else if (a === 'vcf') {
+            const vcf = /^BEGIN:VCARD/i.test(text) ? text : ['BEGIN:VCARD', 'VERSION:3.0', `FN:${p.name}`, ...p.phones.map(x => `TEL:${x}`), ...p.emails.map(x => `EMAIL:${x}`), p.org ? `ORG:${p.org}` : '', p.url ? `URL:${p.url}` : '', 'END:VCARD'].filter(Boolean).join('\r\n');
+            saveBlob(new Blob([vcf], { type: 'text/vcard' }), `${(p.name || 'contatto').replace(/[^\w\- ]+/g, '').trim() || 'contatto'}.vcf`, true);
+        } else if (a === 'ics') {
+            const ics = /BEGIN:VCALENDAR/i.test(text) ? text : `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Koda//QRadar//IT\r\n${p.raw.trim()}\r\nEND:VCALENDAR`;
+            saveBlob(new Blob([ics], { type: 'text/calendar' }), `${(p.title || 'evento').replace(/[^\w\- ]+/g, '').trim() || 'evento'}.ics`, true);
+        }
+    });
+    $('resSheet').classList.add('open');
+    if (!resultOpen) { history.pushState({ ...(history.state || {}), qrResult: true }, ''); resultOpen = true; }
+    if (p.kind === 'product') lookupProduct(p.code);
+}
+function closeResult(fromHistory = false) {
+    if (!resultOpen) return;
+    resultOpen = false;
+    $('resSheet').classList.remove('open');
+    if (!fromHistory && history.state?.qrResult) history.back();
+}
+$('resClose').addEventListener('click', () => closeResult());
+
+async function lookupProduct(code) {
+    const info = $('productInfo'); if (!info) return;
+    try {
+        const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_it,brands,image_front_small_url,quantity,nutriscore_grade`);
+        const j = await res.json();
+        if (!$('productInfo')) return;
+        if (j.status !== 1 || !j.product) { info.textContent = T('Prodotto non presente nel database di Open Food Facts.', 'Product not found in the Open Food Facts database.'); return; }
+        const pr = j.product;
+        const name = (LANG === 'it' && pr.product_name_it) || pr.product_name || T('Prodotto senza nome', 'Unnamed product');
+        const box = $('productBox').querySelector('.product');
+        box.innerHTML = `${pr.image_front_small_url ? `<img src="${esc(pr.image_front_small_url)}" alt="">` : ''}<div><b style="font-size:17px">${esc(name)}</b><div class="note">${esc([pr.brands, pr.quantity].filter(Boolean).join(' · '))}</div><div class="note">${esc(code)}${pr.nutriscore_grade && /^[a-e]$/.test(pr.nutriscore_grade) ? ` · Nutri-Score ${pr.nutriscore_grade.toUpperCase()}` : ''}</div></div>`;
+    } catch (e) { info.textContent = T('Senza connessione non posso cercare il prodotto.', 'Offline: cannot look up the product.'); }
+}
+
+// ---------------------------------------------------------------------------
+// Lettura: rilevatore di Android/Chrome se presente, altrimenti ZXing
+// ---------------------------------------------------------------------------
+const NATIVE_FORMATS = ['qr_code', 'data_matrix', 'aztec', 'pdf417', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'code_93', 'codabar', 'itf'];
+let nativeDetector = null;
+async function getNativeDetector() {
+    if (nativeDetector !== null) return nativeDetector;
+    nativeDetector = false;
+    if ('BarcodeDetector' in window) {
+        try {
+            const supported = await BarcodeDetector.getSupportedFormats();
+            const formats = NATIVE_FORMATS.filter(f => supported.includes(f));
+            if (formats.length) nativeDetector = new BarcodeDetector({ formats });
+        } catch (e) { /* non disponibile */ }
+    }
+    return nativeDetector;
+}
+let zxReader = null;
+async function zxingDecode(canvas) {
+    await ensureZxing();
+    if (!zxReader) {
+        const hints = new Map();
+        hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+        zxReader = new ZXing.MultiFormatReader(); zxReader.setHints(hints);
+    }
+    try {
+        const r = zxReader.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(canvas))));
+        return { text: r.getText(), format: ZXing.BarcodeFormat[r.getBarcodeFormat()].toLowerCase() };
+    } catch (e) { return null; } finally { try { zxReader.reset(); } catch (_) {} }
+}
+async function decodeSource(source, w, h) {
+    const det = await getNativeDetector();
+    if (det) {
+        try { const r = await det.detect(source); if (r && r.length) return { text: r[0].rawValue, format: r[0].format }; } catch (e) { /* prova ZXing */ }
+    }
+    const c = document.createElement('canvas');
+    const scale = Math.min(1, 1280 / Math.max(w, h));
+    c.width = Math.max(1, Math.round(w * scale)); c.height = Math.max(1, Math.round(h * scale));
+    c.getContext('2d', { willReadFrequently: true }).drawImage(source, 0, 0, c.width, c.height);
+    return zxingDecode(c);
+}
+function onDecoded(r, source) {
+    if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) { /* noop */ }
+    addHistory('scanned', { text: r.text, format: r.format, source });
+    openResult(r.text, r.format);
+}
+
+// Da immagine
+$('imgInput').addEventListener('change', async e => {
+    const f = e.target.files?.[0]; e.target.value = '';
+    if (!f) return;
+    try {
+        const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(f));
+        let r = await decodeSource(bmp, bmp.width, bmp.height);
+        if (!r) {
+            // Seconda prova su una versione ingrandita (codici piccoli in foto grandi)
+            const c = document.createElement('canvas'); const s = Math.min(2, 2000 / Math.max(bmp.width, bmp.height));
+            c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+            r = await zxingDecode(c);
+        }
+        if (r) onDecoded(r, 'image'); else toast(T('Nessun codice trovato nell\'immagine', 'No code found in the image'));
+    } catch (err) {
+        toast(/SCRIPT/.test(err?.message) ? T('Serve la connessione per il primo utilizzo', 'Internet needed the first time') : T('Immagine non leggibile', 'Unreadable image'));
+    }
+});
+
+// Fotocamera
+let stream = null, scanning = false, facing = 'environment', torchOn = false, loopTimer = null;
+async function startCamera() {
+    if (!navigator.mediaDevices?.getUserMedia) { toast(T('Fotocamera non disponibile in questo browser', 'Camera not available in this browser')); return; }
+    stopCamera(true);
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    } catch (e) {
+        try { stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); }
+        catch (err) { toast(T('Permesso fotocamera negato', 'Camera permission denied')); return; }
+    }
+    $('scanIdle').hidden = true; $('scanLive').hidden = false;
+    const v = $('video');
+    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.autoplay = true;
+    v.srcObject = stream;
+    try { await v.play(); $('tapStart').hidden = true; } catch (e) { $('tapStart').hidden = false; }
+    const track = stream.getVideoTracks()[0];
+    const caps = track?.getCapabilities?.() || {};
+    $('torchBtn').hidden = !caps.torch; torchOn = false; $('torchBtn').classList.remove('on');
+    if (!history.state?.qrCam) history.pushState({ ...(history.state || {}), qrCam: true }, '');
+    scanning = true;
+    getNativeDetector().then(d => { if (!d) ensureZxing().catch(() => toast(T('Serve la connessione per il primo utilizzo', 'Internet needed the first time'))); });
+    scanLoop();
+}
+async function scanLoop() {
+    if (!scanning) return;
+    const v = $('video');
+    if (v.readyState >= 2 && v.videoWidth) {
+        const r = await decodeSource(v, v.videoWidth, v.videoHeight).catch(() => null);
+        if (r && scanning) { stopCamera(); onDecoded(r, 'camera'); return; }
+    }
+    loopTimer = setTimeout(scanLoop, nativeDetector ? 120 : 260);
+}
+function stopCamera(keepHistory = false) {
+    scanning = false; clearTimeout(loopTimer);
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    const v = $('video'); try { v.pause(); v.srcObject = null; } catch (e) { /* noop */ }
+    $('scanIdle').hidden = false; $('scanLive').hidden = true;
+    if (!keepHistory && history.state?.qrCam) history.replaceState({ ...history.state, qrCam: false }, '');
+}
+$('startCam').addEventListener('click', startCamera);
+$('goCreate').addEventListener('click', () => {
+    cs.kind = 'qr';
+    $('kindSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === 'qr')));
+    $('qrForm').hidden = false; $('barForm').hidden = true; $('qrStyle').hidden = false;
+    showView('create');
+});
+$('tapStart').addEventListener('click', async () => { try { await $('video').play(); $('tapStart').hidden = true; } catch (e) { /* noop */ } });
+$('stopBtn').addEventListener('click', () => { if (history.state?.qrCam) history.back(); else stopCamera(); });
+$('flipBtn').addEventListener('click', () => { facing = facing === 'environment' ? 'user' : 'environment'; startCamera(); });
+$('torchBtn').addEventListener('click', async () => {
+    const track = stream?.getVideoTracks()[0]; if (!track) return;
+    try { torchOn = !torchOn; await track.applyConstraints({ advanced: [{ torch: torchOn }] }); $('torchBtn').classList.toggle('on', torchOn); }
+    catch (e) { torchOn = false; toast(T('Torcia non disponibile', 'Torch not available')); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && scanning) stopCamera(); });
+
+// ---------------------------------------------------------------------------
+// Creazione
+// ---------------------------------------------------------------------------
+const QR_TYPES = [
+    { id: 'url', label: T('Link', 'Link') }, { id: 'text', label: T('Testo', 'Text') }, { id: 'wifi', label: 'Wi-Fi' },
+    { id: 'contact', label: T('Contatto', 'Contact') }, { id: 'email', label: 'Email' }, { id: 'phone', label: T('Telefono', 'Phone') },
+    { id: 'sms', label: 'SMS' }, { id: 'geo', label: T('Posizione', 'Location') }, { id: 'event', label: T('Evento', 'Event') }
+];
+const FIELDS = {
+    url: [['url', T('Indirizzo web', 'Web address'), 'url', 'https://']],
+    text: [['text', T('Testo', 'Text'), 'textarea', '']],
+    wifi: [['ssid', T('Nome della rete', 'Network name'), 'text', ''], ['password', 'Password', 'text', ''], ['security', T('Sicurezza', 'Security'), 'select:WPA|WEP|nopass', ''], ['hidden', T('Rete nascosta', 'Hidden network'), 'check', '']],
+    contact: [['name', T('Nome e cognome', 'Full name'), 'text', ''], ['phone', T('Telefono', 'Phone'), 'tel', ''], ['email', 'Email', 'email', ''], ['org', T('Azienda', 'Company'), 'text', ''], ['url', T('Sito web', 'Website'), 'url', ''], ['addr', T('Indirizzo', 'Address'), 'text', '']],
+    email: [['to', T('Destinatario', 'Recipient'), 'email', ''], ['subject', T('Oggetto', 'Subject'), 'text', ''], ['body', T('Messaggio', 'Message'), 'textarea', '']],
+    phone: [['number', T('Numero di telefono', 'Phone number'), 'tel', '']],
+    sms: [['number', T('Numero di telefono', 'Phone number'), 'tel', ''], ['body', T('Messaggio', 'Message'), 'textarea', '']],
+    geo: [['lat', T('Latitudine', 'Latitude'), 'number', ''], ['lng', T('Longitudine', 'Longitude'), 'number', ''], ['here', T('Usa la mia posizione', 'Use my location'), 'button', '']],
+    event: [['title', T('Titolo', 'Title'), 'text', ''], ['start', T('Inizio', 'Start'), 'datetime-local', ''], ['end', T('Fine', 'End'), 'datetime-local', ''], ['place', T('Luogo', 'Place'), 'text', '']]
+};
+const BAR_FORMATS = [
+    { id: 'EAN13', label: 'EAN-13', help: T('12 o 13 cifre (la cifra di controllo si calcola da sola).', '12 or 13 digits (check digit is computed).'), sample: '400638133393' },
+    { id: 'EAN8', label: 'EAN-8', help: T('7 o 8 cifre.', '7 or 8 digits.'), sample: '9638507' },
+    { id: 'UPC', label: 'UPC-A', help: T('11 o 12 cifre.', '11 or 12 digits.'), sample: '03600029145' },
+    { id: 'CODE128', label: 'Code 128', help: T('Lettere, numeri e simboli.', 'Letters, numbers and symbols.'), sample: 'KODA-2026' },
+    { id: 'CODE39', label: 'Code 39', help: T('Lettere maiuscole, numeri e - . $ / + %', 'Uppercase letters, digits and - . $ / + %'), sample: 'KODA 39' },
+    { id: 'ITF14', label: 'ITF-14', help: T('13 o 14 cifre (imballaggi).', '13 or 14 digits (packaging).'), sample: '1540014128876' }
+];
+const FG = ['#000000', '#1c1c1e', '#0b3d91', '#14532d', '#7c1d1d', '#4c1d95'];
+const BG = ['#ffffff', '#f5f5f7', '#fff7e6', '#eaf6ee', '#000000'];
+const cs = { kind: 'qr', type: 'url', values: {}, bar: 'EAN13', barValue: '', barText: true, fg: '#000000', bg: '#ffffff', shape: 'square', logo: null, margin: 4 };
+
+function contentFromForm() {
+    const v = cs.values;
+    const e = s => String(s || '').replace(/([\\;,:"])/g, '\\$1');
+    switch (cs.type) {
+        case 'url': { const u = (v.url || '').trim(); return u && u !== 'https://' ? (/^[a-z]+:/i.test(u) ? u : 'https://' + u) : ''; }
+        case 'text': return v.text || '';
+        case 'wifi': return v.ssid ? `WIFI:T:${v.security || 'WPA'};S:${e(v.ssid)};P:${v.security === 'nopass' ? '' : e(v.password)};${v.hidden ? 'H:true;' : ''};` : '';
+        case 'contact': return v.name || v.phone || v.email ? ['BEGIN:VCARD', 'VERSION:3.0', `N:${(v.name || '').split(' ').slice(1).join(' ')};${(v.name || '').split(' ')[0]};;;`, `FN:${v.name || ''}`, v.org ? `ORG:${v.org}` : '', v.phone ? `TEL;TYPE=CELL:${v.phone}` : '', v.email ? `EMAIL:${v.email}` : '', v.url ? `URL:${v.url}` : '', v.addr ? `ADR:;;${v.addr};;;;` : '', 'END:VCARD'].filter(Boolean).join('\n') : '';
+        case 'email': return v.to ? `mailto:${v.to}${v.subject || v.body ? `?subject=${encodeURIComponent(v.subject || '')}&body=${encodeURIComponent(v.body || '')}` : ''}` : '';
+        case 'phone': return v.number ? `tel:${v.number.replace(/\s/g, '')}` : '';
+        case 'sms': return v.number ? `SMSTO:${v.number.replace(/\s/g, '')}:${v.body || ''}` : '';
+        case 'geo': return v.lat && v.lng && isFinite(+v.lat) && isFinite(+v.lng) ? `geo:${(+v.lat).toFixed(6)},${(+v.lng).toFixed(6)}` : '';
+        case 'event': {
+            if (!v.title || !v.start) return '';
+            const f = d => d ? d.replace(/[-:]/g, '').slice(0, 13) + '00' : '';
+            return ['BEGIN:VEVENT', `SUMMARY:${v.title}`, `DTSTART:${f(v.start)}`, v.end ? `DTEND:${f(v.end)}` : '', v.place ? `LOCATION:${v.place}` : '', 'END:VEVENT'].filter(Boolean).join('\n');
+        }
+    }
+    return '';
+}
+function renderTypes() {
+    const box = $('qrTypes'); box.innerHTML = '';
+    QR_TYPES.forEach(t => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', String(cs.type === t.id));
+        b.innerHTML = `${ico(t.id === 'contact' ? 'contact' : t.id)}<span>${esc(t.label)}</span>`;
+        b.addEventListener('click', () => { cs.type = t.id; cs.values = {}; renderTypes(); renderFields(); scheduleRender(); });
+        box.appendChild(b);
+    });
+}
+function renderFields() {
+    const box = $('qrFields'); box.innerHTML = '';
+    FIELDS[cs.type].forEach(([key, label, type, ph]) => {
+        if (type === 'check') {
+            const l = document.createElement('label'); l.className = 'switch';
+            l.innerHTML = `<span>${esc(label)}</span><input type="checkbox"><i></i>`;
+            const inp = l.querySelector('input'); inp.checked = !!cs.values[key];
+            inp.addEventListener('change', () => { cs.values[key] = inp.checked; scheduleRender(); });
+            box.appendChild(l); return;
+        }
+        if (type === 'button') {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'btn block'; b.style.marginTop = '12px'; b.innerHTML = `${ico('geo')}<span>${esc(label)}</span>`;
+            b.addEventListener('click', () => {
+                if (!navigator.geolocation) { toast(T('Posizione non disponibile', 'Location not available')); return; }
+                navigator.geolocation.getCurrentPosition(pos => { cs.values.lat = pos.coords.latitude.toFixed(6); cs.values.lng = pos.coords.longitude.toFixed(6); renderFields(); scheduleRender(); },
+                    () => toast(T('Permesso posizione negato', 'Location permission denied')), { enableHighAccuracy: true, timeout: 10000 });
+            });
+            box.appendChild(b); return;
+        }
+        const l = document.createElement('label'); l.className = 'label'; l.textContent = label;
+        let inp;
+        if (type === 'textarea') inp = document.createElement('textarea');
+        else if (type.startsWith('select:')) {
+            inp = document.createElement('select');
+            type.slice(7).split('|').forEach(o => { const op = document.createElement('option'); op.value = o; op.textContent = o === 'nopass' ? T('Nessuna', 'None') : o; inp.appendChild(op); });
+        } else { inp = document.createElement('input'); inp.type = type; if (type === 'number') inp.step = 'any'; if (type === 'tel') inp.inputMode = 'tel'; }
+        inp.className = 'field'; inp.autocomplete = 'off';
+        if (ph) inp.placeholder = ph;
+        inp.value = cs.values[key] ?? (type.startsWith('select:') ? type.slice(7).split('|')[0] : (key === 'url' && cs.type === 'url' ? '' : ''));
+        if (type.startsWith('select:')) cs.values[key] = inp.value;
+        inp.addEventListener('input', () => { cs.values[key] = inp.value; scheduleRender(); });
+        box.append(l, inp);
+    });
+}
+function renderBarFormats() {
+    const box = $('barFormats'); box.innerHTML = '';
+    BAR_FORMATS.forEach(f => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = f.label; b.setAttribute('aria-pressed', String(cs.bar === f.id));
+        b.addEventListener('click', () => { cs.bar = f.id; cs.barValue = ''; $('barValue').value = ''; renderBarFormats(); scheduleRender(); });
+        box.appendChild(b);
+    });
+    const f = BAR_FORMATS.find(x => x.id === cs.bar);
+    $('barHelp').textContent = f.help;
+    $('barValue').placeholder = f.sample;
+    $('barValue').inputMode = /^(EAN|UPC|ITF)/.test(f.id) ? 'numeric' : 'text';
+}
+function renderSwatches() {
+    const build = (id, list, key) => {
+        const box = $(id); box.innerHTML = '';
+        list.forEach(c => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.style.background = c; b.setAttribute('aria-pressed', String(cs[key].toLowerCase() === c));
+            b.setAttribute('aria-label', c);
+            b.addEventListener('click', () => { cs[key] = c; renderSwatches(); scheduleRender(); });
+            box.appendChild(b);
+        });
+        const pick = document.createElement('input'); pick.type = 'color'; pick.className = 'swatch'; pick.value = cs[key]; pick.title = T('Altro colore', 'Other color');
+        pick.setAttribute('aria-pressed', String(!list.includes(cs[key].toLowerCase())));
+        pick.addEventListener('input', () => { cs[key] = pick.value; scheduleRender(); });
+        pick.addEventListener('change', renderSwatches);
+        box.appendChild(pick);
+    };
+    build('fgSw', FG, 'fg'); build('bgSw', BG, 'bg');
+}
+const lum = hex => { const h = hex.replace('#', ''); const [r, g, b] = [0, 2, 4].map(i => { let v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+
+// Disegno del QR (quadrati, arrotondati o punti; occhi sempre ben leggibili)
+function qrMatrix(text) {
+    const qr = qrcode(0, cs.logo ? 'H' : 'M');
+    qr.addData(unescape(encodeURIComponent(text)));  // UTF-8
+    qr.make();
+    return qr;
+}
+function drawQr(ctx, qr, size, fg, bg, shape, margin) {
+    const n = qr.getModuleCount(); const total = n + margin * 2; const m = size / total;
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = fg;
+    const isEye = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        if (!qr.isDark(r, c) || isEye(r, c)) continue;
+        const x = (c + margin) * m, y = (r + margin) * m;
+        if (shape === 'dots') { ctx.beginPath(); ctx.arc(x + m / 2, y + m / 2, m * .42, 0, Math.PI * 2); ctx.fill(); }
+        else if (shape === 'rounded') { ctx.beginPath(); ctx.roundRect(x + m * .06, y + m * .06, m * .88, m * .88, m * .34); ctx.fill(); }
+        else ctx.fillRect(Math.floor(x), Math.floor(y), Math.ceil(m), Math.ceil(m));
+    }
+    const eye = (r0, c0) => {
+        const x = (c0 + margin) * m, y = (r0 + margin) * m, rad = shape === 'square' ? 0 : m * 1.6;
+        ctx.fillStyle = fg; ctx.beginPath(); ctx.roundRect(x, y, 7 * m, 7 * m, rad); ctx.fill();
+        ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x + m, y + m, 5 * m, 5 * m, shape === 'square' ? 0 : m * 1.1); ctx.fill();
+        ctx.fillStyle = fg; ctx.beginPath(); ctx.roundRect(x + 2 * m, y + 2 * m, 3 * m, 3 * m, shape === 'square' ? 0 : m * .8); ctx.fill();
+    };
+    eye(0, 0); eye(0, n - 7); eye(n - 7, 0);
+    if (cs.logo) {
+        const s = size * .22, x = (size - s) / 2;
+        ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x - m * .6, x - m * .6, s + m * 1.2, s + m * 1.2, m * 1.2); ctx.fill();
+        ctx.save(); ctx.beginPath(); ctx.roundRect(x, x, s, s, m); ctx.clip();
+        const lw = cs.logo.width, lh = cs.logo.height, k = Math.max(s / lw, s / lh);
+        ctx.drawImage(cs.logo, x + (s - lw * k) / 2, x + (s - lh * k) / 2, lw * k, lh * k); ctx.restore();
+    }
+}
+function qrSvg(qr, fg, bg, shape, margin) {
+    const n = qr.getModuleCount(); const total = n + margin * 2;
+    const isEye = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+    let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        if (!qr.isDark(r, c) || isEye(r, c)) continue;
+        const x = c + margin, y = r + margin;
+        if (shape === 'dots') d += `<circle cx="${x + .5}" cy="${y + .5}" r=".42"/>`;
+        else if (shape === 'rounded') d += `<rect x="${x + .06}" y="${y + .06}" width=".88" height=".88" rx=".34"/>`;
+        else d += `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`;
+    }
+    const eye = (r0, c0) => { const x = c0 + margin, y = r0 + margin, q = shape === 'square' ? 0 : 1;
+        return `<rect x="${x}" y="${y}" width="7" height="7" rx="${1.6 * q}"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" rx="${1.1 * q}" fill="${bg}"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" rx="${.8 * q}"/>`; };
+    let logo = '';
+    if (cs.logo) {
+        const s = total * .22, x = (total - s) / 2;
+        const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+        const lw = cs.logo.width, lh = cs.logo.height, k = Math.max(256 / lw, 256 / lh); g.drawImage(cs.logo, (256 - lw * k) / 2, (256 - lh * k) / 2, lw * k, lh * k);
+        logo = `<rect x="${x - .6}" y="${x - .6}" width="${s + 1.2}" height="${s + 1.2}" rx="1.2" fill="${bg}"/><image href="${c.toDataURL('image/png')}" x="${x}" y="${x}" width="${s}" height="${s}"/>`;
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="1024" height="1024" shape-rendering="${shape === 'square' ? 'crispEdges' : 'geometricPrecision'}"><rect width="${total}" height="${total}" fill="${bg}"/><g fill="${fg}">${d}${eye(0, 0)}${eye(0, n - 7)}${eye(n - 7, 0)}</g>${logo}</svg>`;
+}
+
+let renderTimer = null, current = null;   // current = { text, format, kind }
+function scheduleRender() { clearTimeout(renderTimer); renderTimer = setTimeout(renderCode, 120); }
+async function renderCode() {
+    const pv = $('preview'); const out = $('out');
+    $('contrastWarn').hidden = contrast(cs.fg, cs.bg) >= 3 && lum(cs.fg) < lum(cs.bg);
+    $('marginVal').textContent = cs.margin;
+    try {
+        if (cs.kind === 'qr') {
+            await ensureQrLib();
+            const text = contentFromForm();
+            if (!text) { showPlaceholder(T('Compila i campi per vedere il QR', 'Fill in the fields to see the QR')); current = null; return; }
+            const qr = qrMatrix(text);
+            out.width = out.height = 1024;
+            drawQr(out.getContext('2d'), qr, 1024, cs.fg, cs.bg, cs.shape, cs.margin);
+            out.style.width = 'min(280px, 100%)'; out.style.imageRendering = 'auto';
+            current = { text, format: 'qr_code', kind: 'qr', qr };
+        } else {
+            await ensureBarLib();
+            const val = $('barValue').value.trim();
+            if (!val) { showPlaceholder(T('Scrivi un valore per vedere il codice', 'Type a value to see the code')); current = null; return; }
+            let valid = true;
+            JsBarcode(out, val, { format: cs.bar, lineColor: cs.fg, background: cs.bg, displayValue: cs.barText, margin: cs.margin * 4 + 4, width: 3, height: 140, fontSize: 28, font: 'Arial', valid: v => { valid = v; } });
+            if (!valid) { showPlaceholder(T('Valore non valido per questo formato', 'Invalid value for this format'), true); current = null; return; }
+            out.style.width = 'min(340px, 100%)'; out.style.imageRendering = 'auto';
+            current = { text: val, format: cs.bar.toLowerCase(), kind: 'bar' };
+        }
+        out.hidden = false; pv.querySelector('.err')?.remove();
+    } catch (e) {
+        showPlaceholder(/SCRIPT/.test(e?.message) ? T('Serve la connessione per il primo utilizzo', 'Internet needed the first time') : T('Contenuto troppo lungo per un QR', 'Content too long for a QR code'), true);
+        current = null;
+    }
+}
+function showPlaceholder(msg, isErr = false) {
+    const pv = $('preview'); $('out').hidden = true;
+    let el = pv.querySelector('.err'); if (!el) { el = document.createElement('div'); el.className = 'err'; pv.appendChild(el); }
+    el.textContent = msg; el.style.color = isErr ? 'var(--danger)' : 'var(--muted)';
+}
+$('kindSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    cs.kind = b.dataset.v;
+    $('kindSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    $('qrForm').hidden = cs.kind !== 'qr'; $('barForm').hidden = cs.kind !== 'bar'; $('qrStyle').hidden = cs.kind !== 'qr';
+    scheduleRender();
+});
+$('shapeSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    cs.shape = b.dataset.v; $('shapeSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); scheduleRender();
+});
+$('barValue').addEventListener('input', scheduleRender);
+$('barText').addEventListener('change', e => { cs.barText = e.target.checked; scheduleRender(); });
+$('margin').addEventListener('input', e => { cs.margin = +e.target.value; scheduleRender(); });
+$('logoNone').addEventListener('click', () => { cs.logo = null; $('logoNone').setAttribute('aria-pressed', 'true'); $('logoPick').setAttribute('aria-pressed', 'false'); scheduleRender(); });
+$('logoPick').addEventListener('click', () => $('logoInput').click());
+$('logoInput').addEventListener('change', async e => {
+    const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+    try { cs.logo = await createImageBitmap(f); $('logoNone').setAttribute('aria-pressed', 'false'); $('logoPick').setAttribute('aria-pressed', 'true'); scheduleRender(); }
+    catch (err) { toast(T('Immagine non leggibile', 'Unreadable image')); }
+});
+function fileBase() {
+    const s = summary(current.text, current.format).replace(/[^\p{L}\p{N}\- ]+/gu, ' ').trim().slice(0, 40).replace(/\s+/g, '-');
+    return (current.kind === 'qr' ? 'qr-' : 'barcode-') + (s || 'koda');
+}
+async function exportCode(type, share = false) {
+    if (!current) { toast(T('Prima crea un codice', 'Create a code first')); return; }
+    let blob;
+    if (type === 'svg') {
+        let svg;
+        if (current.kind === 'qr') svg = qrSvg(current.qr, cs.fg, cs.bg, cs.shape, cs.margin);
+        else { const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); JsBarcode(el, current.text, { format: cs.bar, lineColor: cs.fg, background: cs.bg, displayValue: cs.barText, margin: cs.margin * 4 + 4, width: 3, height: 140, fontSize: 28, font: 'Arial' }); el.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg = el.outerHTML; }
+        blob = new Blob([svg], { type: 'image/svg+xml' });
+    } else {
+        blob = await new Promise(r => $('out').toBlob(r, 'image/png'));
+    }
+    addHistory('created', { text: current.text, format: current.format, kind: current.kind, style: { fg: cs.fg, bg: cs.bg, shape: cs.shape, margin: cs.margin, barText: cs.barText, bar: cs.bar, type: cs.type, values: cs.values } });
+    await saveBlob(blob, `${fileBase()}.${type}`, share);
+}
+$('savePng').addEventListener('click', () => exportCode('png'));
+$('saveSvg').addEventListener('click', () => exportCode('svg'));
+$('shareCode').addEventListener('click', () => exportCode('png', true));
+
+// ---------------------------------------------------------------------------
+// Storico
+// ---------------------------------------------------------------------------
+let histList = 'scanned';
+function renderHistory() {
+    const h = readHistory(); const q = $('histSearch').value.trim().toLowerCase();
+    const items = h[histList].filter(x => !q || x.text.toLowerCase().includes(q) || summary(x.text, x.format).toLowerCase().includes(q));
+    const box = $('histList'); box.innerHTML = '';
+    items.forEach(it => {
+        const p = parseContent(it.text, it.format);
+        const row = document.createElement('div'); row.className = 'row';
+        row.innerHTML = `<span class="kind">${ico(it.kind === 'bar' ? 'product' : p.kind)}</span><div style="min-width:0"><b>${esc(summary(it.text, it.format))}</b><span>${esc(KIND_NAME[p.kind])} · ${esc(formatName(it.format))} · ${fmtDate(it.date)}</span></div>
+            <button type="button" class="x" aria-label="${T('Elimina', 'Delete')}"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+        row.querySelector('.x').addEventListener('click', e => { e.stopPropagation(); const hh = readHistory(); hh[histList] = hh[histList].filter(x => x.id !== it.id); writeHistory(hh); renderHistory(); });
+        row.addEventListener('click', () => {
+            if (histList === 'scanned') { openResult(it.text, it.format, true); return; }
+            // Riapre il codice creato nella scheda Crea, con il suo stile
+            const s = it.style || {};
+            Object.assign(cs, { fg: s.fg || '#000000', bg: s.bg || '#ffffff', shape: s.shape || 'square', margin: s.margin ?? 4, barText: s.barText ?? true });
+            cs.kind = it.kind === 'bar' ? 'bar' : 'qr';
+            if (cs.kind === 'bar') { cs.bar = s.bar || 'CODE128'; $('barValue').value = it.text; }
+            else { cs.type = s.type || 'text'; cs.values = s.values || { text: it.text }; }
+            $('margin').value = cs.margin; $('barText').checked = cs.barText;
+            $('kindSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === cs.kind)));
+            $('shapeSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === cs.shape)));
+            $('qrForm').hidden = cs.kind !== 'qr'; $('barForm').hidden = cs.kind !== 'bar'; $('qrStyle').hidden = cs.kind !== 'qr';
+            renderTypes(); renderFields(); renderBarFormats(); renderSwatches();
+            showView('create'); scheduleRender();
+        });
+        box.appendChild(row);
+    });
+    const empty = !items.length;
+    $('histEmpty').hidden = !empty;
+    $('histEmptyText').textContent = q ? T('Nessun risultato', 'No results') : (histList === 'scanned' ? T('I codici che scansioni compaiono qui.', 'Codes you scan appear here.') : T('I codici che crei e salvi compaiono qui.', 'Codes you create and save appear here.'));
+    $('histClear').hidden = !h[histList].length;
+}
+$('histSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    histList = b.dataset.v; $('histSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderHistory();
+});
+$('histSearch').addEventListener('input', renderHistory);
+$('histClear').addEventListener('click', async () => {
+    if (!(await askModal(T('Svuotare l\'elenco?', 'Clear the list?'), histList === 'scanned' ? T('Tutti i codici scansionati verranno eliminati.', 'All scanned codes will be deleted.') : T('Tutti i codici creati verranno eliminati.', 'All created codes will be deleted.'), T('Svuota', 'Clear'), true))) return;
+    const h = readHistory(); h[histList] = []; writeHistory(h); renderHistory();
+});
+
+// ---------------------------------------------------------------------------
+// Navigazione: barra in basso, indietro (anche quello del telefono)
+// ---------------------------------------------------------------------------
+const IN_KODA = window.parent !== window;
+const TITLES = { scan: 'QRadar', create: T('Crea', 'Create'), history: T('Storico', 'History') };
+let currentView = 'scan';
+function showView(view, updateHistory = true) {
+    if (view !== 'scan' && scanning) stopCamera();
+    if (updateHistory && view !== currentView) {
+        if (view === 'scan' && history.state?.qrView && history.state.qrView !== 'scan') { history.back(); return; }
+        if (currentView === 'scan') history.pushState({ qrView: view }, ''); else history.replaceState({ qrView: view }, '');
+    }
+    currentView = view;
+    document.querySelectorAll('.view').forEach(v => { v.hidden = v.dataset.view !== view; });
+    document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === view));
+    $('viewTitle').textContent = TITLES[view];
+    $('appBack').hidden = view === 'scan' && !IN_KODA;
+    if (view === 'history') renderHistory();
+    if (view === 'create') scheduleRender();
+    window.scrollTo(0, 0);
+}
+window.addEventListener('popstate', e => {
+    const st = e.state || {};
+    if (!$('modal').hidden) { $('modalNo').click(); return; }
+    if (resultOpen && !st.qrResult) { closeResult(true); return; }
+    if (scanning && !st.qrCam) { stopCamera(true); return; }
+    const v = st.qrView || 'scan';
+    if (v !== currentView) showView(v, false);
+});
+document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('click', () => showView(b.dataset.tab)));
+$('appBack').addEventListener('click', () => {
+    if (scanning) { if (history.state?.qrCam) history.back(); else stopCamera(); return; }
+    if (currentView !== 'scan') { showView('scan'); return; }
+    try { window.parent.postMessage({ type: 'koda-close-app', depth: 0 }, location.origin); } catch (e) { /* noop */ }
+});
+
+// Avvio
+renderTypes(); renderFields(); renderBarFormats(); renderSwatches(); updateBadge();
+$('appBack').hidden = !IN_KODA;
+window.__qradar = { cs, parseContent, renderCode, readHistory, openResult, decodeSource, zxingDecode, exportCode, get current() { return current; } };
+</script>
+</body>
+</html>

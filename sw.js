@@ -7,9 +7,12 @@
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v134';
+const CACHE_VERSION = 'koda-v135';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
+// Librerie, font e modelli OCR locali (cartella vendor/): cambiano solo quando si aggiorna una libreria.
+// Cache dedicata, mai sfoltita: aumentare il numero quando si sostituisce un file in vendor/.
+const LIB_CACHE = 'koda-lib-1';
 const PREFS_CACHE = 'koda-prefs'; // non versionato: conserva preferenze/stato tra gli aggiornamenti
 const MAX_RUNTIME_ENTRIES = 120;
 
@@ -28,6 +31,8 @@ const APP_SHELL = [
     './apps/markitdown-icon.svg',
     './apps/craftpdf.html',
     './apps/craftpdf-icon.svg',
+    './apps/qradar.html',
+    './apps/qradar-icon.svg',
     './apps/allenamento-icon.svg',
     './apps/allenamento/index.html',
     './apps/allenamento/css/theme.css',
@@ -56,8 +61,14 @@ const APP_SHELL = [
 
 // Moduli necessari per avviare l'app prima che il SW abbia osservato richieste runtime
 const STARTUP_DEPENDENCIES = [
-    'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js',
-    'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js'
+    './vendor/firebase/firebase-app.js',
+    './vendor/firebase/firebase-firestore.js',
+    './vendor/fonts/montserrat.css',
+    './vendor/fonts/montserrat-latin.woff2',
+    './vendor/fonts/montserrat-latin-ext.woff2',
+    './images/logo-koda.webp',
+    './images/logo-koda-dark.webp',
+    './images/sfondo-koda.webp'
 ];
 
 // ------------------------- INSTALL -------------------------
@@ -83,6 +94,7 @@ self.addEventListener('activate', (event) => {
             if (key.startsWith('koda-v') && key !== APP_SHELL_CACHE && key !== RUNTIME_CACHE) {
                 return caches.delete(key);
             }
+            if (key.startsWith('koda-lib-') && key !== LIB_CACHE) return caches.delete(key);
         }));
         await self.clients.claim();
     })());
@@ -98,6 +110,21 @@ self.addEventListener('fetch', (event) => {
     // Non intercettare le chiamate API dinamiche (Firestore, auth, analytics, ecc.)
     const isApi = /firestore\.googleapis\.com|identitytoolkit|firebaseinstallations|google-analytics|firebaselogging|firebasedatabase/.test(url.href);
     if (isApi) return; // lascia gestire alla rete
+
+    // File di vendor/: prima la cache (anche quella dell'installazione), poi la rete una sola volta
+    if (url.origin === self.location.origin && url.pathname.includes('/vendor/')) {
+        event.respondWith((async () => {
+            const hit = await caches.match(req, { ignoreSearch: true });
+            if (hit) return hit;
+            const res = await fetch(req);
+            if (res.ok && res.status === 200) {
+                const copy = res.clone();
+                event.waitUntil(caches.open(LIB_CACHE).then(c => c.put(req, copy)).catch(() => {}));
+            }
+            return res;
+        })());
+        return;
+    }
 
     // Richieste di navigazione: network-first con fallback alla shell offline
     // Solo la pagina principale: le mini-app in iframe (destination 'iframe') seguono le regole sotto
@@ -135,6 +162,7 @@ self.addEventListener('fetch', (event) => {
             '/js/extras.js',
             '/apps/markdown.html',
             '/apps/craftpdf.html',
+            '/apps/qradar.html',
             '/manifest.json'
         ].some(path => url.pathname.endsWith(path)) ||
         url.pathname.includes('/apps/allenamento/')
@@ -211,7 +239,7 @@ self.addEventListener('message', (event) => {
             try {
                 const keys = await caches.keys();
                 await Promise.all(keys
-                    .filter((key) => key.startsWith('koda-v'))
+                    .filter((key) => key.startsWith('koda-v') || key.startsWith('koda-lib-'))
                     .map((key) => caches.delete(key)));
             } catch (e) { /* noop */ }
             // Conferma all'eventuale porta del messaggio

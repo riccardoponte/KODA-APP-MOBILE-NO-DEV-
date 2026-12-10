@@ -576,13 +576,13 @@ const loadScript = src => new Promise((resolve, reject) => {
     s.onload = resolve; s.onerror = () => reject(new Error('SCRIPT')); document.head.appendChild(s);
 });
 let pdfLibP = null, pdfjsP = null, sortableP = null, fontP = null;
-const ensurePdfLib = () => pdfLibP ||= loadScript('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js').then(() => window.PDFLib).catch(e => { pdfLibP = null; throw e; });
-const ensurePdfJs = () => pdfjsP ||= import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs').then(lib => {
-    lib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+const ensurePdfLib = () => pdfLibP ||= loadScript('../vendor/pdf-lib/pdf-lib.min.js').then(() => window.PDFLib).catch(e => { pdfLibP = null; throw e; });
+const ensurePdfJs = () => pdfjsP ||= import(new URL('../vendor/pdfjs/pdf.min.mjs', location.href).href).then(lib => {
+    lib.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.mjs', location.href).href;
     return lib;
 }).catch(e => { pdfjsP = null; throw e; });
-const ensureSortable = () => sortableP ||= loadScript('https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js').then(() => window.Sortable).catch(e => { sortableP = null; throw e; });
-const ensureSigFont = () => fontP ||= new FontFace('Koda Signature', 'url(https://cdn.jsdelivr.net/npm/@fontsource/dancing-script@5.1.1/files/dancing-script-latin-600-normal.woff2)')
+const ensureSortable = () => sortableP ||= loadScript('../vendor/sortablejs/Sortable.min.js').then(() => window.Sortable).catch(e => { sortableP = null; throw e; });
+const ensureSigFont = () => fontP ||= new FontFace('Koda Signature', 'url(../vendor/fonts/dancing-script-latin-600.woff2)')
     .load().then(f => { document.fonts.add(f); return f; }).catch(() => null);
 const OFFLINE = T('Connessione assente: riprova quando sei online.', 'No connection: try again when online.');
 const dataUrlBytes = url => Uint8Array.from(atob(url.split(',')[1]), c => c.charCodeAt(0));

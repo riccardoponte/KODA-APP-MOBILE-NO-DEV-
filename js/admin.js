@@ -1,10 +1,12 @@
 // Koda AI — Modulo Admin nascosto (Easter egg + Console Admin)
 import {
-    getAuth,
+    initializeAuth,
+    indexedDBLocalPersistence,
+    browserLocalPersistence,
     signInWithEmailAndPassword,
     onAuthStateChanged,
     signOut
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+} from "../vendor/firebase/firebase-auth.js";
 import {
     doc,
     setDoc,
@@ -15,7 +17,7 @@ import {
     collection,
     writeBatch,
     serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+} from "../vendor/firebase/firebase-firestore.js";
 
 export const TOOL_SPECIALIZATION_DEFINITIONS = Object.freeze([
     { type: 'excel', mark: 'XLS', it: 'Excel e fogli di calcolo', en: 'Excel and spreadsheets' },
@@ -126,7 +128,9 @@ export function createKodaAdmin(ctx) {
         onAdminStateChange
     } = ctx;
 
-    const auth = getAuth(app);
+    // Solo accesso con email e password: senza il componente per popup/redirect
+    // Firebase non carica la pagina nascosta di Google (apis.google.com, firebaseapp.com).
+    const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
     const adminState = {
         isAdmin: false,
         uid: null,

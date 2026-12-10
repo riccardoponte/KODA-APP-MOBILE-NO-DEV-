@@ -14,9 +14,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Koda AI</title>
     <!-- Font Montserrat (Alternativa Koda) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Font e librerie sono copie locali (cartella vendor/): nessun servizio esterno -->
+    <link rel="stylesheet" href="vendor/fonts/montserrat.css">
     <link rel="stylesheet" href="css/koda.css">
     <link rel="stylesheet" href="css/koda-overlays.css">
     <link rel="stylesheet" href="css/koda-design.css">
@@ -26,7 +25,7 @@
             if (window.Sortable) return Promise.resolve(window.Sortable);
             return window.__kodaSortableP || (window.__kodaSortableP = new Promise(function (resolve, reject) {
                 var sc = document.createElement('script');
-                sc.src = 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js';
+                sc.src = 'vendor/sortablejs/Sortable.min.js';
                 sc.onload = function () { resolve(window.Sortable); };
                 sc.onerror = function () { window.__kodaSortableP = null; reject(new Error('Sortable')); };
                 document.head.appendChild(sc);

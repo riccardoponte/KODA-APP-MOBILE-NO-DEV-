@@ -77,11 +77,11 @@ body.light-mode .koda-home-logo { color: var(--Koda-text); text-shadow: 0 2px 16
 
 .koda-home::before {
     content: ''; position: absolute; inset: -5%; z-index: -1;
-    background-image: linear-gradient(rgba(18, 18, 18, .45), rgba(18, 18, 18, .65)), url('https://i.postimg.cc/bN4DrwdT/Sfondo-website-koda.png');
+    background-image: linear-gradient(rgba(18, 18, 18, .45), rgba(18, 18, 18, .65)), url('../images/sfondo-koda.webp');
     background-size: cover; background-position: center;
     animation: kenburnsZoom 30s ease-in-out infinite;
 }
-body.light-mode .koda-home::before { background-image: linear-gradient(rgba(255, 255, 255, .25), rgba(255, 255, 255, .45)), url('https://i.postimg.cc/bN4DrwdT/Sfondo-website-koda.png'); }
+body.light-mode .koda-home::before { background-image: linear-gradient(rgba(255, 255, 255, .25), rgba(255, 255, 255, .45)), url('../images/sfondo-koda.webp'); }
 .koda-home-bar {
     display: flex; align-items: center; gap: 12px; width: min(560px, 100%);
     padding: 10px 10px 10px 22px; border-radius: 999px; cursor: pointer; text-align: left;

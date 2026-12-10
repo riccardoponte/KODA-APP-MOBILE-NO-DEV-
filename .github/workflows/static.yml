@@ -51,7 +51,7 @@ jobs:
       - name: Minify JS and CSS
         run: |
           cd _site
-          FILES=$(find . -type f \( -name '*.js' -o -name '*.css' \) ! -name '*.min.*' | sed 's|^\./||')
+          FILES=$(find . -type f \( -name '*.js' -o -name '*.css' \) ! -name '*.min.*' ! -path './vendor/*' | sed 's|^\./||')
           npx --yes esbuild@0.24.2 $FILES --minify --charset=utf8 --log-level=error --outdir=. --allow-overwrite             || echo "Minificazione non riuscita: pubblico i file originali"
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

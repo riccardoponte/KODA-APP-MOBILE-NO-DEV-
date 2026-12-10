@@ -1,8 +1,8 @@
 import { translations } from './translations.js';
 import { createKodaAdmin } from './admin.js';
         // --- FIREBASE IMPORTS ---
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getFirestore, doc, getDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, getDocs, orderBy, limit, startAfter, documentId } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { initializeApp } from "../vendor/firebase/firebase-app.js";
+        import { getFirestore, doc, getDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, getDocs, orderBy, limit, startAfter, documentId } from "../vendor/firebase/firebase-firestore.js";
 
         // --- FIREBASE CONFIG ---
         const firebaseConfig = {
@@ -549,6 +549,12 @@ import { createKodaAdmin } from './admin.js';
             let selectedTools = new Set(); // Set di tool IDs selezionati
             let currentLanguage = readStoredValue('koda-lang', 'it', value => ['it', 'en'].includes(value));
             let currentTheme = readStoredValue('koda-theme', 'dark', value => ['dark', 'light'].includes(value));
+            // Le immagini del logo ora sono locali: aggiorna gli avatar salvati con i vecchi indirizzi esterni
+            try {
+                const oldAvatar = localStorage.getItem('guest-avatar');
+                const localAvatar = { 'https://i.postimg.cc/15Fy64s4/LOGO-KODA.png': 'images/logo-koda.webp', 'https://i.postimg.cc/d03sh61v/LOGO-KODA-Copia-1.png': 'images/logo-koda-dark.webp' }[oldAvatar];
+                if (localAvatar) localStorage.setItem('guest-avatar', localAvatar);
+            } catch (e) { /* noop */ }
             let searchTimeout = null; // For debouncing user search
 
             // NUOVO: Personalizzazione Visiva
@@ -585,6 +591,14 @@ import { createKodaAdmin } from './admin.js';
                     name: { it: 'CraftPDF', en: 'CraftPDF' },
                     background: 'transparent',
                     icon: '<img src="apps/craftpdf-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
+                }
+                ,{
+                    id: 'qradar',
+                    url: 'apps/qradar.html',
+                    iconUrl: 'apps/qradar-icon.svg',
+                    name: { it: 'QRadar', en: 'QRadar' },
+                    background: 'transparent',
+                    icon: '<img src="apps/qradar-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
                 }
                 ,{
                     id: 'allenamento',
@@ -1623,8 +1637,8 @@ import { createKodaAdmin } from './admin.js';
                     : `${count} ${isIT ? 'strumenti' : 'tools'}`;
 
                 const logoUrl = currentTheme === 'light'
-                    ? 'https://i.postimg.cc/15Fy64s4/LOGO-KODA.png'
-                    : 'https://i.postimg.cc/d03sh61v/LOGO-KODA-Copia-1.png';
+                    ? 'images/logo-koda.webp'
+                    : 'images/logo-koda-dark.webp';
                 const coverHTML = data.c
                     ? `<img src="${safeImageSrc(data.c)}" alt="${sharedNameHTML}" style="width: 100%; height: 100%; object-fit: cover;">`
                     : `<img src="${logoUrl}" alt="Koda" style="width: 100%; height: 100%; object-fit: cover; background: var(--Koda-card);">`;
@@ -2733,8 +2747,8 @@ import { createKodaAdmin } from './admin.js';
 
                 // Logica condizionale per il contenuto dell'avatar
                 const defaultLogo = currentTheme === 'light'
-                    ? 'https://i.postimg.cc/15Fy64s4/LOGO-KODA.png'
-                    : 'https://i.postimg.cc/d03sh61v/LOGO-KODA-Copia-1.png';
+                    ? 'images/logo-koda.webp'
+                    : 'images/logo-koda-dark.webp';
 
                 // Recupera l'avatar dal local storage (Guest) o usa il default
                 const savedAvatar = readStoredValue('guest-avatar', null);
@@ -2833,8 +2847,8 @@ import { createKodaAdmin } from './admin.js';
                     const count = collection.toolIds.length;
                     const countText = count === 1 ? t.toolCount.replace('%d', count) : t.toolsCount.replace('%d', count);
                     const logoUrl = currentTheme === 'light'
-                        ? 'https://i.postimg.cc/15Fy64s4/LOGO-KODA.png'
-                        : 'https://i.postimg.cc/d03sh61v/LOGO-KODA-Copia-1.png';
+                        ? 'images/logo-koda.webp'
+                        : 'images/logo-koda-dark.webp';
 
                     const coverHTML = collection.coverImage
                         ? `<img src="${collection.coverImage}" alt="${collection.name}">`
@@ -4437,8 +4451,8 @@ ${filtersHTML}
                         const count = collection.toolIds.length;
                         const countText = count === 1 ? t.toolCount.replace('%d', count) : t.toolsCount.replace('%d', count);
                         const logoUrl = currentTheme === 'light'
-                            ? 'https://i.postimg.cc/15Fy64s4/LOGO-KODA.png'
-                            : 'https://i.postimg.cc/d03sh61v/LOGO-KODA-Copia-1.png';
+                            ? 'images/logo-koda.webp'
+                            : 'images/logo-koda-dark.webp';
 
                         const coverHTML = collection.coverImage
                             ? `<img src="${safeImageSrc(collection.coverImage)}" alt="${escapeHTML(collection.name)}">`
@@ -4600,8 +4614,8 @@ ${filtersHTML}
 
                                 if (filteredCollections.length > 0) {
                                     const logoUrl = currentTheme === 'light'
-                                        ? 'https://i.postimg.cc/15Fy64s4/LOGO-KODA.png'
-                                        : 'https://i.postimg.cc/d03sh61v/LOGO-KODA-Copia-1.png';
+                                        ? 'images/logo-koda.webp'
+                                        : 'images/logo-koda-dark.webp';
 
                                     contentHTML = filteredCollections.map(collection => {
                                         const count = collection.toolIds.length;
@@ -4794,8 +4808,8 @@ ${filtersHTML}
                 const t = translations[currentLanguage];
                 const it = currentLanguage === 'it';
                 const defaultAvatar = currentTheme === 'light'
-                    ? 'https://i.postimg.cc/15Fy64s4/LOGO-KODA.png'
-                    : 'https://i.postimg.cc/d03sh61v/LOGO-KODA-Copia-1.png';
+                    ? 'images/logo-koda.webp'
+                    : 'images/logo-koda-dark.webp';
                 const settingsAvatar = safeImageSrc(readStoredValue('guest-avatar', defaultAvatar)) || safeImageSrc(defaultAvatar);
                 const icon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
                 const ICONS = {
@@ -5445,7 +5459,7 @@ ${filtersHTML}
                     <h3 style="margin-top: 24px; margin-bottom: 8px;">Finalità del trattamento</h3>
                     <p style="margin-bottom: 16px;">L'indirizzo IP è usato tecnicamente solo per scaricare l'interfaccia dell'app e il catalogo pubblico. Noi non raccogliamo, vendiamo né archiviamo dati personali.</p>
                     <h3 style="margin-top: 24px; margin-bottom: 8px;">Destinatari dei dati (terze parti)</h3>
-                    <p style="margin-bottom: 16px;">L'app utilizza servizi di terze parti esclusivamente per fornire i contenuti pubblici:<br><strong>Firebase (Google)</strong> per il catalogo di strumenti, classifiche e video; <strong>YouTube</strong> per la riproduzione dei video in Cinema; <strong>jsDelivr e Hugging Face</strong> per scaricare al primo uso i lettori PDF e il modello OCR locale PaddleOCR v5 di Doc2MD (senza mai inviare i tuoi file).</p>
+                    <p style="margin-bottom: 16px;">L'app utilizza servizi di terze parti esclusivamente per fornire i contenuti pubblici:<br><strong>Firebase (Google)</strong> per il catalogo di strumenti, classifiche e video; <strong>YouTube</strong> per la riproduzione dei video in Cinema; le librerie, i font e il modello OCR di Doc2MD sono ospitati insieme all'app, senza servizi esterni, e i tuoi file non vengono mai inviati.</p>
                     <h3 style="margin-top: 24px; margin-bottom: 8px;">Diritti dell'interessato</h3>
                     <p style="margin-bottom: 8px;">Ai sensi del regolamento europeo 679/2016 (GDPR), l'utente ha diritto di:</p>
                     <p style="margin-bottom: 16px; line-height: 1.8;">• Chiedere al titolare del trattamento l'accesso ai dati personali, la rettifica, la cancellazione o la limitazione del trattamento.<br>• Opporsi al trattamento.<br>• Proporre reclamo a un'autorità di controllo.</p>
@@ -5755,8 +5769,8 @@ ${filtersHTML}
                 } else if (tab === 'playlists') {
                     // Renderizza le playlist come lista a righe (come Collezioni) con ricerca live per nome
                     const logoUrl = currentTheme === 'light'
-                        ? 'https://i.postimg.cc/15Fy64s4/LOGO-KODA.png'
-                        : 'https://i.postimg.cc/d03sh61v/LOGO-KODA-Copia-1.png';
+                        ? 'images/logo-koda.webp'
+                        : 'images/logo-koda-dark.webp';
 
                     const renderCinemaPlaylists = (query = '') => {
                         const listEl = document.getElementById('playlist-list-container');
@@ -6448,8 +6462,8 @@ ${filtersHTML}
                 };
 
                 const logoUrl = currentTheme === 'light'
-                    ? 'https://i.postimg.cc/15Fy64s4/LOGO-KODA.png'
-                    : 'https://i.postimg.cc/d03sh61v/LOGO-KODA-Copia-1.png';
+                    ? 'images/logo-koda.webp'
+                    : 'images/logo-koda-dark.webp';
 
                 const coverHTML = playlist.coverImage
                     ? `<img src="${safeImageSrc(playlist.coverImage)}" alt="${escapeHTML(playlist.name)}">`
@@ -7251,7 +7265,7 @@ ${filtersHTML}
                         <!-- Avatar caricabile -->
                         <div style="margin-bottom: 28px; text-align: center;">
                             <div style="position: relative; width: 96px; height: 96px; cursor: pointer; transition: transform 0.2s ease; margin: 0 auto;" id="welcome-avatar-container" onclick="document.getElementById('welcome-avatar-upload').click()">
-                                <img id="welcome-avatar-preview" src="${currentTheme === 'light' ? 'https://i.postimg.cc/15Fy64s4/LOGO-KODA.png' : 'https://i.postimg.cc/d03sh61v/LOGO-KODA-Copia-1.png'}" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 1px solid #727272;">
+                                <img id="welcome-avatar-preview" src="${currentTheme === 'light' ? 'images/logo-koda.webp' : 'images/logo-koda-dark.webp'}" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 1px solid #727272;">
                                 <input type="file" id="welcome-avatar-upload" accept="image/jpeg,image/png,image/webp" style="display: none;">
                                 <div style="position: absolute; right: 0; bottom: 0; width: 30px; height: 30px; background: var(--Koda-accent); border: 2px solid var(--Koda-bg); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="#000"><path d="M4 4h3l2-2h6l2 2h3c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zm8 3c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm0 8c-1.65 0-3-1.35-3-3s1.35-3 3-3 3 1.35 3 3-1.35 3-3 3z"/></svg>
@@ -8295,8 +8309,8 @@ ${filtersHTML}
                             const isGuest = !currentUser.uid;
                             if (isGuest) {
                                 const avatarImageUrl = currentTheme === 'light'
-                                    ? 'https://i.postimg.cc/15Fy64s4/LOGO-KODA.png'
-                                    : 'https://i.postimg.cc/d03sh61v/LOGO-KODA-Copia-1.png';
+                                    ? 'images/logo-koda.webp'
+                                    : 'images/logo-koda-dark.webp';
                                 const avatarImages = document.querySelectorAll('.user-avatar img, .user-profile-avatar img');
                                 avatarImages.forEach(img => {
                                     img.src = avatarImageUrl;
@@ -8305,8 +8319,8 @@ ${filtersHTML}
 
                             // Aggiorna i loghi delle collezioni e playlist
                             const newLogoUrl = currentTheme === 'light'
-                                ? 'https://i.postimg.cc/15Fy64s4/LOGO-KODA.png'
-                                : 'https://i.postimg.cc/d03sh61v/LOGO-KODA-Copia-1.png';
+                                ? 'images/logo-koda.webp'
+                                : 'images/logo-koda-dark.webp';
 
                             // Aggiorna tutte le immagini con alt="Koda Logo"
                             const logoImages = document.querySelectorAll('img[alt="Koda Logo"]');

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="QRadar">
+  <!-- Stile del logo Koda: forme geometriche bianche con tagli obliqui su fondo scuro -->
+  <rect width="64" height="64" rx="15" fill="#0d0d0d"/>
+  <g fill="#ffffff">
+    <!-- Tre "occhi" del QR con un angolo tagliato -->
+    <path d="M12 12h15v15H12z M16.5 16.5v6h6v-6z" fill-rule="evenodd"/>
+    <path d="M37 12h11l4 4v11H37z M41.5 16.5v6h6v-6z" fill-rule="evenodd"/>
+    <path d="M12 37h15v15H16l-4-4z M16.5 41.5v6h6v-6z" fill-rule="evenodd"/>
+    <!-- Moduli -->
+    <rect x="31" y="31" width="5" height="5"/>
+    <rect x="31" y="40" width="5" height="5"/>
+  </g>
+  <!-- Arco del radar che "legge" il codice -->
+  <path d="M40 52a12 12 0 0 1 12-12" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+  <path d="M46 52a6 6 0 0 1 6-6" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+</svg>
