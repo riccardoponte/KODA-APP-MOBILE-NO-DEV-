@@ -6,8 +6,8 @@
 <title>QRadar · Koda</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="qradar-icon.svg" type="image/svg+xml">
-<!-- App "QRadar" di Koda: scansiona e crea QR e codici a barre. Tutto avviene sul dispositivo;
-     le librerie sono copie locali (vendor/): qrcode-generator, JsBarcode, ZXing. -->
+<!-- App "QRadar" di Koda: legge QR e codici a barre, crea QR code. Tutto avviene sul dispositivo;
+     le librerie sono copie locali (vendor/): qrcode-generator, ZXing. -->
 <style>
     :root {
         --bg: #121212; --card: #1c1c1e; --card-2: #2a2a2d; --text: #f2f2f2; --muted: #a1a1a6;
@@ -176,7 +176,7 @@
     <section class="view" data-view="scan">
         <header class="hero">
             <img src="qradar-icon.svg" alt="" aria-hidden="true">
-            <p data-t="subtitle">Scansiona e crea QR e codici a barre. Tutto resta sul tuo dispositivo.</p>
+            <p data-t="subtitle">Scansiona QR e codici a barre, crea i tuoi QR code. Tutto resta sul tuo dispositivo.</p>
         </header>
         <div class="scan-hero" id="scanIdle">
             <svg class="big i" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
@@ -207,21 +207,11 @@
 
     <!-- CREA -->
     <section class="view" data-view="create" hidden>
-        <div class="seg" id="kindSeg"><button type="button" data-v="qr" aria-pressed="true">QR</button><button type="button" data-v="bar" aria-pressed="false" data-t="barcode">Codice a barre</button></div>
         <div id="qrForm">
-            <span class="label" data-t="content">Contenuto</span>
+            <span class="label" style="margin-top:4px" data-t="content">Contenuto</span>
             <div class="chips" id="qrTypes"></div>
             <div id="qrFields"></div>
         </div>
-        <div id="barForm" hidden>
-            <span class="label" data-t="format">Formato</span>
-            <div class="chips" id="barFormats"></div>
-            <label class="label" for="barValue" data-t="value">Valore</label>
-            <input class="field" id="barValue" inputmode="numeric" autocomplete="off">
-            <p class="note" id="barHelp" style="margin:6px 2px 0"></p>
-            <label class="switch"><span data-t="showText">Mostra il numero sotto il codice</span><input type="checkbox" id="barText" checked><i></i></label>
-        </div>
-
         <div class="section-title"><span data-t="preview">Anteprima</span></div>
         <div class="preview" id="preview"><canvas id="out"></canvas></div>
         <p class="warn" id="contrastWarn" hidden data-t="contrastWarn">Colori poco contrastati: alcuni lettori potrebbero non riconoscere il codice.</p>
@@ -335,10 +325,9 @@ window.addEventListener('storage', e => {
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.type === 'koda-theme') applyTheme(); });
 
 const EN = {
-    subtitle: 'Scan and create QR codes and barcodes. Everything stays on your device.', scanTitle: 'Point at a code',
+    subtitle: 'Scan QR codes and barcodes, create your own QR codes. Everything stays on your device.', scanTitle: 'Point at a code',
     scanText: 'QR, Data Matrix, Aztec, PDF417 and product barcodes (EAN, UPC, Code 128 and more).', startCam: 'Camera', createQr: 'Create QR code', fromImage: 'Or read a code from a photo',
-    tapStart: 'Tap to start the camera', privacy: 'Codes are read on the phone: images never leave the device.', barcode: 'Barcode', content: 'Content',
-    format: 'Format', value: 'Value', showText: 'Show the number under the code', preview: 'Preview', contrastWarn: 'Low contrast colors: some readers may not recognize the code.',
+    tapStart: 'Tap to start the camera', privacy: 'Codes are read on the phone: images never leave the device.', content: 'Content', preview: 'Preview', contrastWarn: 'Low contrast colors: some readers may not recognize the code.',
     style: 'Style', fgColor: 'Code color', bgColor: 'Background', shape: 'Dot shape', square: 'Square', rounded: 'Rounded', dots: 'Dots', logo: 'Center logo',
     none: 'None', chooseImage: 'Choose image', margin: 'Margin', share: 'Share', scanned: 'Scanned', created: 'Created', clearAll: 'Clear this list',
     tabScan: 'Scan', tabCreate: 'Create', tabHistory: 'History', result: 'Result'
@@ -373,9 +362,8 @@ function askModal(title, text, yes, danger = false) {
 const loadScript = src => new Promise((resolve, reject) => {
     const s = document.createElement('script'); s.src = src; s.onload = resolve; s.onerror = () => reject(new Error('SCRIPT')); document.head.appendChild(s);
 });
-let qrLibP, barLibP, zxingP;
+let qrLibP, zxingP;
 const ensureQrLib = () => qrLibP ||= loadScript('../vendor/qrcode-generator/qrcode.min.js').catch(e => { qrLibP = null; throw e; });
-const ensureBarLib = () => barLibP ||= loadScript('../vendor/jsbarcode/JsBarcode.all.min.js').catch(e => { barLibP = null; throw e; });
 const ensureZxing = () => zxingP ||= loadScript('../vendor/zxing/index.min.js').catch(e => { zxingP = null; throw e; });
 
 // ---------------------------------------------------------------------------
@@ -724,9 +712,6 @@ function stopCamera(keepHistory = false) {
 }
 $('startCam').addEventListener('click', startCamera);
 $('goCreate').addEventListener('click', () => {
-    cs.kind = 'qr';
-    $('kindSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === 'qr')));
-    $('qrForm').hidden = false; $('barForm').hidden = true; $('qrStyle').hidden = false;
     showView('create');
 });
 $('tapStart').addEventListener('click', async () => { try { await $('video').play(); $('tapStart').hidden = true; } catch (e) { /* noop */ } });
@@ -758,17 +743,9 @@ const FIELDS = {
     geo: [['lat', T('Latitudine', 'Latitude'), 'number', ''], ['lng', T('Longitudine', 'Longitude'), 'number', ''], ['here', T('Usa la mia posizione', 'Use my location'), 'button', '']],
     event: [['title', T('Titolo', 'Title'), 'text', ''], ['start', T('Inizio', 'Start'), 'datetime-local', ''], ['end', T('Fine', 'End'), 'datetime-local', ''], ['place', T('Luogo', 'Place'), 'text', '']]
 };
-const BAR_FORMATS = [
-    { id: 'EAN13', label: 'EAN-13', help: T('12 o 13 cifre (la cifra di controllo si calcola da sola).', '12 or 13 digits (check digit is computed).'), sample: '400638133393' },
-    { id: 'EAN8', label: 'EAN-8', help: T('7 o 8 cifre.', '7 or 8 digits.'), sample: '9638507' },
-    { id: 'UPC', label: 'UPC-A', help: T('11 o 12 cifre.', '11 or 12 digits.'), sample: '03600029145' },
-    { id: 'CODE128', label: 'Code 128', help: T('Lettere, numeri e simboli.', 'Letters, numbers and symbols.'), sample: 'KODA-2026' },
-    { id: 'CODE39', label: 'Code 39', help: T('Lettere maiuscole, numeri e - . $ / + %', 'Uppercase letters, digits and - . $ / + %'), sample: 'KODA 39' },
-    { id: 'ITF14', label: 'ITF-14', help: T('13 o 14 cifre (imballaggi).', '13 or 14 digits (packaging).'), sample: '1540014128876' }
-];
 const FG = ['#000000', '#1c1c1e', '#0b3d91', '#14532d', '#7c1d1d', '#4c1d95'];
 const BG = ['#ffffff', '#f5f5f7', '#fff7e6', '#eaf6ee', '#000000'];
-const cs = { kind: 'qr', type: 'url', values: {}, bar: 'EAN13', barValue: '', barText: true, fg: '#000000', bg: '#ffffff', shape: 'square', logo: null, margin: 4 };
+const cs = { kind: 'qr', type: 'url', values: {}, fg: '#000000', bg: '#ffffff', shape: 'square', logo: null, margin: 4 };
 
 function contentFromForm() {
     const v = cs.values;
@@ -832,18 +809,6 @@ function renderFields() {
         inp.addEventListener('input', () => { cs.values[key] = inp.value; scheduleRender(); });
         box.append(l, inp);
     });
-}
-function renderBarFormats() {
-    const box = $('barFormats'); box.innerHTML = '';
-    BAR_FORMATS.forEach(f => {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = f.label; b.setAttribute('aria-pressed', String(cs.bar === f.id));
-        b.addEventListener('click', () => { cs.bar = f.id; cs.barValue = ''; $('barValue').value = ''; renderBarFormats(); scheduleRender(); });
-        box.appendChild(b);
-    });
-    const f = BAR_FORMATS.find(x => x.id === cs.bar);
-    $('barHelp').textContent = f.help;
-    $('barValue').placeholder = f.sample;
-    $('barValue').inputMode = /^(EAN|UPC|ITF)/.test(f.id) ? 'numeric' : 'text';
 }
 function renderSwatches() {
     const build = (id, list, key) => {
@@ -929,25 +894,14 @@ async function renderCode() {
     $('contrastWarn').hidden = contrast(cs.fg, cs.bg) >= 3 && lum(cs.fg) < lum(cs.bg);
     $('marginVal').textContent = cs.margin;
     try {
-        if (cs.kind === 'qr') {
-            await ensureQrLib();
-            const text = contentFromForm();
-            if (!text) { showPlaceholder(T('Compila i campi per vedere il QR', 'Fill in the fields to see the QR')); current = null; return; }
-            const qr = qrMatrix(text);
-            out.width = out.height = 1024;
-            drawQr(out.getContext('2d'), qr, 1024, cs.fg, cs.bg, cs.shape, cs.margin);
-            out.style.width = 'min(280px, 100%)'; out.style.imageRendering = 'auto';
-            current = { text, format: 'qr_code', kind: 'qr', qr };
-        } else {
-            await ensureBarLib();
-            const val = $('barValue').value.trim();
-            if (!val) { showPlaceholder(T('Scrivi un valore per vedere il codice', 'Type a value to see the code')); current = null; return; }
-            let valid = true;
-            JsBarcode(out, val, { format: cs.bar, lineColor: cs.fg, background: cs.bg, displayValue: cs.barText, margin: cs.margin * 4 + 4, width: 3, height: 140, fontSize: 28, font: 'Arial', valid: v => { valid = v; } });
-            if (!valid) { showPlaceholder(T('Valore non valido per questo formato', 'Invalid value for this format'), true); current = null; return; }
-            out.style.width = 'min(340px, 100%)'; out.style.imageRendering = 'auto';
-            current = { text: val, format: cs.bar.toLowerCase(), kind: 'bar' };
-        }
+        await ensureQrLib();
+        const text = contentFromForm();
+        if (!text) { showPlaceholder(T('Compila i campi per vedere il QR', 'Fill in the fields to see the QR')); current = null; return; }
+        const qr = qrMatrix(text);
+        out.width = out.height = 1024;
+        drawQr(out.getContext('2d'), qr, 1024, cs.fg, cs.bg, cs.shape, cs.margin);
+        out.style.width = 'min(280px, 100%)'; out.style.imageRendering = 'auto';
+        current = { text, format: 'qr_code', kind: 'qr', qr };
         out.hidden = false; pv.querySelector('.err')?.remove();
     } catch (e) {
         showPlaceholder(/SCRIPT/.test(e?.message) ? T('Serve la connessione per il primo utilizzo', 'Internet needed the first time') : T('Contenuto troppo lungo per un QR', 'Content too long for a QR code'), true);
@@ -959,19 +913,10 @@ function showPlaceholder(msg, isErr = false) {
     let el = pv.querySelector('.err'); if (!el) { el = document.createElement('div'); el.className = 'err'; pv.appendChild(el); }
     el.textContent = msg; el.style.color = isErr ? 'var(--danger)' : 'var(--muted)';
 }
-$('kindSeg').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    cs.kind = b.dataset.v;
-    $('kindSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    $('qrForm').hidden = cs.kind !== 'qr'; $('barForm').hidden = cs.kind !== 'bar'; $('qrStyle').hidden = cs.kind !== 'qr';
-    scheduleRender();
-});
 $('shapeSeg').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     cs.shape = b.dataset.v; $('shapeSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); scheduleRender();
 });
-$('barValue').addEventListener('input', scheduleRender);
-$('barText').addEventListener('change', e => { cs.barText = e.target.checked; scheduleRender(); });
 $('margin').addEventListener('input', e => { cs.margin = +e.target.value; scheduleRender(); });
 $('logoNone').addEventListener('click', () => { cs.logo = null; $('logoNone').setAttribute('aria-pressed', 'true'); $('logoPick').setAttribute('aria-pressed', 'false'); scheduleRender(); });
 $('logoPick').addEventListener('click', () => $('logoInput').click());
@@ -982,20 +927,18 @@ $('logoInput').addEventListener('change', async e => {
 });
 function fileBase() {
     const s = summary(current.text, current.format).replace(/[^\p{L}\p{N}\- ]+/gu, ' ').trim().slice(0, 40).replace(/\s+/g, '-');
-    return (current.kind === 'qr' ? 'qr-' : 'barcode-') + (s || 'koda');
+    return 'qr-' + (s || 'koda');
 }
 async function exportCode(type, share = false) {
     if (!current) { toast(T('Prima crea un codice', 'Create a code first')); return; }
     let blob;
     if (type === 'svg') {
-        let svg;
-        if (current.kind === 'qr') svg = qrSvg(current.qr, cs.fg, cs.bg, cs.shape, cs.margin);
-        else { const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); JsBarcode(el, current.text, { format: cs.bar, lineColor: cs.fg, background: cs.bg, displayValue: cs.barText, margin: cs.margin * 4 + 4, width: 3, height: 140, fontSize: 28, font: 'Arial' }); el.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg = el.outerHTML; }
+        const svg = qrSvg(current.qr, cs.fg, cs.bg, cs.shape, cs.margin);
         blob = new Blob([svg], { type: 'image/svg+xml' });
     } else {
         blob = await new Promise(r => $('out').toBlob(r, 'image/png'));
     }
-    addHistory('created', { text: current.text, format: current.format, kind: current.kind, style: { fg: cs.fg, bg: cs.bg, shape: cs.shape, margin: cs.margin, barText: cs.barText, bar: cs.bar, type: cs.type, values: cs.values } });
+    addHistory('created', { text: current.text, format: current.format, kind: 'qr', style: { fg: cs.fg, bg: cs.bg, shape: cs.shape, margin: cs.margin, type: cs.type, values: cs.values } });
     await saveBlob(blob, `${fileBase()}.${type}`, share);
 }
 $('savePng').addEventListener('click', () => exportCode('png'));
@@ -1020,15 +963,11 @@ function renderHistory() {
             if (histList === 'scanned') { openResult(it.text, it.format, true); return; }
             // Riapre il codice creato nella scheda Crea, con il suo stile
             const s = it.style || {};
-            Object.assign(cs, { fg: s.fg || '#000000', bg: s.bg || '#ffffff', shape: s.shape || 'square', margin: s.margin ?? 4, barText: s.barText ?? true });
-            cs.kind = it.kind === 'bar' ? 'bar' : 'qr';
-            if (cs.kind === 'bar') { cs.bar = s.bar || 'CODE128'; $('barValue').value = it.text; }
-            else { cs.type = s.type || 'text'; cs.values = s.values || { text: it.text }; }
-            $('margin').value = cs.margin; $('barText').checked = cs.barText;
-            $('kindSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === cs.kind)));
+            Object.assign(cs, { fg: s.fg || '#000000', bg: s.bg || '#ffffff', shape: s.shape || 'square', margin: s.margin ?? 4 });
+            cs.type = s.type || 'text'; cs.values = s.values || { text: it.text };
+            $('margin').value = cs.margin;
             $('shapeSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === cs.shape)));
-            $('qrForm').hidden = cs.kind !== 'qr'; $('barForm').hidden = cs.kind !== 'bar'; $('qrStyle').hidden = cs.kind !== 'qr';
-            renderTypes(); renderFields(); renderBarFormats(); renderSwatches();
+            renderTypes(); renderFields(); renderSwatches();
             showView('create'); scheduleRender();
         });
         box.appendChild(row);
@@ -1052,7 +991,7 @@ $('histClear').addEventListener('click', async () => {
 // Navigazione: barra in basso, indietro (anche quello del telefono)
 // ---------------------------------------------------------------------------
 const IN_KODA = window.parent !== window;
-const TITLES = { scan: 'QRadar', create: T('Crea', 'Create'), history: T('Storico', 'History') };
+const TITLES = { scan: 'QRadar', create: T('Crea QR', 'Create QR'), history: T('Storico', 'History') };
 let currentView = 'scan';
 function showView(view, updateHistory = true) {
     if (view !== 'scan' && scanning) stopCamera();
@@ -1085,7 +1024,7 @@ $('appBack').addEventListener('click', () => {
 });
 
 // Avvio
-renderTypes(); renderFields(); renderBarFormats(); renderSwatches(); updateBadge();
+renderTypes(); renderFields(); renderSwatches(); updateBadge();
 $('appBack').hidden = !IN_KODA;
 window.__qradar = { cs, parseContent, renderCode, readHistory, openResult, decodeSource, zxingDecode, exportCode, get current() { return current; } };
 </script>
