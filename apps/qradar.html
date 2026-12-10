@@ -184,7 +184,7 @@
             <small data-t="scanText">QR, Data Matrix, Aztec, PDF417 e codici a barre dei prodotti (EAN, UPC, Code 128 e altri).</small>
             <div class="btn-row" style="width:100%;max-width:420px">
                 <button type="button" class="btn primary" id="startCam"><svg class="i" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span data-t="startCam">Fotocamera</span></button>
-                <button type="button" class="btn" id="goCreate"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg><span data-t="createQr">Crea codice QR</span></button>
+                <button type="button" class="btn" id="goCreate"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg><span data-t="createQr">Crea codice</span></button>
             </div>
             <label class="link-btn" for="imgInput" data-t="fromImage">Oppure leggi un codice da una foto</label>
             <input type="file" id="imgInput" accept="image/*" hidden>
@@ -326,7 +326,7 @@ window.addEventListener('message', e => { if (e.origin === location.origin && e.
 
 const EN = {
     subtitle: 'Scan QR codes and barcodes, create your own QR codes. Everything stays on your device.', scanTitle: 'Point at a code',
-    scanText: 'QR, Data Matrix, Aztec, PDF417 and product barcodes (EAN, UPC, Code 128 and more).', startCam: 'Camera', createQr: 'Create QR code', fromImage: 'Or read a code from a photo',
+    scanText: 'QR, Data Matrix, Aztec, PDF417 and product barcodes (EAN, UPC, Code 128 and more).', startCam: 'Camera', createQr: 'Create code', fromImage: 'Or read a code from a photo',
     tapStart: 'Tap to start the camera', privacy: 'Codes are read on the phone: images never leave the device.', content: 'Content', preview: 'Preview', contrastWarn: 'Low contrast colors: some readers may not recognize the code.',
     style: 'Style', fgColor: 'Code color', bgColor: 'Background', shape: 'Dot shape', square: 'Square', rounded: 'Rounded', dots: 'Dots', logo: 'Center logo',
     none: 'None', chooseImage: 'Choose image', margin: 'Margin', share: 'Share', scanned: 'Scanned', created: 'Created', clearAll: 'Clear this list',

@@ -1,8 +1,9 @@
 import { translations } from './translations.js';
-import { createKodaAdmin } from './admin.js';
+// L'area admin si carica in parallelo: se manca (offline, cache non allineata) l'app parte comunque
+const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admin module unavailable:', error); return null; });
         // --- FIREBASE IMPORTS ---
         import { initializeApp } from "../vendor/firebase/firebase-app.js";
-        import { getFirestore, doc, getDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, getDocs, orderBy, limit, startAfter, documentId } from "../vendor/firebase/firebase-firestore.js";
+        import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, getDocs, getDocsFromCache, orderBy, limit, startAfter, documentId } from "../vendor/firebase/firebase-firestore.js";
 
         // --- FIREBASE CONFIG ---
         const firebaseConfig = {
@@ -17,7 +18,29 @@ import { createKodaAdmin } from './admin.js';
 
         // --- FIREBASE INITIALIZATION ---
         const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
+        // Il catalogo resta salvato sul dispositivo (IndexedDB): senza connessione si usa l'ultima copia
+        let db;
+        try {
+            db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+        } catch (error) {
+            console.warn('Firestore offline cache unavailable:', error);
+            db = getFirestore(app);
+        }
+
+        // Lettura del catalogo che non blocca mai l'avvio: offline (o rete troppo lenta) usa la copia salvata
+        const CATALOG_NETWORK_TIMEOUT_MS = 6000;
+        const readCatalogDocs = async (q) => {
+            if (navigator.onLine === false) return getDocsFromCache(q);
+            let timer;
+            const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('catalog-timeout')), CATALOG_NETWORK_TIMEOUT_MS); });
+            try {
+                return await Promise.race([getDocs(q), timeout]);
+            } catch (error) {
+                try { return await getDocsFromCache(q); } catch (_) { throw error; }
+            } finally {
+                clearTimeout(timer);
+            }
+        };
 
         // NUOVO: Definizioni SVG per le icone della password
         const eyeIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 0 24 24" width="24px" fill="currentColor"><path d="M0 0h24v24H0V0z" fill="none"/><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5C21.27 7.61 17 4.5 12 4.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>`;
@@ -275,7 +298,7 @@ import { createKodaAdmin } from './admin.js';
                     const constraints = [orderBy(documentId())];
                     if (cursor) constraints.push(startAfter(cursor));
                     constraints.push(limit(pageSize));
-                    return snapshotToCatalogPage(await getDocs(query(toolsCollectionRef, ...constraints)), pageSize);
+                    return snapshotToCatalogPage(await readCatalogDocs(query(toolsCollectionRef, ...constraints)), pageSize);
                 } catch (error) {
                     console.error("Error fetching tools from Firestore:", error);
                     showToast("Could not load AI tools from the database.");
@@ -287,7 +310,7 @@ import { createKodaAdmin } from './admin.js';
                 try {
                     const rankingsCollectionRef = collection(db, "rankings");
                     const q = query(rankingsCollectionRef, limit(FIRESTORE_LIMITS.rankings));
-                    const querySnapshot = await getDocs(q);
+                    const querySnapshot = await readCatalogDocs(q);
                     const firestoreRankings = [];
                     querySnapshot.forEach((doc) => {
                         firestoreRankings.push({ ...doc.data(), id: doc.id });
@@ -309,7 +332,7 @@ import { createKodaAdmin } from './admin.js';
                         : [orderBy("order", "asc"), orderBy("createdAt", "desc")];
                     if (cursor) constraints.push(startAfter(cursor));
                     constraints.push(limit(pageSize));
-                    return snapshotToCatalogPage(await getDocs(query(videosCollectionRef, ...constraints)), pageSize);
+                    return snapshotToCatalogPage(await readCatalogDocs(query(videosCollectionRef, ...constraints)), pageSize);
                 };
                 try {
                     return await executeVideoQuery(useFallbackVideoOrdering);
@@ -460,7 +483,7 @@ import { createKodaAdmin } from './admin.js';
 
             const fetchCategoriesFromFirestore = async () => {
                 try {
-                    const querySnapshot = await getDocs(collection(db, "categories"));
+                    const querySnapshot = await readCatalogDocs(collection(db, "categories"));
                     const customs = [];
                     const overrides = {};
                     querySnapshot.forEach((docSnap) => {
@@ -8887,7 +8910,8 @@ ${filtersHTML}
             };
 
             // L'area admin non deve mai bloccare l'avvio dell'app (es. file in cache non allineati)
-            try { kodaAdmin = createKodaAdmin({
+            kodaAdminModule.then(adminModule => {
+            try { kodaAdmin = adminModule && adminModule.createKodaAdmin({
                 app,
                 db,
                 getModalContainer: () => el.modalContainer,
@@ -8927,12 +8951,15 @@ ${filtersHTML}
                         renderView();
                     }
                 }
-            }); } catch (error) {
+            }) || null; } catch (error) {
                 console.error('Admin init error:', error);
                 kodaAdmin = null;
             }
             window.kodaAdmin = kodaAdmin;
             if (kodaAdmin && kodaAdmin.isAdmin()) window.kodaLoadSortable().catch(() => {});
+            // Se la Home è già stata disegnata senza l'area admin, ridisegnala
+            if (kodaAdmin && currentView === 'home' && !document.getElementById('initial-loader')) renderView();
+            });
 
             initializeGuestApplication().catch((error) => {
                 console.error('Guest initialization error:', error);

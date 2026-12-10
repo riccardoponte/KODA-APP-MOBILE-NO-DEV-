@@ -150,7 +150,11 @@ const readPagePreference = (key, fallback, isValid = () => true) =>
     function checkPrivacyReminder() {
         const hasSeenReminder = readPagePreference('privacyReminderSeen', null, value => value === 'true');
         if (!hasSeenReminder) {
-            setTimeout(() => showPrivacyReminder(), 1000);
+            setTimeout(() => {
+                const lang = readPagePreference('koda-lang', 'it', value => value === 'it' || value === 'en');
+                if (window.translations?.[lang]?.privacyReminderTitle) showPrivacyReminder();
+                else markPrivacyReminderHandled();
+            }, 1000);
         }
     }
 

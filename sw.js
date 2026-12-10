@@ -7,7 +7,7 @@
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v137';
+const CACHE_VERSION = 'koda-v138';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 // Librerie, font e modelli OCR locali (cartella vendor/): cambiano solo quando si aggiorna una libreria.
@@ -71,6 +71,19 @@ const STARTUP_DEPENDENCIES = [
     './images/sfondo-koda.webp'
 ];
 
+// Librerie delle mini-app e dell'area admin: salvate all'installazione così
+// funzionano offline anche se non sono mai state aperte (l'OCR di Doc2MD, ~20 MB, resta su richiesta)
+const OFFLINE_LIBS = [
+    './vendor/firebase/firebase-auth.js',
+    './vendor/qrcode-generator/qrcode.min.js',
+    './vendor/zxing/index.min.js',
+    './vendor/pdf-lib/pdf-lib.min.js',
+    './vendor/pdfjs/pdf.min.mjs',
+    './vendor/pdfjs/pdf.worker.min.mjs',
+    './vendor/sortablejs/Sortable.min.js',
+    './vendor/fonts/dancing-script-latin-600.woff2'
+];
+
 // ------------------------- INSTALL -------------------------
 self.addEventListener('install', (event) => {
     event.waitUntil((async () => {
@@ -78,6 +91,13 @@ self.addEventListener('install', (event) => {
         // Un SW installato deve avere tutto il necessario per il primo avvio offline
         // cache: 'reload' scavalca la cache HTTP del browser: niente copie vecchie nella nuova versione
         await cache.addAll([...APP_SHELL, ...STARTUP_DEPENDENCIES].map(u => new Request(u, { cache: 'reload' })));
+        // Le librerie vanno nella cache dedicata: si scaricano solo quelle che mancano
+        try {
+            const libs = await caches.open(LIB_CACHE);
+            for (const u of OFFLINE_LIBS) {
+                if (!(await libs.match(u))) await libs.add(new Request(u, { cache: 'reload' }));
+            }
+        } catch (e) { /* si riproverà al primo utilizzo */ }
         await self.skipWaiting();
     })());
 });
