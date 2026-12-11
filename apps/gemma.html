@@ -6,6 +6,7 @@
 <title>Gemma.AI · Koda</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="gemma-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../vendor/fonts/montserrat.css">
 <!-- App "Gemma.AI" di Koda: chat con modelli linguistici che girano sul telefono (motore LiteRT-LM). Il motore è nell'app Android di Koda: questa pagina gli parla
      tramite window.KodaApp.llm. Testo, foto, audio e file restano sul dispositivo. -->
 <style>
@@ -46,6 +47,11 @@
     .model-chip .dot.busy { background: #f5b942; animation: blink 1s infinite; }
     .model-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     @keyframes blink { 50% { opacity: .35; } }
+
+    /* Titoli in Montserrat (il font di Koda); il testo della chat resta nel font di sistema, più leggibile */
+    .welcome .hello, .tab-title, .sub-head h2, .sp-name, .profile b { font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .welcome .hello { font-weight: 800; letter-spacing: -.8px; }
+    .tab-title, .sub-head h2 { font-weight: 800; letter-spacing: -.5px; }
 
     /* Pulsanti rotondi in vetro (sopra lo sfondo di Koda) */
     .rbtn { width: 46px; height: 46px; flex: 0 0 auto; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .1); display: grid; place-items: center; cursor: pointer; color: var(--text);
