@@ -694,6 +694,10 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
             window.addEventListener('message', event => {
                 if (event.origin === location.origin && event.data?.type === 'koda-close-app') {
                     closeKodaApp(false, event.data.depth || 0);
+                    // La mini-app chiede di tornare alla schermata delle app (es. icona "casa" di Gemma.AI)
+                    if (event.data.goApps) setTimeout(() => {
+                        if (currentView !== 'apps') document.querySelector('.nav-btn[data-page="apps"]')?.click();
+                    }, 320);
                 }
             });
             window.addEventListener('popstate', event => {

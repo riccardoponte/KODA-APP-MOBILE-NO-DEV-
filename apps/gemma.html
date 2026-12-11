@@ -58,7 +58,6 @@
         background: color-mix(in srgb, var(--card) 72%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
     html.light .rbtn { border-color: var(--line); }
     .rbtn svg { width: 22px; height: 22px; }
-    #appBack { color: var(--accent); }
     .rbtn[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: transparent; }
     .top-mid { flex: 1; min-width: 0; display: flex; justify-content: center; }
     .top-mid .model-chip { padding: 8px 12px; border-radius: 999px; background: color-mix(in srgb, var(--card) 60%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: var(--text); }
@@ -100,9 +99,10 @@
     .welcome .sub { color: var(--muted); font-size: 14px; margin: 0; }
 
     /* Messaggi */
-    .chat { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .chat { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; }
     .thread { max-width: 780px; min-height: 100%; margin: 0 auto; padding: 16px 14px 20px; display: flex; flex-direction: column; gap: 14px; }
-    .msg { display: flex; flex-direction: column; gap: 6px; animation: in .2s ease both; }
+    .msg { display: flex; flex-direction: column; gap: 6px; }
+    .msg.enter { animation: in .2s ease both; }
     @keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
     .msg.user { align-items: flex-end; }
     .msg.user .bubble { max-width: 86%; padding: 10px 14px; border-radius: 20px 20px 6px 20px; background: var(--accent); color: var(--accent-ink); white-space: pre-wrap; word-break: break-word; }
@@ -117,6 +117,7 @@
     .msg-tools button svg { width: 17px; height: 17px; }
     .msg-tools .meta { color: var(--muted); font-size: 11.5px; align-self: center; padding-left: 4px; }
     .typing { display: inline-flex; gap: 4px; padding: 10px 2px; }
+    .status-line { color: var(--muted); font-size: 13px; margin-top: -2px; }
     .typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); animation: bounce 1.2s infinite; }
     .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
     @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-5px); opacity: 1; } }
@@ -189,6 +190,16 @@
     .menu button:disabled { opacity: .45; }
 
     /* Menu laterale delle chat */
+    .scrim { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .25s; }
+    .scrim.open { opacity: 1; pointer-events: auto; }
+    .drawer { position: fixed; z-index: 41; top: 0; bottom: 0; left: 0; width: min(86vw, 330px); display: flex; flex-direction: column; background: var(--bg); border-right: 1px solid var(--line); transform: translateX(-102%); transition: transform .28s cubic-bezier(.2,.8,.2,1); padding-top: env(safe-area-inset-top, 0px); }
+    .drawer.open { transform: none; box-shadow: 20px 0 60px rgba(0,0,0,.4); }
+    .drawer-head { padding: 22px 20px 4px; }
+    .drawer-head b { font-size: 30px; font-weight: 900; letter-spacing: -.6px; } .drawer-head b span { color: var(--accent); }
+    .drawer-bottom { display: flex; align-items: center; gap: 8px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
+    .dsearch { flex: 1; min-width: 0; height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-2); outline: none; font-size: 16px; }
+    .new-round { width: 50px; height: 50px; flex: 0 0 auto; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: var(--text); color: var(--bg); }
+    .new-round svg { width: 22px; height: 22px; }
     .chats { flex: 1; overflow-y: auto; padding: 6px 10px 12px; }
     .sec-head { width: 100%; display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding: 8px 10px; border: 0; background: none; color: var(--muted); font-size: 15px; font-weight: 700; cursor: pointer; }
     .sec-head svg { width: 18px; height: 18px; transition: transform .2s; }
@@ -270,7 +281,8 @@
 </head>
 <body>
 <header class="topbar" id="topbar">
-    <button type="button" class="rbtn" id="appBack" aria-label="Indietro"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button type="button" class="rbtn" id="menuBtn" aria-label="Chat"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h11M4 17h7"/></svg></button>
+    <button type="button" class="rbtn" id="appBack" aria-label="Torna alle app di Koda"><svg class="i" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></button>
     <div class="top-mid">
         <h1 id="chatTitle" hidden>Gemma.AI</h1>
         <button type="button" class="model-chip" id="modelChip" hidden><i class="dot" id="modelDot"></i><span id="modelName">Scegli un modello</span><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -324,13 +336,23 @@
 
 <div class="menu" id="attachMenu" hidden>
     <button type="button" data-att="image"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg><div><span data-t="attImage">Foto</span><small data-t="attImageD">Fai domande su un'immagine</small></div></button>
-    <button type="button" data-att="audio"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><div><span data-t="attAudio">File audio</span><small data-t="attAudioD">Trascrivi o riassumi (fino a 30 s)</small></div></button>
+    <button type="button" data-att="audio"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><div><span data-t="attAudio">File audio</span><small data-t="attAudioD">Trascrivi o riassumi (fino a 10 min)</small></div></button>
     <button type="button" data-att="file"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><div><span data-t="attFile">Documento</span><small data-t="attFileD">PDF, CSV, TXT, MD, JSON</small></div></button>
 </div>
 <input type="file" id="imgInput" accept="image/*" multiple hidden>
 <input type="file" id="audInput" accept="audio/*,video/*,.opus,.ogg,.m4a,.aac,.mp3,.wav" hidden>
 <input type="file" id="txtInput" accept=".pdf,application/pdf,.txt,.csv,.tsv,.md,.json,.xml,.html,.log,text/*" hidden>
 
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Chat">
+    <div class="drawer-head"><b>Gemma<span>.AI</span></b></div>
+    <div class="chats" id="chats"></div>
+    <div class="drawer-bottom">
+        <button type="button" class="rbtn" id="drawerSettings" aria-label="Impostazioni"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+        <input class="dsearch" id="search" type="search" placeholder="Cerca" autocomplete="off">
+        <button type="button" class="new-round" id="drawerNew" aria-label="Nuova chat"><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+    </div>
+</aside>
 <div class="menu" id="chatMenu" hidden></div>
 
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true">
@@ -383,7 +405,7 @@ window.addEventListener('storage', e => {
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.type === 'koda-theme') applyTheme(); });
 const EN = {
     hint: 'Runs on your phone: answers may contain mistakes.', attImage: 'Photo', attImageD: 'Ask questions about an image', attAudio: 'Audio file',
-    attAudioD: 'Transcribe or summarize (up to 30 s)', attFile: 'Document', attFileD: 'PDF, CSV, TXT, MD, JSON', newChat: 'New chat', models: 'Models', settings: 'Settings', tabChat: 'Chat', tabHistory: 'History'
+    attAudioD: 'Transcribe or summarize (up to 10 min)', attFile: 'Document', attFileD: 'PDF, CSV, TXT, MD, JSON', newChat: 'New chat', models: 'Models', settings: 'Settings', tabChat: 'Chat', tabHistory: 'History'
 };
 if (LANG === 'en') {
     document.querySelectorAll('[data-t]').forEach(el => { if (EN[el.dataset.t]) el.textContent = EN[el.dataset.t]; });
@@ -448,8 +470,8 @@ NATIVE?.on(d => {
             break;
         case 'loading': st.loading = d.id; renderModelChip(); break;
         case 'loaded': st.loading = null; st.loaded = d.id; st.backend = d.backend; renderModelChip(); break;
-        case 'token': onToken(d.text || ''); break;
-        case 'done': onDone(!!d.stopped); break;
+        case 'token': if (collector) collector.add(d.text || ''); else onToken(d.text || ''); break;
+        case 'done': if (collector) collector.finish(!!d.stopped); else onDone(!!d.stopped); break;
         case 'error': onNativeError(d); break;
     }
     for (const w of waiters.slice()) if (w.evs.includes(d.ev)) { waiters.splice(waiters.indexOf(w), 1); d.ev === 'error' ? w.reject(Object.assign(new Error(d.code || 'error'), { data: d })) : w.resolve(d); }
@@ -520,6 +542,7 @@ function persistCurrent() {
     saveChats(); renderChats();
 }
 function renderChats() {
+    renderChatList($('chats'), $('search').value);
     renderChatList($('histList'), $('histSearch').value);
 }
 const RECENT_LIMIT = 12;
@@ -585,7 +608,7 @@ function onChatListClick(e) {
     if (pressed) { pressed = false; return; }
     const it = e.target.closest('.chat-item'); if (it) { openChat(+it.dataset.id); showTab('chat'); }
 }
-for (const box of [$('histList')]) {
+for (const box of [$('chats'), $('histList')]) {
     box.addEventListener('contextmenu', e => { const it = e.target.closest('.chat-item'); if (!it) return; e.preventDefault(); openChatMenu(+it.dataset.id, it); });
     box.addEventListener('touchstart', e => {
         const it = e.target.closest('.chat-item'); if (!it) return;
@@ -596,10 +619,21 @@ for (const box of [$('histList')]) {
 }
 $('newBtn').addEventListener('click', () => { if (st.generating) return; incognito = false; newChat(); showTab('chat'); setTimeout(() => $('input').focus(), 100); });
 $('histList').addEventListener('click', onChatListClick);
+$('chats').addEventListener('click', onChatListClick);
+$('drawerNew').addEventListener('click', () => { if (st.generating) return; incognito = false; newChat(); showTab('chat'); setTimeout(() => $('input').focus(), 100); });
+$('drawerSettings').addEventListener('click', () => { closeDrawer(); setTimeout(() => showTab('settings'), 50); });
+$('search').addEventListener('input', renderChats);
 $('histSearch').addEventListener('input', renderChats);
 
 // Menu laterale
-function closeDrawer() { /* menu laterale tolto: le chat sono nella scheda Cronologia */ }
+const openDrawer = () => { $('drawer').classList.add('open'); $('scrim').classList.add('open'); renderChats(); history.pushState({ gDrawer: true }, ''); };
+function closeDrawer(fromHistory = false) {
+    if (!$('drawer').classList.contains('open')) return;
+    $('drawer').classList.remove('open'); $('scrim').classList.remove('open');
+    if (!fromHistory && history.state?.gDrawer) history.back();
+}
+$('menuBtn').addEventListener('click', openDrawer);
+$('scrim').addEventListener('click', () => closeDrawer());
 
 // ---------------------------------------------------------------------------
 // Testo formattato (Markdown essenziale, sicuro: si parte sempre da testo "escaped")
@@ -660,7 +694,7 @@ function attachHtml(atts = [], removable = false) {
     return atts.map((a, i) => {
         const x = removable ? `<button type="button" class="x" data-rm="${i}" aria-label="${T('Togli', 'Remove')}">${ICON.x}</button>` : '';
         if (a.kind === 'image') return `<div class="pv"><img src="${a.thumb}" alt="">${x}</div>`;
-        const label = a.kind === 'audio' ? `${T('Audio', 'Audio')} · ${Math.round(a.seconds)} s` : `${esc(a.name)}${a.truncated ? T(' · ridotto', ' · trimmed') : ''}`;
+        const label = a.kind === 'audio' ? `${T('Audio', 'Audio')} · ${a.seconds >= 60 ? `${Math.floor(a.seconds / 60)}:${String(Math.round(a.seconds % 60)).padStart(2, '0')}` : `${Math.round(a.seconds)} s`}` : `${esc(a.name)}${a.truncated ? T(' · ridotto', ' · trimmed') : ''}`;
         return `<div class="pv"><span class="att-chip">${a.kind === 'audio' ? ICON.audio : ICON.file}<span>${label}</span></span>${x}</div>`;
     }).join('');
 }
@@ -676,23 +710,37 @@ function welcomeHtml() {
         ${needModel ? `<button type="button" class="pill-link" data-open-models>${T('Scarica un modello per iniziare', 'Download a model to start')}</button>` : ''}
     </div>`;
 }
-function msgHtml(m, i) {
+function msgHtml(m, i, enter = false) {
     if (m.role === 'user') {
-        return `<div class="msg user" data-i="${i}">${m.attachments?.length ? `<div class="attach-row">${attachHtml(m.attachments)}</div>` : ''}${m.text ? `<div class="bubble">${esc(m.text)}</div>` : ''}</div>`;
+        return `<div class="msg user${enter ? ' enter' : ''}" data-i="${i}">${m.attachments?.length ? `<div class="attach-row">${attachHtml(m.attachments)}</div>` : ''}${m.text ? `<div class="bubble">${esc(m.text)}</div>` : ''}</div>`;
     }
-    const body = m.error ? `<div class="err-msg">${esc(m.error)}</div>` : m.text ? markdown(m.text) : '<div class="typing"><i></i><i></i><i></i></div>';
+    const body = m.error ? `<div class="err-msg">${esc(m.error)}</div>` : m.text ? markdown(m.text) : `<div class="typing"><i></i><i></i><i></i></div>${m.status ? `<div class="status-line">${esc(m.status)}</div>` : ''}`;
     const tools = m.text && !m.streaming ? `<div class="msg-tools"><button type="button" data-copy="${i}" aria-label="${T('Copia', 'Copy')}">${ICON.copy}</button><button type="button" data-share="${i}" aria-label="${T('Condividi', 'Share')}">${ICON.share}</button>${i === current.messages.length - 1 ? `<button type="button" data-redo="${i}" aria-label="${T('Rigenera', 'Regenerate')}">${ICON.redo}</button>` : ''}${m.meta ? `<span class="meta">${esc(m.meta)}</span>` : ''}</div>` : '';
-    return `<div class="msg model" data-i="${i}"><div class="bubble md">${body}</div>${tools}</div>`;
+    return `<div class="msg model${enter ? ' enter' : ''}" data-i="${i}"><div class="bubble md">${body}</div>${tools}</div>`;
 }
-function renderThread() {
+function renderThread(animate = false) {
     const t = $('thread');
-    t.innerHTML = current.messages.length ? current.messages.map(msgHtml).join('') : welcomeHtml();
+    const n = current.messages.length;
+    t.innerHTML = n ? current.messages.map((m, i) => msgHtml(m, i, animate && i >= n - 2)).join('') : welcomeHtml();
     if (current.messages.length) scrollBottom(true); else $('chat').scrollTop = 0;
 }
+// Mentre arriva la risposta si aggiorna solo il testo, al massimo una volta per fotogramma:
+// niente animazioni ripetute né ridisegni dell'intero messaggio (la pagina non sobbalza)
+let paintQueued = false;
 function updateLast() {
-    const i = current.messages.length - 1, el = $('thread').querySelector(`.msg[data-i="${i}"]`);
-    if (el) el.outerHTML = msgHtml(current.messages[i], i); else renderThread();
-    scrollBottom();
+    if (paintQueued) return;
+    paintQueued = true;
+    requestAnimationFrame(() => {
+        paintQueued = false;
+        const i = current.messages.length - 1, m = current.messages[i], el = $('thread').querySelector(`.msg[data-i="${i}"]`);
+        if (!el) { renderThread(); return; }
+        const c = $('chat'), atBottom = stick;
+        if (m.streaming && m.text && !m.error) {
+            const bubble = el.querySelector('.bubble');
+            if (bubble) bubble.innerHTML = markdown(m.text);
+        } else el.outerHTML = msgHtml(m, i);
+        if (atBottom) c.scrollTop = c.scrollHeight;
+    });
 }
 let stick = true;
 $('chat').addEventListener('scroll', () => {
@@ -712,10 +760,10 @@ $('thread').addEventListener('click', e => {
 });
 
 // ---------------------------------------------------------------------------
-// Allegati: foto, audio (16 kHz mono, max 30 s, come Gallery), testi e CSV
+// Allegati: foto, audio (16 kHz mono, a pezzi da 30 s, fino a 10 min), testi e CSV
 // ---------------------------------------------------------------------------
 let pending = [];
-const MAX_IMAGES = 3, MAX_AUDIO_S = 30, MAX_FILE_CHARS = 6000;
+const MAX_IMAGES = 3, MAX_AUDIO_S = 29.5, MAX_LONG_AUDIO_S = 600, MAX_FILE_CHARS = 6000;
 function renderPending() {
     $('pending').hidden = !pending.length;
     $('pending').innerHTML = attachHtml(pending, true);
@@ -750,31 +798,53 @@ $('imgInput').addEventListener('change', async e => {
     }
     renderPending();
 });
-// Audio → WAV 16 kHz mono 16 bit (il formato che il modello si aspetta)
-async function audioToWav(blob) {
-    const buf = await blob.arrayBuffer();
-    const ctx = new AudioContext(); let decoded;
-    try { decoded = await ctx.decodeAudioData(buf); } finally { ctx.close(); }
-    const SR = 16000, secs = Math.min(decoded.duration, MAX_AUDIO_S);
-    const off = new OfflineAudioContext(1, Math.ceil(secs * SR), SR);
-    const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start();
-    const pcm = (await off.startRendering()).getChannelData(0);
+// Audio → pezzi WAV 16 kHz mono 16 bit (il formato che il modello si aspetta), al massimo 30 s ciascuno.
+// Gemma ascolta 30 secondi per volta: gli audio più lunghi si dividono nei punti più silenziosi.
+function wavBase64(pcm, SR) {
     const out = new DataView(new ArrayBuffer(44 + pcm.length * 2));
-    const wr = (o, s) => [...s].forEach((ch, k) => out.setUint8(o + k, ch.charCodeAt(0)));
+    const wr = (o, str) => [...str].forEach((ch, k) => out.setUint8(o + k, ch.charCodeAt(0)));
     wr(0, 'RIFF'); out.setUint32(4, 36 + pcm.length * 2, true); wr(8, 'WAVE'); wr(12, 'fmt '); out.setUint32(16, 16, true);
     out.setUint16(20, 1, true); out.setUint16(22, 1, true); out.setUint32(24, SR, true); out.setUint32(28, SR * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
     wr(36, 'data'); out.setUint32(40, pcm.length * 2, true);
     for (let k = 0; k < pcm.length; k++) out.setInt16(44 + k * 2, Math.max(-1, Math.min(1, pcm[k])) * 0x7FFF, true);
-    const bytes = new Uint8Array(out.buffer); let s = '';
-    for (let k = 0; k < bytes.length; k += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(k, k + 0x8000));
-    return { data: btoa(s), seconds: secs, cut: decoded.duration > MAX_AUDIO_S + 0.5 };
+    const bytes = new Uint8Array(out.buffer); let b = '';
+    for (let k = 0; k < bytes.length; k += 0x8000) b += String.fromCharCode.apply(null, bytes.subarray(k, k + 0x8000));
+    return btoa(b);
+}
+function splitPcm(pcm, SR) {
+    const max = Math.floor(MAX_AUDIO_S * SR), search = 4 * SR, win = Math.floor(0.05 * SR), pieces = [];
+    let start = 0;
+    while (start < pcm.length) {
+        let end = Math.min(start + max, pcm.length);
+        if (end < pcm.length) {
+            let best = end, bestE = Infinity;
+            for (let p = end - search; p + win <= end; p += win >> 1) {
+                let e = 0; for (let i = p; i < p + win; i++) e += pcm[i] * pcm[i];
+                if (e < bestE) { bestE = e; best = p + (win >> 1); }
+            }
+            end = best;
+        }
+        pieces.push(pcm.subarray(start, end)); start = end;
+    }
+    return pieces;
+}
+async function audioToWav(blob) {
+    const buf = await blob.arrayBuffer();
+    const ctx = new AudioContext(); let decoded;
+    try { decoded = await ctx.decodeAudioData(buf); } finally { ctx.close(); }
+    const SR = 16000, secs = Math.min(decoded.duration, MAX_LONG_AUDIO_S);
+    const off = new OfflineAudioContext(1, Math.ceil(secs * SR), SR);
+    const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start();
+    const pcm = (await off.startRendering()).getChannelData(0);
+    return { chunks: splitPcm(pcm, SR).map(p => wavBase64(p, SR)), seconds: secs, cut: decoded.duration > MAX_LONG_AUDIO_S + 0.5 };
 }
 async function addAudio(blob) {
     if (pending.some(a => a.kind === 'audio')) { toast(T('Un audio per volta', 'One audio at a time')); return; }
     try {
+        toast(T('Preparo l\'audio…', 'Preparing audio…'));
         const a = await audioToWav(blob);
-        pending.push({ kind: 'audio', data: a.data, seconds: a.seconds });
-        if (a.cut) toast(T('Audio ridotto ai primi 30 s', 'Audio trimmed to 30 s'));
+        pending.push({ kind: 'audio', data: a.chunks[0], chunks: a.chunks, seconds: a.seconds });
+        if (a.cut) toast(T('Audio ridotto ai primi 10 minuti', 'Audio trimmed to 10 minutes'));
         renderPending();
     } catch (e) { toast(T('Audio non leggibile', 'Unreadable audio')); }
 }
@@ -835,7 +905,7 @@ $('txtInput').addEventListener('change', async e => {
     renderPending();
 });
 
-// Registrazione dal microfono (massimo 30 secondi)
+// Registrazione dal microfono (massimo 10 minuti)
 let rec = null, recChunks = [], recTimer = null, recStart = 0;
 async function toggleRecord() {
     if (rec) { rec.stop(); return; }
@@ -853,8 +923,8 @@ async function toggleRecord() {
         if (blob.size) addAudio(blob);
     };
     rec.start(); recStart = Date.now(); $('micBtn').classList.add('rec');
-    toast(T('Registro… (max 30 s)', 'Recording… (max 30 s)'));
-    recTimer = setTimeout(() => rec?.stop(), MAX_AUDIO_S * 1000);
+    toast(T('Registro… tocca per fermare', 'Recording… tap to stop'));
+    recTimer = setTimeout(() => rec?.stop(), MAX_LONG_AUDIO_S * 1000);
 }
 async function micDenied() {
     const canOpen = typeof window.KodaApp?.openSettings === 'function';
@@ -893,13 +963,15 @@ function updateComposer() {
         b.disabled = !(input.value.trim() || pending.length);
     }
 }
-$('sendBtn').addEventListener('click', () => { if (st.generating) call('stop'); else sendMessage(); });
+let stopAsked = false;
+$('sendBtn').addEventListener('click', () => { if (st.generating) { stopAsked = true; call('stop'); } else sendMessage(); });
 
 // Prompt da inviare: testo dell'utente + contenuto dei file allegati
 function promptText(m) {
     const files = (m.attachments || []).filter(a => a.kind === 'file');
     let t = m.text || '';
     for (const f of files) t += `\n\n${T('File allegato', 'Attached file')}: ${f.name}${f.truncated ? T(' (solo l\'inizio)', ' (beginning only)') : ''}\n\`\`\`\n${f.text}\n\`\`\``;
+    if (m.transcript) t += `\n\n${T('Trascrizione dell\'audio allegato', 'Transcript of the attached audio')}:\n${m.transcript.slice(0, 9000)}`;
     if (!t.trim() && (m.attachments || []).some(a => a.kind === 'audio')) t = T('Trascrivi questo audio.', 'Transcribe this audio.');
     if (!t.trim() && (m.attachments || []).some(a => a.kind === 'image')) t = T('Descrivi questa immagine.', 'Describe this image.');
     return t.trim();
@@ -952,14 +1024,62 @@ async function sendMessage(regen = false) {
     }
     answer = { role: 'model', text: '', streaming: true, at: Date.now() };
     current.messages.push(answer);
-    persistCurrent(); renderThread(); stick = true;
+    persistCurrent(); renderThread(true); stick = true;
     st.generating = true; updateComposer();
     if (!(await ensureReady())) { return failAnswer(T('Modello non disponibile.', 'Model not available.')); }
     // La conversazione nativa ricorda già i messaggi precedenti; se va ricreata, le si passa la cronologia
     const before = current.messages.slice(0, -2);
     if (st.convFor !== current.id && !(await ensureConversation(historyFor(before)))) return failAnswer(T('Errore nella conversazione.', 'Conversation error.'));
+    const longAudio = media.find(a => a.kind === 'audio' && a.chunks?.length > 1);
+    if (longAudio) { await answerLongAudio(userMsg, longAudio, media, before); return; }
     t0 = performance.now(); firstTokenAt = 0;
     call('send', { text: promptText(userMsg), images: media.filter(a => a.kind === 'image').map(a => a.data), audio: media.find(a => a.kind === 'audio')?.data || '' });
+}
+
+// Audio più lunghi di 30 s: Gemma ascolta i pezzi uno dopo l'altro (ognuno in una conversazione a parte,
+// così non si riempie la sua memoria), poi risponde alla richiesta sull'audio intero.
+let collector = null;
+const TRANSCRIBE_SYSTEM = T('Sei un trascrittore. Trascrivi fedelmente l\'audio nella lingua in cui è parlato, parola per parola. Non tradurre, non riassumere e non aggiungere commenti.', 'You are a transcriber. Transcribe the audio faithfully, word for word, in the language spoken. Do not translate, summarize or add comments.');
+function listenOnce(chunk) {
+    return new Promise(resolve => {
+        let text = '';
+        collector = {
+            add: tok => { text = text && tok.startsWith(text) ? tok : text + tok; },
+            finish: (stopped, failed) => { collector = null; resolve({ text: text.trim(), stopped, failed }); }
+        };
+        call('send', { text: T('Trascrivi parola per parola questo audio. Scrivi solo il testo.', 'Transcribe this audio word for word. Write only the text.'), audio: chunk });
+    });
+}
+async function answerLongAudio(userMsg, audio, media, before) {
+    const n = audio.chunks.length, parts = [];
+    t0 = performance.now(); stopAsked = false;
+    for (let k = 0; k < n; k++) {
+        answer.status = T(`Ascolto la parte ${k + 1} di ${n}…`, `Listening to part ${k + 1} of ${n}…`); updateLast();
+        call('reset', { system: TRANSCRIBE_SYSTEM, history: [], temperature: 0.2 });
+        try { await waitFor(['ready', 'error'], 60000); } catch (e) { st.convFor = null; return failAnswer(T('Errore durante l\'ascolto.', 'Error while listening.')); }
+        st.convFor = null;
+        const res = await listenOnce(audio.chunks[k]);
+        if (res.stopped || stopAsked) { answer.status = ''; return onDone(true); }
+        if (res.failed) return failAnswer(T('Il modello si è fermato durante l\'ascolto.', 'The model stopped while listening.'));
+        if (res.text) parts.push(res.text);
+    }
+    if (stopAsked) { answer.status = ''; return onDone(true); }
+    const transcript = parts.join(' ').replace(/\s+/g, ' ').trim();
+    userMsg.transcript = transcript;
+    answer.status = '';
+    if (!transcript) return failAnswer(T('Non ho sentito parole in questo audio.', 'No speech found in this audio.'));
+    // Nessuna domanda: la risposta è la trascrizione completa
+    if (!userMsg.text.trim()) {
+        answer.text = `**${T('Trascrizione', 'Transcript')}** (${Math.floor(audio.seconds / 60)}:${String(Math.round(audio.seconds % 60)).padStart(2, '0')})\n\n${transcript}`;
+        firstTokenAt = performance.now();
+        return onDone(false);
+    }
+    // Domanda sull'audio: risposta finale con tutta la trascrizione, nella conversazione della chat
+    answer.status = T('Preparo la risposta…', 'Preparing the answer…'); updateLast();
+    if (!(await ensureConversation(historyFor(before)))) return failAnswer(T('Errore nella conversazione.', 'Conversation error.'));
+    answer.status = '';
+    firstTokenAt = 0;
+    call('send', { text: promptText(userMsg), images: media.filter(a => a.kind === 'image').map(a => a.data), audio: '' });
 }
 function failAnswer(text) {
     if (answer) { answer.streaming = false; answer.error = text; }
@@ -982,6 +1102,7 @@ function onDone(stopped) {
     updateComposer(); renderThread(); persistCurrent();
 }
 function onNativeError(d) {
+    if (collector && (d.code === 'generate' || d.code === 'noconversation')) { collector.finish(false, true); return; }
     if (d.code === 'space') {
         toast(T(`Spazio insufficiente: servono ${fmtGB(d.needBytes)}`, `Not enough space: ${fmtGB(d.needBytes)} needed`), 3500);
         return;
@@ -1210,14 +1331,17 @@ window.addEventListener('popstate', e => {
     const s = e.state || {};
     if (!$('modal').hidden) { $('modalNo').click(); return; }
     if ($('sheet') && !s.gSheet) { closeSheet(false, true); return; }
+    if ($('drawer').classList.contains('open') && !s.gDrawer) { closeDrawer(true); return; }
     const t = s.gTab || 'chat';
     if (t !== currentTab) showTab(t, false);
     else if (t === 'settings' && settingsPage !== (s.gSub || 'root')) { settingsPage = s.gSub || 'root'; renderPrefs(); }
 });
 $('appBack').addEventListener('click', async () => {
     if (st.generating && !(await askModal(T('Uscire da Gemma.AI?', 'Leave Gemma.AI?'), T('La risposta in corso verrà interrotta.', 'The answer in progress will be stopped.'), T('Esci', 'Leave'), true))) return;
-    if (!IN_KODA) { history.length > 1 ? history.back() : (location.href = '../index.html#apps'); return; }
-    try { window.parent.postMessage({ type: 'koda-close-app', depth: 0 }, location.origin); } catch (e) { /* noop */ }
+    if (!IN_KODA) { location.href = '../index.html#apps'; return; }
+    // Passi di cronologia aperti dentro Gemma.AI (scheda, pagina delle impostazioni) da togliere insieme alla finestra
+    const hs = history.state || {}, depth = (hs.gTab ? 1 : 0) + (hs.gSub ? 1 : 0);
+    try { window.parent.postMessage({ type: 'koda-close-app', depth, goApps: true }, location.origin); } catch (e) { /* noop */ }
 });
 // Chiudendo l'app si libera la memoria occupata dal modello
 window.addEventListener('pagehide', () => { if (st.generating) call('stop'); call('unload'); });

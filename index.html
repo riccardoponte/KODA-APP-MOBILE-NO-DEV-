@@ -176,7 +176,7 @@
     <div class="modal-overlay" id="privacy-reminder-modal"
         style="z-index: 10006; background: var(--Koda-bg); align-items: center; justify-content: center; padding: 20px;">
         <div
-            style="width: 100%; max-width: 400px; display: flex; flex-direction: column; align-items: center; padding: 40px 0;">
+            style="width: 100%; max-width: 400px; display: flex; flex-direction: column; align-items: center; padding: 40px 24px; box-sizing: border-box;">
 
             <!-- Logo Koda in alto -->
             <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"
@@ -194,18 +194,16 @@
             <p id="privacy-reminder-message-text"
                 style="color: var(--Koda-text-secondary); font-size: 15px; margin-bottom: 40px; line-height: 1.5; text-align: center;"></p>
 
-            <div style="width: 100%; display: flex; flex-direction: column; gap: 16px;">
-                <!-- Bottone Verde Arrotondato (Continua) -->
-                <button id="privacy-continue-btn" aria-label="Continua"
-                    style="width: 100%; padding: 14px; border-radius: 500px; background-color: var(--Koda-accent); color: #000; font-size: 16px; font-weight: 700; border: none; cursor: pointer; transition: transform 0.2s ease, background-color 0.2s ease;"
-                    onmouseover="this.style.transform='scale(1.04)'; this.style.backgroundColor='#1ed760';"
-                    onmouseout="this.style.transform='scale(1)'; this.style.backgroundColor='var(--Koda-accent)';">Continua</button>
-
-                <!-- Bottone Secondario (Leggi Privacy) -->
-                <button id="privacy-read-btn" aria-label="Leggi Privacy Policy"
-                    style="width: 100%; padding: 14px; border-radius: 500px; background-color: transparent; border: 1px solid #727272; color: var(--Koda-text); font-size: 16px; font-weight: 700; cursor: pointer; transition: border-color 0.2s ease;"
+            <!-- Pulsanti uno di fianco all'altro: Privacy (secondario) e Continua (principale) -->
+            <div style="width: 100%; display: flex; flex-direction: row; gap: 12px;">
+                <button id="privacy-read-btn" aria-label="Privacy"
+                    style="flex: 1; padding: 14px 10px; border-radius: 500px; background-color: transparent; border: 1px solid #727272; color: var(--Koda-text); font-size: 16px; font-weight: 700; cursor: pointer; transition: border-color 0.2s ease;"
                     onmouseover="this.style.borderColor='#fff';"
-                    onmouseout="this.style.borderColor='#727272';">Leggi Privacy Policy</button>
+                    onmouseout="this.style.borderColor='#727272';">Privacy</button>
+                <button id="privacy-continue-btn" aria-label="Continua"
+                    style="flex: 1; padding: 14px 10px; border-radius: 500px; background-color: var(--Koda-accent); color: #000; font-size: 16px; font-weight: 700; border: none; cursor: pointer; transition: transform 0.2s ease;"
+                    onmouseover="this.style.transform='scale(1.03)';"
+                    onmouseout="this.style.transform='scale(1)';">Continua</button>
             </div>
 
             <!-- Checkbox Non mostrare più -->
