@@ -616,6 +616,14 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
                     icon: '<img src="apps/craftpdf-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
                 }
                 ,{
+                    id: 'framelab',
+                    url: 'apps/framelab.html',
+                    iconUrl: 'apps/framelab-icon.svg',
+                    name: { it: 'FrameLab', en: 'FrameLab' },
+                    background: 'transparent',
+                    icon: '<img src="apps/framelab-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
+                }
+                ,{
                     id: 'qradar',
                     url: 'apps/qradar.html',
                     iconUrl: 'apps/qradar-icon.svg',

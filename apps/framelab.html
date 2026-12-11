@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FrameLab · Koda</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="framelab-icon.svg" type="image/svg+xml">
+<!-- App "FrameLab" di Koda: strumenti per immagini (ridimensiona e converti, vettoriale SVG, icone,
+     Base64) e fotogrammi dai video. Tutto avviene sul dispositivo; le librerie sono copie locali
+     (vendor/): ImageTracer per il vettoriale, pdf-lib per il PDF dei fotogrammi. -->
+<style>
+    :root {
+        --bg: #121212; --card: #1c1c1e; --card-2: #2a2a2d; --text: #f2f2f2; --muted: #a1a1a6;
+        --line: rgba(255, 255, 255, .09); --accent: #1DB954; --accent-ink: #04140a; --danger: #ef6b6b;
+        --checker: #2a2a2d; --checker-2: #222225;
+        color-scheme: dark;
+    }
+    html.light { --bg: #f5f5f7; --card: #ffffff; --card-2: #ececef; --text: #1c1c1e; --muted: #6e6e73; --line: rgba(0, 0, 0, .08); --checker: #e6e6ea; --checker-2: #f7f7f9; color-scheme: light; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; min-height: 100%; }
+    body { background: var(--bg); color: var(--text); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    svg.i { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+    .topbar { position: sticky; top: 0; z-index: 8; display: flex; align-items: center; gap: 4px; min-height: 60px; padding: env(safe-area-inset-top, 0px) 8px 0; background: var(--bg); }
+    .topbar h1 { flex: 1; margin: 0; padding-left: 8px; font-size: 22px; font-weight: 800; letter-spacing: -.3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .icon-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; display: grid; place-items: center; cursor: pointer; color: var(--text); }
+    .icon-btn svg { width: 23px; height: 23px; }
+    #appBack { color: var(--accent); }
+    .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: flex; height: calc(66px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--bg); border-top: 1px solid var(--line); }
+    .tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; color: var(--muted); font-size: 11.5px; font-weight: 700; cursor: pointer; transition: color .2s; }
+    .tabbar button svg { width: 24px; height: 24px; transition: transform .2s; }
+    .tabbar button.active { color: var(--accent); }
+    html.light .tabbar button.active { color: color-mix(in srgb, var(--accent) 72%, #000); }
+    .tabbar button.active svg { transform: translateY(-1px) scale(1.08); }
+    .tab-icon { position: relative; display: inline-flex; }
+    .badge { position: absolute; top: -5px; right: -11px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 800; display: grid; place-items: center; }
+
+    .wrap { max-width: 860px; margin: 0 auto; padding: 8px 16px calc(96px + env(safe-area-inset-bottom, 0px)); }
+    .view { animation: in .25s ease both; }
+    @keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .section-title { margin: 20px 4px 10px; font-size: 12px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card { padding: 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+    .note { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+    .center { text-align: center; }
+    .hero { display: flex; align-items: center; gap: 14px; margin: 4px 0 16px; }
+    .hero img { width: 56px; height: 56px; flex: 0 0 auto; border-radius: 15px; box-shadow: 0 8px 22px rgba(0, 0, 0, .3); }
+    .hero p { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-2); cursor: pointer; font-weight: 700; font-size: 14px; transition: transform .15s, background .2s; white-space: normal; text-align: center; line-height: 1.2; min-width: 0; }
+    .btn:active { transform: scale(.97); }
+    .btn.primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+    .btn.danger { color: var(--danger); }
+    .btn.block { width: 100%; min-height: 48px; font-size: 15px; }
+    .btn.small { min-height: 36px; padding: 0 12px; font-size: 13px; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .btn-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; }
+    .field { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-2); outline: none; font-size: 16px; }
+    .field:focus { border-color: var(--accent); }
+    textarea.field { min-height: 150px; resize: vertical; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; }
+    .label { display: flex; justify-content: space-between; gap: 8px; margin: 14px 2px 7px; font-size: 12px; font-weight: 800; letter-spacing: .4px; color: var(--muted); }
+    .label b { color: var(--text); }
+    .label:first-child { margin-top: 0; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 13px; border-radius: 999px; border: 0; background: var(--card-2); color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .chip svg { width: 16px; height: 16px; }
+    .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent); }
+    .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--card-2); }
+    .seg button { border: 0; padding: 10px 4px; border-radius: 10px; background: none; color: var(--muted); font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+    .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 2px 2px; cursor: pointer; font-weight: 700; font-size: 14px; }
+    .switch input { position: absolute; opacity: 0; pointer-events: none; }
+    .switch i { width: 46px; height: 28px; flex: 0 0 auto; border-radius: 999px; background: var(--card-2); position: relative; transition: background .2s; }
+    .switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); transition: transform .2s; }
+    .switch input:checked + i { background: var(--accent); }
+    .switch input:checked + i::after { transform: translateX(18px); }
+    input[type=range] { width: 100%; accent-color: var(--accent); }
+    .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .swatch { width: 34px; height: 34px; border-radius: 50%; border: 3px solid transparent; box-shadow: 0 0 0 1px var(--line) inset; cursor: pointer; padding: 0; }
+    .swatch[aria-pressed="true"] { border-color: var(--bg); box-shadow: 0 0 0 2px var(--text); }
+    .swatch.none { background: conic-gradient(#ccc 25%, #fff 0 50%, #ccc 0 75%, #fff 0) 0 0 / 12px 12px; }
+    input[type=color].swatch { -webkit-appearance: none; appearance: none; overflow: hidden; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
+    input[type=color].swatch::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type=color].swatch::-webkit-color-swatch { border: 0; opacity: 0; }
+    .checker { background: conic-gradient(var(--checker) 25%, var(--checker-2) 0 50%, var(--checker) 0 75%, var(--checker-2) 0) 0 0 / 18px 18px; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .stat { padding: 10px 12px; border-radius: 14px; background: var(--card-2); }
+    .stat span { display: block; color: var(--muted); font-size: 11.5px; font-weight: 700; }
+    .stat b { display: block; font-size: 15px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stat b.good { color: var(--accent); }
+    .stat b.bad { color: #f5b942; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .actions .btn.primary { grid-column: 1 / -1; }
+
+    /* Scelta file */
+    .drop { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 30px 18px; border-radius: 22px; cursor: pointer;
+        border: 2px dashed color-mix(in srgb, var(--accent) 35%, var(--line)); background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 14%, var(--card)), var(--card) 70%); transition: border-color .2s, transform .2s; }
+    .drop.over { border-color: var(--accent); transform: scale(1.01); }
+    .drop .big { width: 46px; height: 46px; color: var(--accent); filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--accent) 40%, transparent)); }
+    .drop strong { font-size: 16px; }
+    .drop small { color: var(--muted); font-size: 12.5px; max-width: 440px; }
+    .tools-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    .tool-card { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+    .tool-card .ti { width: 40px; height: 40px; flex: 0 0 auto; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 16%, var(--card-2)); color: var(--accent); }
+    .tool-card b { display: block; font-size: 13.5px; }
+    .tool-card span { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+
+    /* Galleria */
+    .gallery { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
+    .gallery::-webkit-scrollbar { display: none; }
+    .thumb { position: relative; flex: 0 0 auto; width: 74px; height: 74px; border-radius: 16px; overflow: hidden; border: 0; padding: 0; cursor: pointer; background: var(--card-2); box-shadow: 0 0 0 1px var(--line) inset; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb.active { box-shadow: 0 0 0 3px var(--accent); }
+    .thumb .x { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(0,0,0,.65); color: #fff; cursor: pointer; }
+    .thumb .x svg { width: 12px; height: 12px; }
+    .thumb.add { display: grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, var(--line)) inset; }
+    .thumb.add svg { width: 26px; height: 26px; }
+    .img-info { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; margin: 0 2px 4px; min-width: 0; }
+    .img-info b { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .img-info span { flex: 0 0 auto; white-space: nowrap; }
+    /* I quattro strumenti stanno sempre in una riga, anche sui telefoni stretti */
+    .toolbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 10px 0 4px; }
+    .toolbar .chip { flex-direction: column; justify-content: center; height: auto; min-height: 58px; padding: 8px 4px; gap: 4px; border-radius: 14px; font-size: 12px; min-width: 0; }
+    .toolbar .chip span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    .toolbar .chip svg { width: 20px; height: 20px; }
+
+    /* Confronto prima / dopo */
+    .compare { position: relative; width: 100%; max-height: 56vh; margin: 0 auto; border-radius: 18px; overflow: hidden; touch-action: pan-y; user-select: none; cursor: ew-resize; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
+    .compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+    .compare .after { clip-path: inset(0 0 0 var(--pos, 50%)); }
+    .compare .handle { position: absolute; top: 0; bottom: 0; left: var(--pos, 50%); width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 8px rgba(0,0,0,.45); pointer-events: none; }
+    .compare .handle::after { content: ''; position: absolute; top: 50%; left: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.4);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23222' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7l-5 5 5 5M15 7l5 5-5 5'/%3E%3C/svg%3E"); background-size: 20px; background-position: center; background-repeat: no-repeat; }
+    .pill { position: absolute; top: 10px; padding: 4px 10px; border-radius: 99px; background: rgba(20,20,24,.72); color: #fff; font-size: 11.5px; font-weight: 800; pointer-events: none; }
+    .pill.l { left: 10px; } .pill.r { right: 10px; }
+
+    .preview-box { position: relative; display: grid; place-items: center; min-height: 220px; padding: 14px; border-radius: 18px; border: 1px solid var(--line); overflow: hidden; }
+    .preview-box img { max-width: 100%; max-height: 52vh; display: block; }
+    .busy { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 60%, transparent); backdrop-filter: blur(2px); }
+    .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--accent) 25%, transparent); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .icons-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+    .icon-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); cursor: pointer; text-align: center; }
+    .icon-card .pv { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 10px; }
+    .icon-card .pv img { max-width: 100%; max-height: 100%; image-rendering: auto; }
+    .icon-card b { font-size: 12.5px; }
+    .icon-card span { color: var(--muted); font-size: 10.5px; line-height: 1.25; }
+
+    /* Video */
+    .player { width: 100%; max-height: 46vh; border-radius: 18px; background: #000; display: block; }
+    .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 13.5px; margin-top: 12px; }
+    .kv dt { color: var(--muted); font-weight: 700; }
+    .kv dd { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .progress { height: 10px; border-radius: 99px; background: var(--card-2); overflow: hidden; }
+    .progress i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--accent); transition: width .2s; }
+    .frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+    .frame { position: relative; border: 0; padding: 0; border-radius: 12px; overflow: hidden; background: #000; cursor: pointer; aspect-ratio: 16 / 10; animation: in .2s ease both; }
+    .frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .frame span { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: 99px; background: rgba(0,0,0,.66); color: #fff; font-size: 11px; font-weight: 800; }
+    .warn { margin-top: 10px; color: #f5b942; font-size: 12.5px; font-weight: 700; }
+
+    /* Visore a tutto schermo */
+    .viewer { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; background: rgba(0,0,0,.94); animation: in .2s ease both; }
+    .viewer .topbar { background: transparent; color: #fff; }
+    .viewer .topbar .icon-btn { color: #fff; }
+    .viewer .stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 8px 16px; }
+    .viewer .stage img { max-width: 100%; max-height: 100%; border-radius: 10px; }
+    .viewer .bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+
+    .modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.6); }
+    .modal-card { width: min(100%, 380px); padding: 20px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0,0,0,.5); }
+    .modal-card h2 { margin: 0 0 6px; font-size: 18px; }
+    .modal-card p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); opacity: 0; z-index: 60; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 700; transition: all .25s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Animazione di apertura: una pellicola scorre e un fotogramma si "sviluppa" */
+    #splash { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: radial-gradient(80% 60% at 50% 40%, color-mix(in srgb, var(--accent) 20%, var(--bg)), var(--bg) 70%); transition: opacity .35s ease; }
+    #splash.out { opacity: 0; pointer-events: none; }
+    .sp-strip { display: flex; gap: 8px; padding: 12px 10px; border-radius: 16px; background: var(--card); box-shadow: 0 14px 34px rgba(0,0,0,.4);
+        background-image: radial-gradient(circle, var(--bg) 2.5px, transparent 3px), radial-gradient(circle, var(--bg) 2.5px, transparent 3px);
+        background-size: 14px 8px; background-position: 4px 0, 4px 100%; background-repeat: repeat-x; }
+    .sp-strip i { width: 40px; height: 32px; border-radius: 6px; background: var(--card-2); opacity: 0; animation: pop .35s ease both; }
+    .sp-strip i:nth-child(2) { background: linear-gradient(160deg, var(--accent), color-mix(in srgb, var(--accent) 35%, var(--card-2))); animation: pop .35s .15s ease both, glow 1s .5s ease both; }
+    .sp-strip i:nth-child(3) { animation-delay: .3s; }
+    .sp-name { font-size: 26px; font-weight: 900; letter-spacing: -.5px; animation: in .5s .45s ease both; }
+    .sp-name span { color: var(--accent); }
+    @keyframes pop { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: none; } }
+    @keyframes glow { 50% { box-shadow: 0 0 22px var(--accent); transform: scale(1.12); } }
+    @media (prefers-reduced-motion: reduce) { .sp-strip i, .sp-name { animation: none; opacity: 1; } }
+    @media (min-width: 720px) { .tools-grid { grid-template-columns: repeat(4, 1fr); } }
+</style>
+</head>
+<body>
+<header class="topbar">
+    <button type="button" class="icon-btn" id="appBack" aria-label="Indietro"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 id="viewTitle">FrameLab</h1>
+</header>
+
+<main class="wrap">
+    <!-- IMMAGINI -->
+    <section class="view" data-view="images">
+        <div id="imgEmpty">
+            <header class="hero">
+                <img src="framelab-icon.svg" alt="" aria-hidden="true">
+                <p data-t="subtitle">Ridimensiona, converti e trasforma le tue immagini, estrai i fotogrammi dai video. Tutto resta sul tuo dispositivo.</p>
+            </header>
+            <label class="drop" id="imgDrop" for="imgInput">
+                <svg class="big i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg>
+                <strong data-t="pickImages">Scegli una o più immagini</strong>
+                <small data-t="pickImagesHint">PNG, JPEG, WebP, GIF, SVG e altri formati. Puoi lavorarle una alla volta o tutte insieme.</small>
+                <span class="btn primary"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-t="addImages">Aggiungi immagini</span></span>
+            </label>
+            <div class="tools-grid">
+                <div class="tool-card"><div class="ti"><svg class="i" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div><div><b data-t="toolResize">Ridimensiona</b><span data-t="toolResizeD">Dimensioni, formato e peso</span></div></div>
+                <div class="tool-card"><div class="ti"><svg class="i" viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18z"/><path d="M2 2l7.6 7.6"/><circle cx="11" cy="11" r="2"/></svg></div><div><b data-t="toolVector">Vettoriale</b><span data-t="toolVectorD">Da immagine a SVG</span></div></div>
+                <div class="tool-card"><div class="ti"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="3.5"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></div><div><b data-t="toolIcons">Icone</b><span data-t="toolIconsD">Favicon e icone per app</span></div></div>
+                <div class="tool-card"><div class="ti"><svg class="i" viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg></div><div><b data-t="toolB64">Base64</b><span data-t="toolB64D">Immagine come codice</span></div></div>
+            </div>
+        </div>
+
+        <div id="imgWork" hidden>
+            <div class="gallery" id="gallery"></div>
+            <div class="img-info" id="imgInfo"></div>
+            <div class="toolbar" id="toolbar">
+                <button type="button" class="chip" data-tool="resize" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span data-t="toolResizeShort">Dimensioni</span></button>
+                <button type="button" class="chip" data-tool="vector" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18z"/><circle cx="11" cy="11" r="2"/></svg><span data-t="toolVector">Vettoriale</span></button>
+                <button type="button" class="chip" data-tool="icons" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="3.5"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span data-t="toolIcons">Icone</span></button>
+                <button type="button" class="chip" data-tool="base64" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg><span data-t="toolB64">Base64</span></button>
+            </div>
+
+            <!-- Ridimensiona e converti -->
+            <div class="tool" data-tool-panel="resize">
+                <div class="section-title"><span data-t="beforeAfter">Prima e dopo</span><span id="rsDims"></span></div>
+                <div class="compare checker" id="compare">
+                    <img id="cmpBefore" alt="">
+                    <img id="cmpAfter" class="after" alt="">
+                    <div class="handle"></div>
+                    <span class="pill l" data-t="before">Prima</span><span class="pill r" data-t="after">Dopo</span>
+                </div>
+                <div class="stats">
+                    <div class="stat"><span data-t="newWeight">Nuovo peso</span><b id="rsSize">—</b></div>
+                    <div class="stat"><span data-t="difference">Differenza</span><b id="rsDiff">—</b></div>
+                </div>
+                <div class="section-title"><span data-t="settings">Impostazioni</span></div>
+                <div class="card">
+                    <div class="grid2">
+                        <label><span class="label" data-t="width">Larghezza (px)</span><input class="field" id="rsW" type="number" inputmode="numeric" min="1" max="8192"></label>
+                        <label><span class="label" data-t="height">Altezza (px)</span><input class="field" id="rsH" type="number" inputmode="numeric" min="1" max="8192"></label>
+                    </div>
+                    <label class="switch"><span data-t="keepRatio">Mantieni le proporzioni</span><input type="checkbox" id="rsLock" checked><i></i></label>
+                    <span class="label" data-t="quickScale">Scala rapida</span>
+                    <div class="chips" id="rsPresets"><button type="button" class="chip" data-s=".25">25%</button><button type="button" class="chip" data-s=".5">50%</button><button type="button" class="chip" data-s=".75">75%</button><button type="button" class="chip" data-s="1">100%</button><button type="button" class="chip" data-s="2">200%</button></div>
+                    <span class="label" data-t="format">Formato</span>
+                    <div class="seg" id="rsFmt"><button type="button" data-v="image/jpeg" aria-pressed="true">JPEG</button><button type="button" data-v="image/png" aria-pressed="false">PNG</button><button type="button" data-v="image/webp" aria-pressed="false">WebP</button></div>
+                    <div id="rsQualityBox"><span class="label"><span data-t="quality">Qualità</span><b id="rsQVal">85%</b></span><input type="range" id="rsQ" min="10" max="100" value="85"></div>
+                    <span class="label" data-t="smoothing">Resa</span>
+                    <div class="seg" id="rsSmooth"><button type="button" data-v="high" aria-pressed="true" data-t="smoothHigh">Morbida</button><button type="button" data-v="pixel" aria-pressed="false" data-t="smoothPixel">Nitida (pixel art)</button></div>
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn primary" id="rsSave"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-t="saveImage">Salva immagine</span></button>
+                    <button type="button" class="btn" id="rsShare"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span data-t="share">Condividi</span></button>
+                    <button type="button" class="btn" id="rsAll"><svg class="i" viewBox="0 0 24 24"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg><span id="rsAllText">Tutte (ZIP)</span></button>
+                </div>
+            </div>
+
+            <!-- Vettoriale SVG -->
+            <div class="tool" data-tool-panel="vector" hidden>
+                <div class="section-title"><span data-t="svgPreview">Anteprima SVG</span></div>
+                <div class="preview-box checker" id="vecBox"><img id="vecImg" alt=""><div class="busy" id="vecBusy" hidden><div class="spinner"></div></div></div>
+                <div class="stats">
+                    <div class="stat"><span data-t="svgSize">Peso del file</span><b id="vecSize">—</b></div>
+                    <div class="stat"><span data-t="svgPaths">Tracciati</span><b id="vecPaths">—</b></div>
+                </div>
+                <div class="section-title"><span data-t="settings">Impostazioni</span></div>
+                <div class="card">
+                    <span class="label" data-t="vecMode">Modalità</span>
+                    <div class="seg" id="vecMode"><button type="button" data-v="color" aria-pressed="true" data-t="vecColor">Colori</button><button type="button" data-v="bw" aria-pressed="false" data-t="vecBw">Bianco e nero</button><button type="button" data-v="gray" aria-pressed="false" data-t="vecGray">Grigi</button></div>
+                    <div id="vecColorsBox"><span class="label"><span data-t="vecColors">Numero di colori</span><b id="vecColorsVal">16</b></span><input type="range" id="vecColors" min="2" max="64" value="16"></div>
+                    <div id="vecThreshBox" hidden><span class="label"><span data-t="vecThresh">Soglia</span><b id="vecThreshVal">128</b></span><input type="range" id="vecThresh" min="1" max="254" value="128"></div>
+                    <span class="label" data-t="vecDetail">Dettaglio</span>
+                    <div class="chips" id="vecDetail"><button type="button" class="chip" data-v="default" aria-pressed="true" data-t="detDefault">Bilanciato</button><button type="button" class="chip" data-v="sharp" aria-pressed="false" data-t="detSharp">Bordi netti</button><button type="button" class="chip" data-v="curvy" aria-pressed="false" data-t="detCurvy">Curve morbide</button><button type="button" class="chip" data-v="detailed" aria-pressed="false" data-t="detMax">Massimo dettaglio</button></div>
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn primary" id="vecSave"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-t="saveSvg">Salva SVG</span></button>
+                    <button type="button" class="btn" id="vecCopy"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span data-t="copyCode">Copia codice</span></button>
+                    <button type="button" class="btn" id="vecShare"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span data-t="share">Condividi</span></button>
+                </div>
+            </div>
+
+            <!-- Icone -->
+            <div class="tool" data-tool-panel="icons" hidden>
+                <div class="section-title"><span data-t="iconSizes">Le tue icone</span><span class="note" data-t="tapToSave">Tocca per salvarne una</span></div>
+                <div class="icons-grid" id="iconsGrid"></div>
+                <div class="section-title"><span data-t="settings">Impostazioni</span></div>
+                <div class="card">
+                    <span class="label" data-t="iconShape">Forma</span>
+                    <div class="seg" id="icShape"><button type="button" data-v="square" aria-pressed="false" data-t="shSquare">Quadrata</button><button type="button" data-v="rounded" aria-pressed="true" data-t="shRounded">Arrotondata</button><button type="button" data-v="circle" aria-pressed="false" data-t="shCircle">Cerchio</button></div>
+                    <span class="label" data-t="iconFit">Immagine</span>
+                    <div class="seg" id="icFit"><button type="button" data-v="cover" aria-pressed="true" data-t="fitCover">Riempi</button><button type="button" data-v="contain" aria-pressed="false" data-t="fitContain">Intera</button></div>
+                    <span class="label" data-t="iconBg">Sfondo</span>
+                    <div class="swatches" id="icBg"></div>
+                    <span class="label"><span data-t="iconPad">Margine interno</span><b id="icPadVal">0%</b></span>
+                    <input type="range" id="icPad" min="0" max="35" value="0">
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn primary" id="icZip"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-t="iconPack">Salva il pacchetto (ZIP)</span></button>
+                </div>
+                <p class="note" style="margin-top:10px" data-t="iconPackNote">Contiene favicon.ico, le icone PNG per siti, Android e iPhone e il codice HTML da incollare nella pagina.</p>
+            </div>
+
+            <!-- Base64 -->
+            <div class="tool" data-tool-panel="base64" hidden>
+                <div class="section-title"><span data-t="settings">Impostazioni</span></div>
+                <div class="card">
+                    <span class="label" data-t="format">Formato</span>
+                    <div class="seg" id="b64Fmt"><button type="button" data-v="image/png" aria-pressed="true">PNG</button><button type="button" data-v="image/jpeg" aria-pressed="false">JPEG</button><button type="button" data-v="image/webp" aria-pressed="false">WebP</button></div>
+                    <span class="label" data-t="b64Snippet">Come codice</span>
+                    <div class="seg" id="b64Snip"><button type="button" data-v="raw" aria-pressed="true">Data URL</button><button type="button" data-v="html" aria-pressed="false">HTML</button><button type="button" data-v="css" aria-pressed="false">CSS</button></div>
+                </div>
+                <div class="section-title"><span data-t="b64Result">Risultato</span><span id="b64Stats" class="note"></span></div>
+                <textarea class="field" id="b64Out" readonly spellcheck="false"></textarea>
+                <p class="note" id="b64Trunc" hidden data-t="b64Trunc">Il testo è molto lungo: qui ne vedi solo l'inizio, ma la copia e il file contengono tutto.</p>
+                <div class="actions">
+                    <button type="button" class="btn primary" id="b64Copy"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span data-t="copyCode">Copia codice</span></button>
+                </div>
+                <div id="b64BatchBox">
+                    <div class="section-title"><span id="b64BatchTitle">Tutte le immagini</span></div>
+                    <div class="card">
+                        <span class="label" data-t="b64File">File unico</span>
+                        <div class="seg" id="b64Batch"><button type="button" data-v="json" aria-pressed="true">JSON</button><button type="button" data-v="raw" aria-pressed="false">TXT</button><button type="button" data-v="html" aria-pressed="false">HTML</button><button type="button" data-v="css" aria-pressed="false">CSS</button></div>
+                        <div class="progress" id="b64Prog" style="margin-top:12px" hidden><i></i></div>
+                        <div class="btn-row" style="margin-top:12px">
+                            <button type="button" class="btn" id="b64BatchSave"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-t="saveFile">Salva file</span></button>
+                            <button type="button" class="btn" id="b64BatchCopy"><span data-t="copyAll">Copia tutto</span></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <input type="file" id="imgInput" accept="image/*" multiple hidden>
+    </section>
+
+    <!-- VIDEO -->
+    <section class="view" data-view="video" hidden>
+        <div id="vidEmpty">
+            <label class="drop" id="vidDrop" for="vidInput">
+                <svg class="big i" viewBox="0 0 24 24"><rect x="2" y="5" width="15" height="14" rx="3"/><path d="M17 10l5-3v10l-5-3z"/></svg>
+                <strong data-t="pickVideo">Scegli un video</strong>
+                <small data-t="pickVideoHint">Estrai i fotogrammi a intervalli regolari e salvali come immagini, ZIP o PDF. Il video non lascia il telefono.</small>
+                <span class="btn primary"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-t="openVideo">Apri video</span></span>
+            </label>
+        </div>
+        <div id="vidWork" hidden>
+            <video class="player" id="player" controls playsinline preload="metadata"></video>
+            <dl class="kv" id="vidInfo"></dl>
+            <div class="btn-row" style="margin-top:12px">
+                <button type="button" class="btn" id="vidGrab"><svg class="i" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span data-t="grabFrame">Cattura fotogramma</span></button>
+                <label class="btn" for="vidInput"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5"/></svg><span data-t="otherVideo">Altro video</span></label>
+            </div>
+            <div class="section-title"><span data-t="extract">Estrai i fotogrammi</span></div>
+            <div class="card">
+                <span class="label" data-t="every">Uno ogni</span>
+                <div class="chips" id="vidStep"><button type="button" class="chip" data-v=".5" aria-pressed="false">0,5 s</button><button type="button" class="chip" data-v="1" aria-pressed="true">1 s</button><button type="button" class="chip" data-v="2" aria-pressed="false">2 s</button><button type="button" class="chip" data-v="5" aria-pressed="false">5 s</button><button type="button" class="chip" data-v="10" aria-pressed="false">10 s</button></div>
+                <span class="label" data-t="format">Formato</span>
+                <div class="seg" id="vidFmt"><button type="button" data-v="image/jpeg" aria-pressed="true">JPEG</button><button type="button" data-v="image/png" aria-pressed="false">PNG</button></div>
+                <p class="note" id="vidEstimate" style="margin:12px 2px 0"></p>
+                <p class="warn" id="vidCapWarn" hidden></p>
+                <div id="vidProgBox" style="margin-top:14px" hidden>
+                    <div class="progress" id="vidProg"><i></i></div>
+                    <p class="note center" id="vidProgText" style="margin:8px 0 0"></p>
+                </div>
+                <div class="btn-row" style="margin-top:14px">
+                    <button type="button" class="btn primary" id="vidStart"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/></svg><span data-t="startExtract">Estrai fotogrammi</span></button>
+                    <button type="button" class="btn danger" id="vidStop" hidden><span data-t="stop">Interrompi</span></button>
+                </div>
+            </div>
+            <div id="framesBox" hidden>
+                <div class="section-title"><span id="framesTitle"></span><button type="button" class="btn small" id="framesClear"><span data-t="clear">Svuota</span></button></div>
+                <div class="frames" id="frames"></div>
+                <div class="actions">
+                    <button type="button" class="btn primary" id="framesToImages"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg><span data-t="toImages">Modifica in Immagini</span></button>
+                    <button type="button" class="btn" id="framesZip"><svg class="i" viewBox="0 0 24 24"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg><span>ZIP</span></button>
+                    <button type="button" class="btn" id="framesPdf"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>PDF</span></button>
+                </div>
+            </div>
+        </div>
+        <input type="file" id="vidInput" accept="video/*" hidden>
+    </section>
+</main>
+
+<nav class="tabbar" role="tablist">
+    <button type="button" data-tab="images" class="active"><span class="tab-icon"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg><b class="badge" id="imgBadge" hidden>0</b></span><span data-t="tabImages">Immagini</span></button>
+    <button type="button" data-tab="video"><span class="tab-icon"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="5" width="15" height="14" rx="3"/><path d="M17 10l5-3v10l-5-3z"/></svg><b class="badge" id="vidBadge" hidden>0</b></span><span data-t="tabVideo">Video</span></button>
+</nav>
+
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true">
+    <header class="topbar">
+        <button type="button" class="icon-btn" id="viewerClose" aria-label="Chiudi"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <h1 id="viewerTitle"></h1>
+    </header>
+    <div class="stage"><img id="viewerImg" alt=""></div>
+    <div class="bar">
+        <button type="button" class="btn primary" id="viewerSave"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-t="save">Salva</span></button>
+        <button type="button" class="btn" id="viewerShare"><span data-t="share">Condividi</span></button>
+        <button type="button" class="btn danger" id="viewerDelete"><span data-t="delete">Elimina</span></button>
+    </div>
+</div>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true">
+    <div class="modal-card"><h2 id="modalTitle"></h2><p id="modalText"></p>
+        <div class="modal-actions"><button type="button" class="btn" id="modalNo"></button><button type="button" class="btn primary" id="modalYes"></button></div>
+    </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div id="splash" aria-hidden="true">
+    <div class="sp-strip"><i></i><i></i><i></i></div>
+    <div class="sp-name">Frame<span>Lab</span></div>
+</div>
+<script>
+    (function () {
+        var sp = document.getElementById('splash');
+        var fast = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        setTimeout(function () { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 400); }, fast ? 120 : 1250);
+    })();
+</script>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------------------
+// Tema, colore principale e lingua: quelli scelti nelle Impostazioni di Koda.
+// ---------------------------------------------------------------------------
+const store = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+const LANG = store('koda-lang') === 'en' ? 'en' : 'it';
+document.documentElement.lang = LANG;
+const T = (it, en) => (LANG === 'en' ? en : it);
+const applyTheme = () => document.documentElement.classList.toggle('light', store('koda-theme') === 'light');
+const applyAccent = () => {
+    const color = store('koda-accent-color') || '#1DB954';
+    const full = color.replace('#', '').replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3');
+    const [r, g, b] = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16) / 255);
+    document.documentElement.style.setProperty('--accent', color);
+    document.documentElement.style.setProperty('--accent-ink', (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.55 ? '#0b0b0b' : '#ffffff');
+};
+applyTheme(); applyAccent();
+window.addEventListener('storage', e => {
+    if (e.key === 'koda-theme') applyTheme();
+    if (e.key === 'koda-accent-color') { applyAccent(); renderIconBg(); }
+    if (e.key === 'koda-lang') location.reload();
+});
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.type === 'koda-theme') applyTheme(); });
+
+const EN = {
+    subtitle: 'Resize, convert and transform your images, extract frames from videos. Everything stays on your device.',
+    pickImages: 'Choose one or more images', pickImagesHint: 'PNG, JPEG, WebP, GIF, SVG and more. Work on them one at a time or all together.', addImages: 'Add images',
+    toolResize: 'Resize', toolResizeShort: 'Resize', toolResizeD: 'Size, format and weight', toolVector: 'Vector', toolVectorD: 'From image to SVG', toolIcons: 'Icons', toolIconsD: 'Favicons and app icons',
+    toolB64: 'Base64', toolB64D: 'Image as code', beforeAfter: 'Before and after', before: 'Before', after: 'After', newWeight: 'New size', difference: 'Difference',
+    settings: 'Settings', width: 'Width (px)', height: 'Height (px)', keepRatio: 'Keep proportions', quickScale: 'Quick scale', format: 'Format', quality: 'Quality',
+    smoothing: 'Rendering', smoothHigh: 'Smooth', smoothPixel: 'Sharp (pixel art)', saveImage: 'Save image', share: 'Share', svgPreview: 'SVG preview', svgSize: 'File size',
+    svgPaths: 'Paths', vecMode: 'Mode', vecColor: 'Colors', vecBw: 'Black and white', vecGray: 'Grays', vecColors: 'Number of colors', vecThresh: 'Threshold', vecDetail: 'Detail',
+    detDefault: 'Balanced', detSharp: 'Sharp edges', detCurvy: 'Smooth curves', detMax: 'Maximum detail', saveSvg: 'Save SVG', copyCode: 'Copy code', iconSizes: 'Your icons',
+    tapToSave: 'Tap one to save it', iconShape: 'Shape', shSquare: 'Square', shRounded: 'Rounded', shCircle: 'Circle', iconFit: 'Image', fitCover: 'Fill', fitContain: 'Whole',
+    iconBg: 'Background', iconPad: 'Inner margin', iconPack: 'Save the pack (ZIP)', iconPackNote: 'Includes favicon.ico, PNG icons for websites, Android and iPhone, and the HTML code to paste into the page.',
+    b64Snippet: 'As code', b64Result: 'Result', b64Trunc: 'The text is very long: you only see the beginning here, but the copy and the file contain everything.', b64File: 'Single file',
+    saveFile: 'Save file', copyAll: 'Copy all', pickVideo: 'Choose a video', pickVideoHint: 'Extract frames at regular intervals and save them as images, ZIP or PDF. The video never leaves the phone.',
+    openVideo: 'Open video', grabFrame: 'Capture frame', otherVideo: 'Another video', extract: 'Extract frames', every: 'One every', startExtract: 'Extract frames', stop: 'Stop',
+    clear: 'Clear', toImages: 'Edit in Images', tabImages: 'Images', tabVideo: 'Video', save: 'Save', delete: 'Delete'
+};
+if (LANG === 'en') {
+    document.querySelectorAll('[data-t]').forEach(el => { if (EN[el.dataset.t]) el.textContent = EN[el.dataset.t]; });
+    document.getElementById('appBack').setAttribute('aria-label', 'Back');
+    document.getElementById('viewerClose').setAttribute('aria-label', 'Close');
+}
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Breve pausa per lasciare respirare l'interfaccia (non dipende dal disegno dello schermo)
+const nextFrame = () => new Promise(r => setTimeout(r, 0));
+let toastTimer = null;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
+function askModal(title, text, yes, danger = false) {
+    return new Promise(resolve => {
+        $('modalTitle').textContent = title; $('modalText').textContent = text;
+        $('modalYes').textContent = yes; $('modalNo').textContent = T('Annulla', 'Cancel');
+        $('modalYes').classList.toggle('danger', danger);
+        $('modal').hidden = false;
+        const done = v => { $('modal').hidden = true; $('modalYes').onclick = $('modalNo').onclick = null; resolve(v); };
+        $('modalYes').onclick = () => done(true); $('modalNo').onclick = () => done(false);
+    });
+}
+const fmtBytes = n => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB` : `${(n / 1048576).toFixed(n < 10485760 ? 2 : 1)} MB`;
+const baseName = name => String(name || 'immagine').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80) || 'immagine';
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+const fmtTime = (t, decimals = false) => {
+    const m = Math.floor(t / 60), s = t - m * 60;
+    return `${String(m).padStart(2, '0')}:${decimals ? s.toFixed(1).padStart(4, '0') : String(Math.floor(s)).padStart(2, '0')}`;
+};
+// Pulsanti a scelta singola (seg e chip): aggiorna aria-pressed e restituisce il valore
+function bindChoice(containerId, onPick) {
+    $(containerId).addEventListener('click', e => {
+        const b = e.target.closest('button[data-v]'); if (!b) return;
+        $(containerId).querySelectorAll('button[data-v]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        onPick(b.dataset.v);
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Salvataggio, condivisione e copia (anche dentro l'app Android di Koda)
+// ---------------------------------------------------------------------------
+function bytesToBase64(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
+async function saveBlob(blob, filename, share = false) {
+    if (share) {
+        try {
+            const f = new File([blob], filename, { type: blob.type });
+            if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: filename }); return true; }
+        } catch (e) { if (e?.name === 'AbortError') return false; }
+        const ns = window.KodaApp?.shareFile || window.parent?.KodaApp?.shareFile;
+        if (typeof ns === 'function') { ns({ filename, mimeType: blob.type, content: bytesToBase64(new Uint8Array(await blob.arrayBuffer())) }); return true; }
+    }
+    const nativeSave = window.KodaApp?.saveFile || window.parent?.KodaApp?.saveFile;
+    if (typeof nativeSave === 'function') {
+        nativeSave({ filename, mimeType: blob.type || 'application/octet-stream', content: bytesToBase64(new Uint8Array(await blob.arrayBuffer())), encoding: 'base64' });
+        return true;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 8000);
+    toast(T(`Salvato: ${filename}`, `Saved: ${filename}`));
+    return true;
+}
+async function copyText(text, msg) {
+    try { await navigator.clipboard.writeText(text); toast(msg || T('Copiato', 'Copied')); }
+    catch (e) {
+        try {
+            const clip = window.median?.clipboard || window.parent?.median?.clipboard;
+            if (!clip) throw e;
+            clip.set({ data: text }); toast(msg || T('Copiato', 'Copied'));
+        } catch (_) {
+            const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+            const ok = document.execCommand && document.execCommand('copy'); ta.remove();
+            toast(ok ? (msg || T('Copiato', 'Copied')) : T('Copia non riuscita', 'Copy failed'));
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// ZIP (senza compressione: le immagini sono già compresse) e favicon.ico
+// ---------------------------------------------------------------------------
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(bytes) { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function makeZip(files) {
+    const enc = new TextEncoder(), parts = [], central = [];
+    let offset = 0;
+    const now = new Date();
+    const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    for (const f of files) {
+        const data = f.data instanceof Uint8Array ? f.data : f.data instanceof Blob ? new Uint8Array(await f.data.arrayBuffer()) : enc.encode(String(f.data));
+        const name = enc.encode(f.name), crc = crc32(data);
+        const lh = new DataView(new ArrayBuffer(30));
+        lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+        lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true); lh.setUint32(14, crc, true);
+        lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+        parts.push(new Uint8Array(lh.buffer), name, data);
+        const ch = new DataView(new ArrayBuffer(46));
+        ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+        ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true); ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true);
+        ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+        central.push(new Uint8Array(ch.buffer), name);
+        offset += 30 + name.length + data.length;
+        await sleep(0);
+    }
+    const cdSize = central.reduce((a, b) => a + b.length, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+    end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+    return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+function makeIco(pngs) {   // pngs: [{ size, bytes }]
+    const head = new DataView(new ArrayBuffer(6 + 16 * pngs.length));
+    head.setUint16(2, 1, true); head.setUint16(4, pngs.length, true);
+    let offset = 6 + 16 * pngs.length;
+    pngs.forEach((p, i) => {
+        const o = 6 + 16 * i;
+        head.setUint8(o, p.size >= 256 ? 0 : p.size); head.setUint8(o + 1, p.size >= 256 ? 0 : p.size);
+        head.setUint16(o + 4, 1, true); head.setUint16(o + 6, 32, true);
+        head.setUint32(o + 8, p.bytes.length, true); head.setUint32(o + 12, offset, true);
+        offset += p.bytes.length;
+    });
+    return new Blob([new Uint8Array(head.buffer), ...pngs.map(p => p.bytes)], { type: 'image/x-icon' });
+}
+
+// ---------------------------------------------------------------------------
+// Immagini caricate
+// ---------------------------------------------------------------------------
+const images = [];          // { id, name, size, type, w, h, img, url }
+let activeIdx = 0, imgSeq = 0, tool = 'resize';
+const activeImg = () => images[activeIdx] || null;
+const canvasToBlob = (c, type, q) => new Promise(r => c.toBlob(b => r(b), type, q));
+const loadImg = url => new Promise((resolve, reject) => { const im = new Image(); im.decoding = 'async'; im.onload = () => resolve(im); im.onerror = () => reject(new Error('IMG')); im.src = url; });
+const MAX_SIDE = 8192, MAX_PIXELS = 40e6;
+
+async function addImageBlobs(list, { select = true } = {}) {
+    let added = 0, failed = 0;
+    const first = images.length;
+    for (const { blob, name } of list) {
+        const url = URL.createObjectURL(blob);
+        try {
+            const img = await loadImg(url);
+            const w = img.naturalWidth || 512, h = img.naturalHeight || 512;
+            images.push({ id: ++imgSeq, name: name || blob.name || `immagine-${imgSeq}.png`, size: blob.size, type: blob.type, w, h, img, url });
+            added++;
+        } catch (e) { URL.revokeObjectURL(url); failed++; }
+    }
+    if (failed) toast(T(`${failed} file non leggibili come immagini`, `${failed} files could not be read as images`));
+    if (added && select) activeIdx = first;
+    refreshImages(true);
+    return added;
+}
+function removeImage(idx) {
+    const [it] = images.splice(idx, 1);
+    if (it) URL.revokeObjectURL(it.url);
+    if (activeIdx >= images.length) activeIdx = Math.max(0, images.length - 1);
+    refreshImages(true);
+}
+function refreshImages(activeChanged = false) {
+    const has = images.length > 0;
+    $('imgEmpty').hidden = has; $('imgWork').hidden = !has;
+    $('imgBadge').hidden = !has; $('imgBadge').textContent = images.length;
+    if (!has) return;
+    const g = $('gallery');
+    g.innerHTML = images.map((im, i) => `<div class="thumb${i === activeIdx ? ' active' : ''}" data-i="${i}" role="button" tabindex="0" aria-label="${esc(im.name)}"><img src="${im.url}" alt="">${i === activeIdx ? `<button type="button" class="x" data-del="${i}" aria-label="${T('Rimuovi', 'Remove')}"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ''}</div>`).join('')
+        + `<label class="thumb add" for="imgInput" aria-label="${T('Aggiungi', 'Add')}"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></label>`;
+    g.querySelector('.thumb.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const a = activeImg();
+    $('imgInfo').innerHTML = `<b>${esc(a.name)}</b><span>· ${a.w}×${a.h} · ${fmtBytes(a.size)}</span>`;
+    $('rsAll').hidden = images.length < 2;
+    $('rsAllText').textContent = T(`Tutte (${images.length}) in ZIP`, `All (${images.length}) as ZIP`);
+    $('b64BatchBox').hidden = images.length < 2;
+    $('b64BatchTitle').textContent = T(`Tutte le immagini (${images.length})`, `All images (${images.length})`);
+    if (activeChanged) { resetResizeSize(); vecSvg = ''; }
+    runTool();
+}
+$('gallery').addEventListener('click', e => {
+    const del = e.target.closest('[data-del]');
+    if (del) { e.stopPropagation(); removeImage(+del.dataset.del); return; }
+    const t = e.target.closest('.thumb[data-i]');
+    if (t && +t.dataset.i !== activeIdx) { activeIdx = +t.dataset.i; refreshImages(true); }
+});
+$('imgInput').addEventListener('change', async e => {
+    const files = [...e.target.files]; e.target.value = '';
+    if (files.length) await addImageBlobs(files.map(f => ({ blob: f, name: f.name })));
+});
+function bindDrop(el, accept, onFiles) {
+    el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('over'); });
+    el.addEventListener('dragleave', () => el.classList.remove('over'));
+    el.addEventListener('drop', e => { e.preventDefault(); el.classList.remove('over'); const fs = [...(e.dataTransfer?.files || [])].filter(f => f.type.startsWith(accept)); if (fs.length) onFiles(fs); });
+}
+bindDrop($('imgDrop'), 'image/', fs => addImageBlobs(fs.map(f => ({ blob: f, name: f.name }))));
+
+$('toolbar').addEventListener('click', e => {
+    const b = e.target.closest('[data-tool]'); if (!b) return;
+    tool = b.dataset.tool;
+    $('toolbar').querySelectorAll('[data-tool]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    document.querySelectorAll('[data-tool-panel]').forEach(p => { p.hidden = p.dataset.toolPanel !== tool; });
+    runTool();
+});
+function runTool() {
+    if (!activeImg()) return;
+    if (tool === 'resize') scheduleResize();
+    else if (tool === 'vector') scheduleVector(true);
+    else if (tool === 'icons') scheduleIcons();
+    else if (tool === 'base64') scheduleB64();
+}
+
+// ---------------------------------------------------------------------------
+// Ridimensiona e converti
+// ---------------------------------------------------------------------------
+const rs = { w: 0, h: 0, lock: true, fmt: 'image/jpeg', q: .85, smooth: 'high', blob: null, url: null };
+let rsTimer = null, rsJob = 0;
+function resetResizeSize() {
+    const a = activeImg(); if (!a) return;
+    rs.w = a.w; rs.h = a.h; $('rsW').value = rs.w; $('rsH').value = rs.h;
+    // Il formato di partenza segue quello del file (le immagini trasparenti restano PNG)
+    const fmt = a.type === 'image/png' || a.type === 'image/gif' || a.type === 'image/svg+xml' ? 'image/png' : a.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
+    setResizeFormat(fmt);
+}
+function setResizeFormat(fmt) {
+    rs.fmt = fmt;
+    $('rsFmt').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === fmt)));
+    $('rsQualityBox').hidden = fmt === 'image/png';
+}
+function clampSize(w, h) {
+    let s = 1;
+    if (Math.max(w, h) > MAX_SIDE) s = MAX_SIDE / Math.max(w, h);
+    if (w * h * s * s > MAX_PIXELS) s = Math.min(s, Math.sqrt(MAX_PIXELS / (w * h)));
+    return s < 1 ? [Math.max(1, Math.floor(w * s)), Math.max(1, Math.floor(h * s)), true] : [w, h, false];
+}
+function drawScaled(src, w, h, fmt, smooth) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    if (fmt === 'image/jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); }
+    ctx.imageSmoothingEnabled = smooth !== 'pixel';
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(src, 0, 0, w, h);
+    return c;
+}
+function scheduleResize() { clearTimeout(rsTimer); rsTimer = setTimeout(renderResize, 220); }
+async function renderResize() {
+    const a = activeImg(); if (!a || tool !== 'resize') return;
+    const job = ++rsJob;
+    const [w, h, capped] = clampSize(Math.max(1, rs.w | 0), Math.max(1, rs.h | 0));
+    if (capped) toast(T(`Dimensione massima: ${w}×${h}`, `Maximum size: ${w}×${h}`));
+    const c = drawScaled(a.img, w, h, rs.fmt, rs.smooth);
+    const blob = await canvasToBlob(c, rs.fmt, rs.q);
+    if (job !== rsJob || !blob) return;
+    if (rs.url) URL.revokeObjectURL(rs.url);
+    rs.blob = blob; rs.url = URL.createObjectURL(blob); rs.outW = w; rs.outH = h;
+    $('cmpBefore').src = a.url; $('cmpAfter').src = rs.url;
+    $('compare').style.aspectRatio = `${w} / ${h}`;
+    $('rsDims').textContent = `${a.w}×${a.h} → ${w}×${h}`;
+    $('rsSize').textContent = fmtBytes(blob.size);
+    const diff = Math.round((blob.size / a.size - 1) * 100);
+    $('rsDiff').textContent = `${diff > 0 ? '+' : ''}${diff}%`;
+    $('rsDiff').className = diff <= 0 ? 'good' : 'bad';
+    if (blob.type !== rs.fmt) toast(T('Questo dispositivo non supporta il formato scelto: uso PNG', 'This device does not support the chosen format: using PNG'));
+}
+$('rsW').addEventListener('input', () => {
+    const a = activeImg(); rs.w = +$('rsW').value || 0;
+    if (rs.lock && a) { rs.h = Math.max(1, Math.round(rs.w * a.h / a.w)); $('rsH').value = rs.h; }
+    scheduleResize();
+});
+$('rsH').addEventListener('input', () => {
+    const a = activeImg(); rs.h = +$('rsH').value || 0;
+    if (rs.lock && a) { rs.w = Math.max(1, Math.round(rs.h * a.w / a.h)); $('rsW').value = rs.w; }
+    scheduleResize();
+});
+$('rsLock').addEventListener('change', e => {
+    rs.lock = e.target.checked;
+    const a = activeImg();
+    if (rs.lock && a) { rs.h = Math.max(1, Math.round(rs.w * a.h / a.w)); $('rsH').value = rs.h; scheduleResize(); }
+});
+$('rsPresets').addEventListener('click', e => {
+    const b = e.target.closest('[data-s]'); const a = activeImg(); if (!b || !a) return;
+    rs.w = Math.max(1, Math.round(a.w * +b.dataset.s)); rs.h = Math.max(1, Math.round(a.h * +b.dataset.s));
+    $('rsW').value = rs.w; $('rsH').value = rs.h; scheduleResize();
+});
+bindChoice('rsFmt', v => { setResizeFormat(v); scheduleResize(); });
+bindChoice('rsSmooth', v => { rs.smooth = v; scheduleResize(); });
+$('rsQ').addEventListener('input', e => { rs.q = +e.target.value / 100; $('rsQVal').textContent = `${e.target.value}%`; scheduleResize(); });
+const outName = (a, w, h, fmt) => `${baseName(a.name)}_${w}x${h}.${EXT[fmt] || 'png'}`;
+async function saveResized(share) {
+    const a = activeImg(); if (!a) return;
+    clearTimeout(rsTimer); await renderResize();
+    if (rs.blob) saveBlob(rs.blob, outName(a, rs.outW, rs.outH, rs.blob.type), share);
+}
+$('rsSave').addEventListener('click', () => saveResized(false));
+$('rsShare').addEventListener('click', () => saveResized(true));
+$('rsAll').addEventListener('click', async () => {
+    const a = activeImg(); if (!a) return;
+    const sx = rs.w / a.w, sy = rs.h / a.h;
+    const btn = $('rsAll'); btn.disabled = true;
+    try {
+        const files = [], used = new Set();
+        for (let i = 0; i < images.length; i++) {
+            const im = images[i];
+            $('rsAllText').textContent = `${i + 1}/${images.length}…`;
+            const [w, h] = clampSize(Math.max(1, Math.round(im.w * sx)), Math.max(1, Math.round(im.h * sy)));
+            const blob = await canvasToBlob(drawScaled(im.img, w, h, rs.fmt, rs.smooth), rs.fmt, rs.q);
+            let name = outName(im, w, h, blob.type), n = 2;
+            while (used.has(name)) name = name.replace(/(\.\w+)$/, `-${n++}$1`);
+            used.add(name); files.push({ name, data: blob });
+            await nextFrame();
+        }
+        await saveBlob(await makeZip(files), `framelab-immagini-${files.length}.zip`);
+    } catch (e) { toast(T('Non è stato possibile creare lo ZIP', 'Could not create the ZIP')); }
+    finally { btn.disabled = false; $('rsAllText').textContent = T(`Tutte (${images.length}) in ZIP`, `All (${images.length}) as ZIP`); }
+});
+// Cursore prima/dopo
+(() => {
+    const box = $('compare'); let drag = false;
+    const move = e => { const r = box.getBoundingClientRect(); const p = Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100)); box.style.setProperty('--pos', p + '%'); };
+    box.addEventListener('pointerdown', e => { drag = true; box.setPointerCapture(e.pointerId); move(e); });
+    box.addEventListener('pointermove', e => { if (drag) move(e); });
+    ['pointerup', 'pointercancel'].forEach(t => box.addEventListener(t, () => { drag = false; }));
+})();
+
+// ---------------------------------------------------------------------------
+// Vettoriale SVG (ImageTracer in un worker)
+// ---------------------------------------------------------------------------
+const vec = { mode: 'color', colors: 16, thresh: 128, detail: 'default' };
+let vecSvg = '', vecUrl = null, vecTimer = null, vecJob = 0, vecWorker = null, vecForId = null;
+function scheduleVector(onOpen = false) {
+    if (onOpen && vecSvg && vecForId === activeImg()?.id) return;
+    clearTimeout(vecTimer); vecTimer = setTimeout(renderVector, onOpen ? 30 : 450);
+}
+function vectorOptions() {
+    const o = { ltres: 1, qtres: 1, pathomit: 8, colorquantcycles: 3, scale: 1, roundcoords: 1 };
+    if (vec.detail === 'sharp') Object.assign(o, { ltres: .5, qtres: .5, pathomit: 2 });
+    else if (vec.detail === 'curvy') Object.assign(o, { ltres: 3, qtres: 3, pathomit: 12 });
+    else if (vec.detail === 'detailed') Object.assign(o, { ltres: .1, qtres: .1, pathomit: 0 });
+    if (vec.mode === 'color') Object.assign(o, { numberofcolors: vec.colors, colorsampling: 2 });
+    else if (vec.mode === 'bw') Object.assign(o, { numberofcolors: 2, colorsampling: 0 });
+    else Object.assign(o, { numberofcolors: 8, colorsampling: 1 });
+    return o;
+}
+async function renderVector() {
+    const a = activeImg(); if (!a || tool !== 'vector') return;
+    const job = ++vecJob;
+    $('vecBusy').hidden = false;
+    const maxDim = 1000, s = Math.min(1, maxDim / Math.max(a.w, a.h));
+    const w = Math.max(1, Math.round(a.w * s)), h = Math.max(1, Math.round(a.h * s));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(a.img, 0, 0, w, h);
+    const data = ctx.getImageData(0, 0, w, h);
+    if (vec.mode !== 'color') {
+        const d = data.data;
+        for (let i = 0; i < d.length; i += 4) {
+            const y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            const v = vec.mode === 'bw' ? (y < vec.thresh ? 0 : 255) : y;
+            d[i] = d[i + 1] = d[i + 2] = v;
+        }
+    }
+    // Un lavoro nuovo interrompe quello in corso: il worker viene ricreato
+    if (vecWorker) vecWorker.terminate();
+    vecWorker = new Worker('framelab-worker.js');
+    const svg = await new Promise(resolve => {
+        vecWorker.onmessage = e => resolve(e.data?.svg ? e.data.svg : null);
+        vecWorker.onerror = () => resolve(null);
+        vecWorker.postMessage({ id: job, imgData: data, options: vectorOptions() });
+    });
+    if (job !== vecJob) return;
+    vecWorker.terminate(); vecWorker = null;
+    $('vecBusy').hidden = true;
+    if (!svg) { toast(T('Errore durante la conversione in SVG', 'Error while converting to SVG')); return; }
+    vecSvg = svg; vecForId = a.id;
+    const blob = new Blob([svg], { type: 'image/svg+xml' });
+    if (vecUrl) URL.revokeObjectURL(vecUrl);
+    vecUrl = URL.createObjectURL(blob);
+    $('vecImg').src = vecUrl;
+    $('vecSize').textContent = fmtBytes(blob.size);
+    $('vecPaths').textContent = (svg.match(/<path/g) || []).length.toLocaleString(LANG === 'en' ? 'en' : 'it');
+}
+bindChoice('vecMode', v => { vec.mode = v; $('vecColorsBox').hidden = v !== 'color'; $('vecThreshBox').hidden = v !== 'bw'; scheduleVector(); });
+bindChoice('vecDetail', v => { vec.detail = v; scheduleVector(); });
+$('vecColors').addEventListener('input', e => { vec.colors = +e.target.value; $('vecColorsVal').textContent = e.target.value; scheduleVector(); });
+$('vecThresh').addEventListener('input', e => { vec.thresh = +e.target.value; $('vecThreshVal').textContent = e.target.value; scheduleVector(); });
+const svgName = () => `${baseName(activeImg()?.name)}_vettoriale.svg`;
+$('vecSave').addEventListener('click', () => { if (vecSvg) saveBlob(new Blob([vecSvg], { type: 'image/svg+xml' }), svgName()); });
+$('vecShare').addEventListener('click', () => { if (vecSvg) saveBlob(new Blob([vecSvg], { type: 'image/svg+xml' }), svgName(), true); });
+$('vecCopy').addEventListener('click', () => { if (vecSvg) copyText(vecSvg, T('Codice SVG copiato', 'SVG code copied')); });
+
+// ---------------------------------------------------------------------------
+// Icone e favicon
+// ---------------------------------------------------------------------------
+const ICON_SIZES = [
+    { s: 16, it: 'Scheda del browser', en: 'Browser tab' }, { s: 32, it: 'Favicon', en: 'Favicon' }, { s: 48, it: 'Windows', en: 'Windows' },
+    { s: 64, it: 'Schermi ad alta densità', en: 'High-DPI screens' }, { s: 128, it: 'Store web', en: 'Web store' }, { s: 180, it: 'iPhone e iPad', en: 'iPhone and iPad' },
+    { s: 192, it: 'Android', en: 'Android' }, { s: 512, it: 'App installabile', en: 'Installable app' }
+];
+const ic = { shape: 'rounded', fit: 'cover', bg: 'transparent', pad: 0 };
+let icTimer = null;
+function iconCanvas(size) {
+    const a = activeImg();
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const ctx = c.getContext('2d');
+    const path = () => {
+        ctx.beginPath();
+        if (ic.shape === 'circle') ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+        else if (ic.shape === 'rounded' && ctx.roundRect) ctx.roundRect(0, 0, size, size, size * .22);
+        else ctx.rect(0, 0, size, size);
+    };
+    if (ic.bg !== 'transparent') { path(); ctx.fillStyle = ic.bg; ctx.fill(); }
+    ctx.save(); path(); ctx.clip();
+    const pad = size * ic.pad / 100, box = size - pad * 2;
+    const r = ic.fit === 'cover' ? Math.max(box / a.w, box / a.h) : Math.min(box / a.w, box / a.h);
+    const dw = a.w * r, dh = a.h * r;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(a.img, pad + (box - dw) / 2, pad + (box - dh) / 2, dw, dh);
+    ctx.restore();
+    return c;
+}
+function scheduleIcons() { clearTimeout(icTimer); icTimer = setTimeout(renderIcons, 120); }
+function renderIcons() {
+    if (!activeImg() || tool !== 'icons') return;
+    $('iconsGrid').innerHTML = ICON_SIZES.map(x => `<button type="button" class="icon-card" data-s="${x.s}"><div class="pv checker"><img src="${iconCanvas(x.s).toDataURL('image/png')}" alt="" style="width:${Math.min(64, x.s)}px;height:${Math.min(64, x.s)}px"></div><b>${x.s}×${x.s}</b><span>${T(x.it, x.en)}</span></button>`).join('');
+}
+function renderIconBg() {
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#1DB954';
+    const opts = [['transparent', T('Trasparente', 'Transparent')], ['#ffffff', T('Bianco', 'White')], ['#000000', T('Nero', 'Black')], ['#121212', 'Koda'], [accent, T('Colore di Koda', 'Koda color')]];
+    $('icBg').innerHTML = opts.map(([v, l]) => `<button type="button" class="swatch${v === 'transparent' ? ' none' : ''}" data-v="${v}" title="${l}" aria-label="${l}" aria-pressed="${ic.bg === v}" style="${v === 'transparent' ? '' : `background:${v}`}"></button>`).join('')
+        + `<input type="color" class="swatch" id="icBgPick" value="#6366f1" title="${T('Altro colore', 'Other color')}" aria-label="${T('Altro colore', 'Other color')}">`;
+    $('icBgPick').addEventListener('input', e => { ic.bg = e.target.value; $('icBg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', 'false')); scheduleIcons(); });
+}
+renderIconBg();
+bindChoice('icBg', v => { ic.bg = v; scheduleIcons(); });
+bindChoice('icShape', v => { ic.shape = v; scheduleIcons(); });
+bindChoice('icFit', v => { ic.fit = v; scheduleIcons(); });
+$('icPad').addEventListener('input', e => { ic.pad = +e.target.value; $('icPadVal').textContent = `${e.target.value}%`; scheduleIcons(); });
+$('iconsGrid').addEventListener('click', async e => {
+    const b = e.target.closest('[data-s]'); if (!b) return;
+    const s = +b.dataset.s;
+    const blob = await canvasToBlob(iconCanvas(s), 'image/png');
+    saveBlob(blob, `${baseName(activeImg().name)}-${s}x${s}.png`);
+});
+$('icZip').addEventListener('click', async () => {
+    if (!activeImg()) return;
+    const btn = $('icZip'); btn.disabled = true;
+    try {
+        const png = async s => new Uint8Array(await (await canvasToBlob(iconCanvas(s), 'image/png')).arrayBuffer());
+        const files = [];
+        for (const x of ICON_SIZES) files.push({ name: `icons/icon-${x.s}x${x.s}.png`, data: await png(x.s) });
+        files.push({ name: 'favicon.ico', data: makeIco([{ size: 16, bytes: await png(16) }, { size: 32, bytes: await png(32) }, { size: 48, bytes: await png(48) }]) });
+        files.push({ name: 'apple-touch-icon.png', data: await png(180) });
+        files.push({ name: 'icons/manifest-icons.json', data: JSON.stringify({ icons: [192, 512].map(s => ({ src: `icons/icon-${s}x${s}.png`, sizes: `${s}x${s}`, type: 'image/png' })) }, null, 2) });
+        files.push({ name: T('come-usarle.html', 'how-to-use.html'), data: [
+            `<!-- ${T('Incolla queste righe dentro <head> della tua pagina', 'Paste these lines inside the <head> of your page')} -->`,
+            '<link rel="icon" href="/favicon.ico" sizes="any">',
+            '<link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32x32.png">',
+            '<link rel="icon" type="image/png" sizes="16x16" href="/icons/icon-16x16.png">',
+            '<link rel="apple-touch-icon" href="/apple-touch-icon.png">', ''
+        ].join('\n') });
+        await saveBlob(await makeZip(files), `${baseName(activeImg().name)}-icone.zip`);
+    } catch (e) { toast(T('Non è stato possibile creare lo ZIP', 'Could not create the ZIP')); }
+    finally { btn.disabled = false; }
+});
+
+// ---------------------------------------------------------------------------
+// Base64
+// ---------------------------------------------------------------------------
+const b64 = { fmt: 'image/png', snip: 'raw', batch: 'json', text: '' };
+let b64Timer = null, b64Job = 0;
+const SHOW_MAX = 120000;
+async function imageDataUrl(im, fmt) {
+    const c = drawScaled(im.img, im.w, im.h, fmt, 'high');
+    const blob = await canvasToBlob(c, fmt, .9);
+    return new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+}
+const cssClass = name => 'img-' + baseName(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function snippet(dataUrl, im, kind) {
+    if (kind === 'html') return `<img src="${dataUrl}" alt="${esc(baseName(im.name))}" width="${im.w}" height="${im.h}">`;
+    if (kind === 'css') return `.${cssClass(im.name)} {\n  width: ${im.w}px;\n  height: ${im.h}px;\n  background-image: url("${dataUrl}");\n  background-size: contain;\n  background-repeat: no-repeat;\n}`;
+    return dataUrl;
+}
+function scheduleB64() { clearTimeout(b64Timer); b64Timer = setTimeout(renderB64, 120); }
+async function renderB64() {
+    const a = activeImg(); if (!a || tool !== 'base64') return;
+    const job = ++b64Job;
+    $('b64Out').value = T('Elaborazione…', 'Processing…');
+    const url = await imageDataUrl(a, b64.fmt);
+    if (job !== b64Job) return;
+    b64.text = snippet(url, a, b64.snip);
+    const long = b64.text.length > SHOW_MAX;
+    $('b64Out').value = long ? b64.text.slice(0, SHOW_MAX) + ' …' : b64.text;
+    $('b64Trunc').hidden = !long;
+    $('b64Stats').textContent = `${b64.text.length.toLocaleString(LANG === 'en' ? 'en' : 'it')} ${T('caratteri', 'characters')} · ${fmtBytes(b64.text.length)}`;
+}
+bindChoice('b64Fmt', v => { b64.fmt = v; scheduleB64(); });
+bindChoice('b64Snip', v => { b64.snip = v; scheduleB64(); });
+bindChoice('b64Batch', v => { b64.batch = v; });
+$('b64Copy').addEventListener('click', () => { if (b64.text) copyText(b64.text, T('Codice copiato', 'Code copied')); });
+async function buildBatchB64() {
+    const prog = $('b64Prog'); prog.hidden = false;
+    const items = [];
+    for (let i = 0; i < images.length; i++) {
+        const im = images[i];
+        items.push({ im, url: await imageDataUrl(im, b64.fmt) });
+        prog.firstElementChild.style.width = `${Math.round((i + 1) / images.length * 100)}%`;
+        await nextFrame();
+    }
+    setTimeout(() => { prog.hidden = true; }, 600);
+    const k = b64.batch;
+    if (k === 'json') return { text: JSON.stringify(items.map(({ im, url }) => ({ name: im.name, width: im.w, height: im.h, format: b64.fmt, dataUrl: url })), null, 2), ext: 'json', type: 'application/json' };
+    if (k === 'html') return { text: `<!DOCTYPE html>\n<html><head><meta charset="utf-8"><title>FrameLab</title></head><body>\n${items.map(({ im, url }) => snippet(url, im, 'html')).join('\n')}\n</body></html>\n`, ext: 'html', type: 'text/html' };
+    if (k === 'css') return { text: items.map(({ im, url }) => snippet(url, im, 'css')).join('\n\n') + '\n', ext: 'css', type: 'text/css' };
+    return { text: items.map(({ url }) => url).join('\n') + '\n', ext: 'txt', type: 'text/plain' };
+}
+$('b64BatchSave').addEventListener('click', async () => {
+    const btn = $('b64BatchSave'); btn.disabled = true;
+    try { const r = await buildBatchB64(); await saveBlob(new Blob([r.text], { type: r.type }), `framelab-base64.${r.ext}`); }
+    finally { btn.disabled = false; }
+});
+$('b64BatchCopy').addEventListener('click', async () => {
+    const btn = $('b64BatchCopy'); btn.disabled = true;
+    try { const r = await buildBatchB64(); await copyText(r.text, T(`Copiato il codice di ${images.length} immagini`, `Copied the code of ${images.length} images`)); }
+    finally { btn.disabled = false; }
+});
+
+// ---------------------------------------------------------------------------
+// Video: fotogrammi
+// ---------------------------------------------------------------------------
+const MAX_FRAMES = 300;
+const vid = { file: null, url: null, duration: 0, step: 1, fmt: 'image/jpeg', running: false, cancel: false };
+const frames = [];   // { t, blob, url, thumb }
+const player = $('player');
+
+async function fixDuration(v) {
+    // Alcuni video (es. registrazioni WebM) non dichiarano la durata finché non si arriva in fondo
+    if (Number.isFinite(v.duration) && v.duration > 0) return v.duration;
+    await new Promise(r => { const done = () => { v.removeEventListener('durationchange', done); r(); }; v.addEventListener('durationchange', done); v.currentTime = 1e7; setTimeout(done, 3000); });
+    v.currentTime = 0;
+    return Number.isFinite(v.duration) ? v.duration : 0;
+}
+async function openVideo(file) {
+    if (vid.running) { vid.cancel = true; await sleep(100); }
+    if (vid.url) URL.revokeObjectURL(vid.url);
+    vid.file = file; vid.url = URL.createObjectURL(file);
+    player.src = vid.url;
+    $('vidEmpty').hidden = true; $('vidWork').hidden = false;
+    $('vidInfo').innerHTML = `<dt>${T('Nome', 'Name')}</dt><dd>${esc(file.name)}</dd><dt>${T('Peso', 'Size')}</dt><dd>${fmtBytes(file.size)}</dd>`;
+    try {
+        await new Promise((res, rej) => { player.onloadedmetadata = res; player.onerror = () => rej(new Error('VIDEO')); });
+        vid.duration = await fixDuration(player);
+        $('vidInfo').innerHTML += `<dt>${T('Durata', 'Duration')}</dt><dd>${fmtTime(vid.duration)}</dd><dt>${T('Risoluzione', 'Resolution')}</dt><dd>${player.videoWidth}×${player.videoHeight}</dd>`;
+        updateEstimate();
+    } catch (e) {
+        toast(T('Questo video non si può aprire sul dispositivo', 'This video cannot be opened on this device'));
+        $('vidEmpty').hidden = false; $('vidWork').hidden = true;
+    }
+}
+function frameTimes() {
+    const d = vid.duration, out = [];
+    if (!(d > 0)) return out;
+    for (let t = 0; t <= d + 1e-6 && out.length < MAX_FRAMES; t += vid.step) out.push(Math.min(+t.toFixed(3), Math.max(0, d - 0.05)));
+    return out;
+}
+function updateEstimate() {
+    const total = vid.duration > 0 ? Math.floor(vid.duration / vid.step + 1e-6) + 1 : 0;
+    const n = Math.min(total, MAX_FRAMES);
+    $('vidEstimate').textContent = T(`Verranno estratti ${n} fotogrammi.`, `${n} frames will be extracted.`);
+    $('vidCapWarn').hidden = total <= MAX_FRAMES;
+    $('vidCapWarn').textContent = T(`Il video è lungo: mi fermo a ${MAX_FRAMES} fotogrammi (fino a ${fmtTime((MAX_FRAMES - 1) * vid.step)}). Scegli un intervallo più ampio per coprirlo tutto.`,
+        `The video is long: I'll stop at ${MAX_FRAMES} frames (up to ${fmtTime((MAX_FRAMES - 1) * vid.step)}). Pick a wider interval to cover all of it.`);
+}
+bindChoice('vidStep', v => { vid.step = +v; updateEstimate(); });
+bindChoice('vidFmt', v => { vid.fmt = v; });
+$('vidInput').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) openVideo(f); });
+bindDrop($('vidDrop'), 'video/', fs => openVideo(fs[0]));
+
+async function seekTo(v, t) {
+    if (Math.abs(v.currentTime - t) < 0.001 && v.readyState >= 2) return;
+    await new Promise(resolve => {
+        const done = () => { clearTimeout(timer); v.removeEventListener('seeked', done); resolve(); };
+        const timer = setTimeout(done, 5000);
+        v.addEventListener('seeked', done);
+        v.currentTime = t;
+    });
+    // "seeked" può arrivare prima che il nuovo fotogramma sia pronto: si aspetta che il
+    // browser lo consegni davvero, altrimenti si catturerebbe ancora quello precedente
+    if (v.requestVideoFrameCallback) await Promise.race([new Promise(r => v.requestVideoFrameCallback(() => r())), sleep(300)]);
+    else await sleep(80);
+}
+const THUMB_W = 240;
+async function captureFrame(v, t) {
+    const w = v.videoWidth, h = v.videoHeight;
+    const [cw, ch] = clampSize(w, h);
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    c.getContext('2d').drawImage(v, 0, 0, cw, ch);
+    const blob = await canvasToBlob(c, vid.fmt, .92);
+    const tc = document.createElement('canvas'); tc.width = THUMB_W; tc.height = Math.max(1, Math.round(THUMB_W * ch / cw));
+    tc.getContext('2d').drawImage(c, 0, 0, tc.width, tc.height);
+    const thumbBlob = await canvasToBlob(tc, 'image/jpeg', .72);
+    return { t, blob, url: URL.createObjectURL(blob), thumb: URL.createObjectURL(thumbBlob), w: cw, h: ch };
+}
+function clearFrames() {
+    frames.splice(0).forEach(f => { URL.revokeObjectURL(f.url); URL.revokeObjectURL(f.thumb); });
+    renderFrames();
+}
+function renderFrames() {
+    $('framesBox').hidden = !frames.length;
+    $('vidBadge').hidden = !frames.length; $('vidBadge').textContent = frames.length;
+    $('framesTitle').textContent = T(`Fotogrammi (${frames.length})`, `Frames (${frames.length})`);
+    $('frames').innerHTML = frames.map((f, i) => `<button type="button" class="frame" data-i="${i}" style="aspect-ratio:${f.w} / ${f.h}"><img src="${f.thumb}" alt="" loading="lazy"><span>${fmtTime(f.t, vid.step < 1)}</span></button>`).join('');
+}
+function appendFrameTile(f, i) {
+    $('framesBox').hidden = false;
+    $('framesTitle').textContent = T(`Fotogrammi (${frames.length})`, `Frames (${frames.length})`);
+    $('vidBadge').hidden = false; $('vidBadge').textContent = frames.length;
+    $('frames').insertAdjacentHTML('beforeend', `<button type="button" class="frame" data-i="${i}" style="aspect-ratio:${f.w} / ${f.h}"><img src="${f.thumb}" alt="" loading="lazy"><span>${fmtTime(f.t, vid.step < 1)}</span></button>`);
+}
+async function extractFrames() {
+    if (vid.running || !vid.url) return;
+    const times = frameTimes();
+    if (!times.length) { toast(T('Durata del video non disponibile', 'Video duration not available')); return; }
+    if (frames.length && !(await askModal(T('Sostituire i fotogrammi?', 'Replace the frames?'), T('I fotogrammi già estratti verranno sostituiti da quelli nuovi.', 'The frames already extracted will be replaced by the new ones.'), T('Sostituisci', 'Replace')))) return;
+    clearFrames();
+    vid.running = true; vid.cancel = false;
+    player.pause();
+    $('vidStart').hidden = true; $('vidStop').hidden = false; $('vidProgBox').hidden = false;
+    const bar = $('vidProg').firstElementChild;
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = vid.url;
+    try {
+        await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('VIDEO')); setTimeout(res, 8000); });
+        for (let i = 0; i < times.length; i++) {
+            if (vid.cancel) break;
+            await seekTo(v, times[i]);
+            const f = await captureFrame(v, times[i]);
+            frames.push(f); appendFrameTile(f, frames.length - 1);
+            bar.style.width = `${Math.round((i + 1) / times.length * 100)}%`;
+            $('vidProgText').textContent = T(`Fotogramma ${i + 1} di ${times.length}`, `Frame ${i + 1} of ${times.length}`);
+        }
+        toast(vid.cancel ? T(`Interrotto: ${frames.length} fotogrammi`, `Stopped: ${frames.length} frames`) : T(`Fatto: ${frames.length} fotogrammi`, `Done: ${frames.length} frames`));
+    } catch (e) {
+        toast(T('Non riesco a leggere i fotogrammi di questo video', 'Cannot read the frames of this video'));
+    } finally {
+        v.removeAttribute('src'); v.load();
+        vid.running = false;
+        $('vidStart').hidden = false; $('vidStop').hidden = true;
+        setTimeout(() => { $('vidProgBox').hidden = true; bar.style.width = '0'; }, 900);
+    }
+}
+$('vidStart').addEventListener('click', extractFrames);
+$('vidStop').addEventListener('click', () => { vid.cancel = true; });
+$('vidGrab').addEventListener('click', async () => {
+    if (!player.videoWidth) return;
+    player.pause();
+    const f = await captureFrame(player, player.currentTime);
+    frames.push(f); frames.sort((x, y) => x.t - y.t);
+    renderFrames();
+    toast(T(`Catturato a ${fmtTime(f.t, true)}`, `Captured at ${fmtTime(f.t, true)}`));
+});
+$('framesClear').addEventListener('click', async () => {
+    if (await askModal(T('Svuotare i fotogrammi?', 'Clear the frames?'), T('Verranno tolti tutti i fotogrammi estratti.', 'All extracted frames will be removed.'), T('Svuota', 'Clear'), true)) clearFrames();
+});
+const frameName = (f, i) => `${baseName(vid.file?.name || 'video')}_${String(i + 1).padStart(3, '0')}_${fmtTime(f.t, vid.step < 1).replace(':', '-')}.${EXT[f.blob.type] || 'jpg'}`;
+$('framesZip').addEventListener('click', async () => {
+    if (!frames.length) return;
+    const btn = $('framesZip'); btn.disabled = true;
+    try { await saveBlob(await makeZip(frames.map((f, i) => ({ name: frameName(f, i), data: f.blob }))), `${baseName(vid.file?.name || 'video')}_fotogrammi.zip`); }
+    catch (e) { toast(T('Non è stato possibile creare lo ZIP', 'Could not create the ZIP')); }
+    finally { btn.disabled = false; }
+});
+let pdfLibP = null;
+const loadScript = src => new Promise((resolve, reject) => { const s = document.createElement('script'); s.src = src; s.onload = resolve; s.onerror = () => reject(new Error('SCRIPT')); document.head.appendChild(s); });
+const ensurePdfLib = () => pdfLibP ||= loadScript('../vendor/pdf-lib/pdf-lib.min.js').then(() => window.PDFLib).catch(e => { pdfLibP = null; throw e; });
+$('framesPdf').addEventListener('click', async () => {
+    if (!frames.length) return;
+    const btn = $('framesPdf'); btn.disabled = true;
+    try {
+        const { PDFDocument } = await ensurePdfLib();
+        const pdf = await PDFDocument.create();
+        for (const f of frames) {
+            let bytes = new Uint8Array(await f.blob.arrayBuffer());
+            if (f.blob.type !== 'image/jpeg') {   // nel PDF le foto pesano molto meno in JPEG
+                const im = await loadImg(f.url);
+                bytes = new Uint8Array(await (await canvasToBlob(drawScaled(im, f.w, f.h, 'image/jpeg', 'high'), 'image/jpeg', .9)).arrayBuffer());
+            }
+            const img = await pdf.embedJpg(bytes);
+            // Pagina della stessa forma del fotogramma, lato lungo come un A4 orizzontale
+            const k = 842 / Math.max(f.w, f.h), pw = f.w * k, ph = f.h * k;
+            pdf.addPage([pw, ph]).drawImage(img, { x: 0, y: 0, width: pw, height: ph });
+            await nextFrame();
+        }
+        pdf.setTitle(baseName(vid.file?.name || 'video')); pdf.setCreator('FrameLab · Koda');
+        await saveBlob(new Blob([await pdf.save()], { type: 'application/pdf' }), `${baseName(vid.file?.name || 'video')}_fotogrammi.pdf`);
+    } catch (e) { toast(T('Non è stato possibile creare il PDF', 'Could not create the PDF')); }
+    finally { btn.disabled = false; }
+});
+$('framesToImages').addEventListener('click', async () => {
+    if (!frames.length) return;
+    const btn = $('framesToImages'); btn.disabled = true;
+    try {
+        const n = await addImageBlobs(frames.map((f, i) => ({ blob: f.blob, name: frameName(f, i) })));
+        showView('images');
+        toast(T(`${n} fotogrammi aggiunti a Immagini`, `${n} frames added to Images`));
+    } finally { btn.disabled = false; }
+});
+
+// Visore del fotogramma
+let viewerIdx = -1;
+function openViewer(i) {
+    const f = frames[i]; if (!f) return;
+    viewerIdx = i;
+    $('viewerImg').src = f.url;
+    $('viewerTitle').textContent = `${fmtTime(f.t, true)} · ${f.w}×${f.h}`;
+    if ($('viewer').hidden) { $('viewer').hidden = false; history.pushState({ flView: currentView, flViewer: true }, ''); }
+}
+function closeViewer(fromHistory = false) {
+    if ($('viewer').hidden) return;
+    $('viewer').hidden = true; viewerIdx = -1;
+    if (!fromHistory && history.state?.flViewer) history.back();
+}
+$('frames').addEventListener('click', e => { const b = e.target.closest('.frame'); if (b) openViewer(+b.dataset.i); });
+$('viewerClose').addEventListener('click', () => closeViewer());
+$('viewerSave').addEventListener('click', () => { const f = frames[viewerIdx]; if (f) saveBlob(f.blob, frameName(f, viewerIdx)); });
+$('viewerShare').addEventListener('click', () => { const f = frames[viewerIdx]; if (f) saveBlob(f.blob, frameName(f, viewerIdx), true); });
+$('viewerDelete').addEventListener('click', () => {
+    const [f] = frames.splice(viewerIdx, 1);
+    if (f) { URL.revokeObjectURL(f.url); URL.revokeObjectURL(f.thumb); }
+    renderFrames();
+    if (frames.length) openViewer(Math.min(viewerIdx, frames.length - 1)); else closeViewer();
+});
+
+// ---------------------------------------------------------------------------
+// Navigazione: barra in basso, indietro (anche quello del telefono)
+// ---------------------------------------------------------------------------
+const IN_KODA = window.parent !== window;
+const TITLES = { images: 'FrameLab', video: T('Fotogrammi dai video', 'Frames from videos') };
+let currentView = 'images';
+function showView(view, updateHistory = true) {
+    if (updateHistory && view !== currentView) {
+        if (view === 'images' && history.state?.flView === 'video') { history.back(); return; }
+        history.pushState({ flView: view }, '');
+    }
+    currentView = view;
+    document.querySelectorAll('.view').forEach(v => { v.hidden = v.dataset.view !== view; });
+    document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === view));
+    $('viewTitle').textContent = TITLES[view];
+    $('appBack').hidden = view === 'images' && !IN_KODA;
+    if (view === 'images') runTool(); else player.pause?.();
+    window.scrollTo(0, 0);
+}
+window.addEventListener('popstate', e => {
+    const st = e.state || {};
+    if (!$('modal').hidden) { $('modalNo').click(); return; }
+    if (!$('viewer').hidden && !st.flViewer) { closeViewer(true); return; }
+    const v = st.flView || 'images';
+    if (v !== currentView) showView(v, false);
+});
+document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('click', () => showView(b.dataset.tab)));
+$('appBack').addEventListener('click', () => {
+    if (currentView !== 'images') { showView('images'); return; }
+    try { window.parent.postMessage({ type: 'koda-close-app', depth: 0 }, location.origin); } catch (e) { /* noop */ }
+});
+
+// Avvio
+$('appBack').hidden = !IN_KODA;
+updateEstimate();
+window.__framelab = { images, frames, rs, vec, ic, b64, vid, addImageBlobs, renderResize, renderVector, renderIcons, renderB64, makeZip, makeIco, openVideo, extractFrames, showView, get vecSvg() { return vecSvg; }, setTool: t => document.querySelector(`[data-tool="${t}"]`).click() };
+</script>
+</body>
+</html>

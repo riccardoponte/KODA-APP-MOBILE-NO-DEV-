@@ -7,7 +7,7 @@
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v138';
+const CACHE_VERSION = 'koda-v139';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 // Librerie, font e modelli OCR locali (cartella vendor/): cambiano solo quando si aggiorna una libreria.
@@ -31,6 +31,9 @@ const APP_SHELL = [
     './apps/markitdown-icon.svg',
     './apps/craftpdf.html',
     './apps/craftpdf-icon.svg',
+    './apps/framelab.html',
+    './apps/framelab-icon.svg',
+    './apps/framelab-worker.js',
     './apps/qradar.html',
     './apps/qradar-icon.svg',
     './apps/allenamento-icon.svg',
@@ -77,6 +80,7 @@ const OFFLINE_LIBS = [
     './vendor/firebase/firebase-auth.js',
     './vendor/qrcode-generator/qrcode.min.js',
     './vendor/zxing/index.min.js',
+    './vendor/imagetracerjs/imagetracer.js',
     './vendor/pdf-lib/pdf-lib.min.js',
     './vendor/pdfjs/pdf.min.mjs',
     './vendor/pdfjs/pdf.worker.min.mjs',
@@ -184,6 +188,8 @@ self.addEventListener('fetch', (event) => {
             '/js/extras.js',
             '/apps/markdown.html',
             '/apps/craftpdf.html',
+            '/apps/framelab.html',
+            '/apps/framelab-worker.js',
             '/apps/qradar.html',
             '/manifest.json'
         ].some(path => url.pathname.endsWith(path)) ||

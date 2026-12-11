@@ -16,6 +16,7 @@ sono copiati qui e pubblicati insieme al sito. Restano esterni solo i contenuti
 | `ppocr-v5/` | Modelli PaddleOCR v5 (ogkalu/ppocr-v5-onnx) | — | Apache-2.0 | Doc2MD (OCR) |
 | `qrcode-generator/` | qrcode-generator | 1.4.4 | MIT | QRadar |
 | `zxing/` | ZXing (@zxing/library) | 0.21.3 | Apache-2.0 | QRadar |
+| `imagetracerjs/` | ImageTracer | 1.2.6 | Unlicense (pubblico dominio) | FrameLab (vettoriale SVG) |
 
 ## Aggiornare una libreria
 
