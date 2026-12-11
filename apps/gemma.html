@@ -310,7 +310,7 @@
             <div class="composer-inner">
                 <div class="pending" id="pending" hidden></div>
                 <div class="row">
-                    <button type="button" class="round soft" id="attachBtn" aria-label="Allega"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+                    <button type="button" class="round soft" id="attachBtn" aria-label="Allega"><svg class="i" viewBox="0 0 24 24"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>
                     <textarea id="input" rows="1" placeholder="Chiedi a Gemma…" enterkeyhint="send"></textarea>
                     <button type="button" class="round soft" id="micBtn" aria-label="Registra un audio"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></button>
                     <button type="button" class="round send" id="sendBtn" aria-label="Invia" disabled><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -412,6 +412,8 @@ window.addEventListener('storage', e => {
     if (e.key === 'koda-lang') location.reload();
 });
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.type === 'koda-theme') applyTheme(); });
+// Tornando su Gemma.AI la conversazione si ricrea: un'altra app (Scriba.AI) può aver usato lo stesso motore
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') st.convFor = null; });
 const EN = {
     hint: 'Runs on your phone: answers may contain mistakes.', attImage: 'Photo', attImageD: 'Ask questions about an image', attAudio: 'Audio file',
     attAudioD: 'Transcribe or summarize (up to 10 min)', attFile: 'Document', attFileD: 'PDF, CSV, TXT, MD, JSON', newChat: 'New chat', models: 'Models', settings: 'Settings', tabChat: 'Chat', tabHistory: 'History'
@@ -459,6 +461,8 @@ const MODEL_INFO = {
     'qwen2.5-1.5b': { desc: T('Solo testo, il più leggero.', 'Text only, the lightest.') }
 };
 const st = { models: [], ramGb: 0, freeBytes: 0, loaded: null, backend: null, loading: null, convFor: null, generating: false, supported: true };
+// Turno di generazione: `activeTurn` scarta gli eventi di un turno vecchio (utile dopo un'interruzione)
+let turnSeq = 0, activeTurn = 0, stopAsked = false, stopWatchdog = null;
 const waiters = [];   // promesse in attesa di un evento
 function waitFor(evs, timeout = 0) {
     return new Promise((resolve, reject) => {
@@ -470,6 +474,8 @@ function waitFor(evs, timeout = 0) {
 function call(op, o = {}) { NATIVE?.call(op, o); }
 NATIVE?.on(d => {
     if (!d || d.kind !== 'llm') return;
+    // Eventi di un turno già chiuso (per esempio dopo "Interrompi"): si ignorano, così non toccano la nuova risposta
+    if (d.gen != null && d.gen !== activeTurn) return;
     switch (d.ev) {
         case 'status':
             Object.assign(st, { models: d.models || [], ramGb: d.ramGb || 0, freeBytes: d.freeBytes || 0, loaded: d.loaded, backend: d.backend, supported: d.supported !== false });
@@ -1162,7 +1168,7 @@ async function micDenied() {
 }
 $('micBtn').addEventListener('click', toggleRecord);
 
-// Menu "+"
+// Menu degli allegati
 function closeMenu() { $('attachMenu').hidden = true; }
 $('attachBtn').addEventListener('click', e => {
     e.stopPropagation();
@@ -1192,8 +1198,15 @@ function updateComposer() {
         b.disabled = !(input.value.trim() || pending.length);
     }
 }
-let stopAsked = false;
-$('sendBtn').addEventListener('click', () => { if (st.generating) { stopAsked = true; call('stop'); } else sendMessage(); });
+// Interruzione: si ferma il motore e, se non risponde, la risposta si chiude lo stesso dopo poco
+function stopGeneration() {
+    if (!st.generating || stopAsked) return;
+    stopAsked = true;
+    call('stop');
+    clearTimeout(stopWatchdog);
+    stopWatchdog = setTimeout(() => { if (st.generating && stopAsked) onDone(true); }, 1500);
+}
+$('sendBtn').addEventListener('click', () => { if (st.generating) stopGeneration(); else sendMessage(); });
 
 // Prompt da inviare: testo dell'utente + contenuto dei file allegati
 function promptText(m) {
@@ -1209,7 +1222,7 @@ function promptText(m) {
 function historyFor(messages) {
     const out = []; let chars = 0;
     for (let i = messages.length - 1; i >= 0; i--) {
-        const m = messages[i]; if (m.error) continue;
+        const m = messages[i]; if (m.error || m.stopped) continue;   // una risposta interrotta non entra nella cronologia
         let text = m.role === 'user' ? promptText(m) : m.text;
         if (m.role === 'user' && m.attachments?.some(a => a.kind !== 'file')) text = `${text}\n${T('[allegato non più disponibile: foto o audio]', '[attachment no longer available: photo or audio]')}`;
         if (!text) continue;
@@ -1249,7 +1262,14 @@ let answer = null, t0 = 0, firstTokenAt = 0;
 const mediaCache = new Map();
 let expectAudio = false;
 async function sendMessage(regen = false) {
-    if (st.generating) return;
+    // Se l'interruzione non ha ancora chiuso la risposta, la si chiude qui: il nuovo messaggio parte lo stesso
+    if (st.generating) {
+        if (stopAsked) onDone(true);
+        if (st.generating) return;
+    }
+    stopAsked = false;
+    clearTimeout(stopWatchdog); stopWatchdog = null;
+    activeTurn = ++turnSeq;
     let userMsg;
     if (!regen) {
         const text = input.value.trim();
@@ -1275,7 +1295,7 @@ async function sendMessage(regen = false) {
     if (longAudio) { await answerLongAudio(userMsg, longAudio, media, before); return; }
     t0 = performance.now(); firstTokenAt = 0;
     expectAudio = media.some(a => a.kind === 'audio');
-    call('send', { text: promptText(userMsg), images: media.filter(a => a.kind === 'image').map(a => a.data), audio: media.find(a => a.kind === 'audio')?.data || '' });
+    call('send', { text: promptText(userMsg), images: media.filter(a => a.kind === 'image').map(a => a.data), audio: media.find(a => a.kind === 'audio')?.data || '', gen: activeTurn });
 }
 
 // Audio più lunghi di 30 s: Gemma ascolta i pezzi uno dopo l'altro (ognuno in una conversazione a parte,
@@ -1289,7 +1309,7 @@ function listenOnce(chunk) {
             add: tok => { text = text && tok.startsWith(text) ? tok : text + tok; },
             finish: (stopped, failed) => { collector = null; resolve({ text: text.trim(), stopped, failed }); }
         };
-        call('send', { text: T('Trascrivi parola per parola questo audio. Scrivi solo il testo.', 'Transcribe this audio word for word. Write only the text.'), audio: chunk });
+        call('send', { text: T('Trascrivi parola per parola questo audio. Scrivi solo il testo.', 'Transcribe this audio word for word. Write only the text.'), audio: chunk, gen: activeTurn });
     });
 }
 async function answerLongAudio(userMsg, audio, media, before) {
@@ -1321,9 +1341,10 @@ async function answerLongAudio(userMsg, audio, media, before) {
     if (!(await ensureConversation(historyFor(before)))) return failAnswer(T('Errore nella conversazione.', 'Conversation error.'));
     answer.status = '';
     firstTokenAt = 0;
-    call('send', { text: promptText(userMsg), images: media.filter(a => a.kind === 'image').map(a => a.data), audio: '' });
+    call('send', { text: promptText(userMsg), images: media.filter(a => a.kind === 'image').map(a => a.data), audio: '', gen: activeTurn });
 }
 function failAnswer(text) {
+    clearTimeout(stopWatchdog); stopWatchdog = null; stopAsked = false;
     if (answer) { answer.streaming = false; answer.error = text; }
     st.generating = false; updateComposer(); updateLast(); persistCurrent();
 }
@@ -1335,8 +1356,14 @@ function onToken(tok) {
     updateLast();
 }
 function onDone(stopped) {
-    if (!answer) return;
+    clearTimeout(stopWatchdog); stopWatchdog = null;
+    if (stopped) {
+        stopAsked = false;
+        st.convFor = null;   // dopo un'interruzione la conversazione nativa può restare a metà: si ricrea al messaggio dopo
+    }
+    if (!answer) { if (stopped) { st.generating = false; updateComposer(); } return; }
     answer.streaming = false;
+    answer.stopped = !!stopped;
     const secs = (performance.now() - (firstTokenAt || t0)) / 1000, words = answer.text.split(/\s+/).filter(Boolean).length;
     answer.meta = stopped ? T('Interrotta', 'Stopped') : secs > 0.5 && words > 3 ? `${Math.round(words / secs * 10) / 10} ${T('parole/s', 'words/s')}` : '';
     if (answer.text && !stopped) { const u = current.messages[current.messages.indexOf(answer) - 1]; const kind = u?.role === 'user' ? wantsFile(u.text) : null; if (kind) answer.file = kind; }

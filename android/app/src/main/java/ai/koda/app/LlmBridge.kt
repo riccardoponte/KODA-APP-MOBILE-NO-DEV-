@@ -271,6 +271,8 @@ object LlmBridge {
     }
 
     private fun send(msg: JSONObject) {
+        // Numero del turno: torna con ogni evento, così la pagina scarta quelli di un turno già interrotto
+        val gen = msg.optInt("gen", 0)
         exec.execute {
             val conv = conversation ?: run { emit("error", JSONObject().put("code", "noconversation")); return@execute }
             val contents = mutableListOf<Content>()
@@ -289,27 +291,30 @@ object LlmBridge {
             if (contents.isEmpty()) return@execute
             // Conferma alla pagina cosa riceve il modello (utile se un allegato si perde per strada)
             Log.i(TAG, "Invio: $imageCount immagini, audio $audioBytes byte, testo ${text.length} caratteri")
-            emit("sent", JSONObject().put("images", imageCount).put("audioBytes", audioBytes))
+            emit("sent", JSONObject().put("images", imageCount).put("audioBytes", audioBytes).put("gen", gen))
             generating = true
             try {
                 conv.sendMessageAsync(Contents.of(contents), object : MessageCallback {
-                    override fun onMessage(message: Message) { emit("token", JSONObject().put("text", message.toString())) }
-                    override fun onDone() { generating = false; emit("done") }
+                    override fun onMessage(message: Message) { emit("token", JSONObject().put("text", message.toString()).put("gen", gen)) }
+                    override fun onDone() { generating = false; emit("done", JSONObject().put("gen", gen)) }
                     override fun onError(throwable: Throwable) {
                         generating = false
-                        if (throwable is java.util.concurrent.CancellationException) emit("done", JSONObject().put("stopped", true))
-                        else emit("error", JSONObject().put("code", "generate").put("message", throwable.message ?: ""))
+                        if (throwable is java.util.concurrent.CancellationException) emit("done", JSONObject().put("stopped", true).put("gen", gen))
+                        else emit("error", JSONObject().put("code", "generate").put("message", throwable.message ?: "").put("gen", gen))
                     }
                 })
             } catch (t: Throwable) {
                 generating = false
-                emit("error", JSONObject().put("code", "generate").put("message", t.message ?: ""))
+                emit("error", JSONObject().put("code", "generate").put("message", t.message ?: "").put("gen", gen))
             }
         }
     }
 
     private fun stop() {
-        // Fuori dalla coda: deve poter interrompere la generazione in corso
+        // Fuori dalla coda: deve poter interrompere la generazione in corso.
+        // Dopo l'interruzione la conversazione non è più affidabile, quindi la pagina ne crea una nuova
+        // (reset) al messaggio successivo: qui basta fermare il motore.
+        generating = false
         runCatching { conversation?.cancelProcess() }
     }
 
