@@ -194,8 +194,6 @@
             </div>
             <div class="opt-label" id="styleLabel">Tipo di prompt</div>
             <div class="seg" id="styleSeg"></div>
-            <div class="opt-label" id="langLabel">Lingua del prompt</div>
-            <div class="seg small" id="langSeg"></div>
             <button type="button" class="go" id="goBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/></svg><span id="goLabel">Ottimizza</span></button>
             <div id="engineNote"></div>
             <div id="result"></div>
@@ -308,7 +306,7 @@ function shareText(text) { if (navigator.share) navigator.share({ text }).catch(
 // Testi dell'interfaccia in inglese
 if (LANG === 'en') {
     const en = {
-        optLead: 'Describe what you want: Gemma turns it into a clear, complete prompt, ready for any AI.', clearLabel: 'Clear', styleLabel: 'Prompt type', langLabel: 'Prompt language',
+        optLead: 'Describe what you want: Gemma turns it into a clear, complete prompt, ready for any AI.', clearLabel: 'Clear', styleLabel: 'Prompt type',
         goLabel: 'Optimize', libTitle: 'Library', libLead: 'Ready-made prompts to fill in: copy them, save them or let Gemma improve them.', savedTitle: 'My prompts',
         savedLead: 'Prompts you optimized or saved from the library. They stay on this device only.', tabOpt: 'Optimize', tabLib: 'Library', tabSaved: 'Saved'
     };
@@ -395,12 +393,27 @@ Mantieni la lunghezza tra 200 e 300 parole, così che la lettura risulti fluida 
 
 7. RIFERIMENTI
 Intreccia dettagli dell'immaginario del Polo Nord: il profumo dei biscotti di Mamma Natale, il grande libro dei bambini buoni, gli elfi tra fiocchi e carta colorata e le renne pronte al volo. Concludi richiamando la tradizione di lasciare latte, biscotti e qualche carota per le renne.`;
+// Lingua della richiesta: italiano o inglese riconosciuti dalle parole più comuni; altre lingue ('other') si lasciano al modello
+const LANG_WORDS = {
+    it: 'il lo la i gli le un di da in con per tra fra che non è sono ti ci gli del della dei delle nel nella al alla come più anche ma se perché questo questa scrivi crea fammi voglio mio mia per un sul post lettera'.split(' '),
+    en: 'the a an of to in on for with and or but is are be it this that my your me you i we write create make want about from as at by post letter how what please'.split(' '),
+    other: 'el los las una por para con que es del y de en le les des est pour avec une der die das und ist nicht mit für ein eine zu um o os um uma não são'.split(' ')
+};
+function detectLang(text) {
+    const words = norm(text).match(/[a-z']+/g) || [];
+    const score = k => { const list = new Set(LANG_WORDS[k].map(norm)); return words.reduce((n, w) => n + (list.has(w) ? 1 : 0), 0); };
+    const it = score('it'), en = score('en'), other = score('other');
+    if (!words.length || (it === 0 && en === 0 && other === 0)) return LANG;
+    if (other > it && other > en) return 'other';
+    return it >= en ? (it === en ? LANG : 'it') : 'en';
+}
 function buildRequest(text, style, outLang) {
-    const it = LANG === 'it', langName = outLang === 'en' ? (it ? 'inglese' : 'English') : (it ? 'italiano' : 'Italian');
+    const it = LANG === 'it';
+    const langName = outLang === 'en' ? (it ? 'inglese' : 'English') : outLang === 'it' ? (it ? 'italiano' : 'Italian') : (it ? 'la stessa lingua in cui è scritta la richiesta' : 'the same language the request is written in');
     if (style === 'structured') {
         return it
-            ? `ESEMPIO\nRichiesta: "${EXAMPLE_REQ}"\nPrompt ottimizzato:\n${EXAMPLE_IT}\n\nORA TOCCA A TE\nRichiesta: "${text}"\nScrivi solo il prompt ottimizzato per questa richiesta, in ${langName}, nei 7 punti con lo stesso livello di dettaglio dell'esempio, con tutti i dettagli compilati (nessun segnaposto tra parentesi quadre)${outLang === 'en' ? ' (titoli in inglese: 1. ROLE, 2. AUDIENCE, 3. CONTENT TYPE, 4. OBJECTIVE, 5. TONE, 6. CONSTRAINTS, 7. REFERENCES)' : ''}. Non svolgere il compito e non copiare i contenuti dell'esempio.`
-            : `EXAMPLE (in Italian, for the level of detail)\nRequest: "${EXAMPLE_REQ}"\nOptimized prompt:\n${EXAMPLE_IT}\n\nYOUR TURN\nRequest: "${text}"\nWrite only the optimized prompt for this request, in ${langName}, in the 7 points with the same level of detail as the example, with every detail filled in (no placeholders in square brackets)${outLang === 'it' ? ' (Italian headings: 1. RUOLO, 2. PUBBLICO, 3. TIPO DI CONTENUTO, 4. OBIETTIVO, 5. TONO, 6. VINCOLI, 7. RIFERIMENTI)' : ''}. Do not perform the task and do not copy the example's content.`;
+            ? `ESEMPIO\nRichiesta: "${EXAMPLE_REQ}"\nPrompt ottimizzato:\n${EXAMPLE_IT}\n\nORA TOCCA A TE\nRichiesta: "${text}"\nScrivi solo il prompt ottimizzato per questa richiesta, in ${langName}, nei 7 punti con lo stesso livello di dettaglio dell'esempio, con tutti i dettagli compilati (nessun segnaposto tra parentesi quadre)${outLang === 'en' ? ' (titoli in inglese: 1. ROLE, 2. AUDIENCE, 3. CONTENT TYPE, 4. OBJECTIVE, 5. TONE, 6. CONSTRAINTS, 7. REFERENCES)' : outLang === 'other' ? ' (titoli tradotti nella stessa lingua)' : ''}. Non svolgere il compito e non copiare i contenuti dell'esempio.`
+            : `EXAMPLE (in Italian, for the level of detail)\nRequest: "${EXAMPLE_REQ}"\nOptimized prompt:\n${EXAMPLE_IT}\n\nYOUR TURN\nRequest: "${text}"\nWrite only the optimized prompt for this request, in ${langName}, in the 7 points with the same level of detail as the example, with every detail filled in (no placeholders in square brackets)${outLang === 'it' ? ' (Italian headings: 1. RUOLO, 2. PUBBLICO, 3. TIPO DI CONTENUTO, 4. OBIETTIVO, 5. TONO, 6. CONSTRAINTS, 7. RIFERIMENTI)'.replace('CONSTRAINTS', 'VINCOLI') : outLang === 'other' ? ' (headings translated into that language)' : ''}. Do not perform the task and do not copy the example's content.`;
     }
     return it
         ? `Richiesta: "${text}"\nScrivi il prompt in ${langName}.`
@@ -412,7 +425,7 @@ function cleanResult(raw, style, outLang) {
     t = t.replace(/^```[a-z]*\n?|```$/gim, '').trim();
     t = t.replace(/^(?:ecco|here is|here's)[^\n]{0,80}:\s*\n+/i, '').trim();
     t = t.replace(/\*\*/g, '').replace(/^#{1,4}\s*/gm, '');
-    if (style === 'structured') {
+    if (style === 'structured' && outLang !== 'other') {
         const labels = SECTIONS[outLang === 'en' ? 'en' : 'it'];
         t = t.split('\n').map(line => {
             const m = line.match(/^\s*([1-7])\s*[.)]\s*([^:\n]{2,40})(?::\s*(.*))?$/);
@@ -432,6 +445,7 @@ function cleanResult(raw, style, outLang) {
 }
 // Senza modello (sito web o nessun modello scaricato) si prepara una bozza a 7 punti da completare
 function draftWithoutModel(text, outLang) {
+    if (outLang === 'other') outLang = LANG;
     const en = outLang === 'en', L = SECTIONS[en ? 'en' : 'it'], req = text.trim().replace(/\s+/g, ' ');
     const body = en ? [
         `Act as an expert in [Field] with solid experience in tasks like this one.`,
@@ -536,14 +550,12 @@ const STYLES = [
     { id: 'image', it: ['Immagine', 'Per generatori di foto'], en: ['Image', 'For image generators'] }
 ];
 const opts = (() => { try { return JSON.parse(store('prompt-optimizer-opts') || '{}'); } catch (e) { return {}; } })();
-opts.style ||= 'structured'; opts.lang ||= LANG;
+opts.style ||= 'structured'; delete opts.lang;
 const saveOpts = () => { try { localStorage.setItem('prompt-optimizer-opts', JSON.stringify(opts)); } catch (e) { /* noop */ } };
 function renderOptions() {
     $('styleSeg').innerHTML = STYLES.map(s => { const [t, d] = s[LANG]; return `<button type="button" data-style="${s.id}" aria-pressed="${opts.style === s.id}"><b>${t}</b><small>${d}</small></button>`; }).join('');
-    $('langSeg').innerHTML = [['it', 'Italiano'], ['en', 'English']].map(([id, name]) => `<button type="button" data-lang="${id}" aria-pressed="${opts.lang === id}">${name}</button>`).join('');
 }
 $('styleSeg').addEventListener('click', e => { const b = e.target.closest('[data-style]'); if (!b) return; opts.style = b.dataset.style; saveOpts(); renderOptions(); });
-$('langSeg').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (!b) return; opts.lang = b.dataset.lang; saveOpts(); renderOptions(); });
 const input = $('input');
 function onInput() {
     $('count').textContent = `${input.value.length} / 4000`;
@@ -584,7 +596,6 @@ function renderResult() {
             <button type="button" class="chip-btn primary" data-act="copy"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>${T('Copia', 'Copy')}</button>
             <button type="button" class="chip-btn" data-act="save"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>${r.savedId ? T('Salvato', 'Saved') : T('Salva', 'Save')}</button>
             <button type="button" class="chip-btn" data-act="share"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>${T('Condividi', 'Share')}</button>
-            ${r.ai !== false ? `<button type="button" class="chip-btn" data-act="again"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5"/></svg>${T('Rigenera', 'Regenerate')}</button>` : ''}
         </div>` : '';
         box.innerHTML = `<div class="result">${head}${body}${actions}</div>`;
         if (!r.done) { const v = $('view-optimize'); v.scrollTop = v.scrollHeight; }
@@ -595,7 +606,6 @@ $('result').addEventListener('click', e => {
     const act = b.dataset.act;
     if (act === 'copy') copyText(current.text);
     if (act === 'share') shareText(current.text);
-    if (act === 'again') optimize(current.request);
     if (act === 'save' && !current.savedId) {
         current.savedId = addSaved({ title: titleFrom(current.request), text: current.text, original: current.request, style: current.style });
         toast(T('Salvato nei tuoi prompt', 'Saved to your prompts')); renderResult();
@@ -616,7 +626,7 @@ async function optimize(text) {
     text = String(text || '').trim();
     if (!text || busy) return;
     input.blur();
-    const style = opts.style, outLang = opts.lang, t0 = performance.now();
+    const style = opts.style, outLang = detectLang(text), t0 = performance.now();
     current = { request: text, style, lang: outLang, text: '', done: false, status: T('Preparo il prompt…', 'Preparing the prompt…') };
     setBusy(true); stopAsked = false; renderResult();
     // Senza AI: bozza preparata dal codice
@@ -672,12 +682,14 @@ async function optimize(text) {
     setBusy(false); renderResult();
 }
 function compactDraft(text, outLang) {
+    if (outLang === 'other') outLang = LANG;
     const req = text.trim().replace(/\s+/g, ' ');
     return outLang === 'en'
         ? `Act as an expert in [Field]. Your task: ${req}. The result is for [Audience] and must be [Format and length], with a [Tone] tone. Take into account [Context]. Do not invent facts: use placeholders in square brackets where information is missing.`
         : `Agisci come un esperto di [Ambito]. Il tuo compito: ${req}. Il risultato è per [Pubblico] e deve essere [Formato e lunghezza], con un tono [Tono]. Tieni conto di [Contesto]. Non inventare fatti: dove mancano informazioni usa segnaposto tra parentesi quadre.`;
 }
 function imageDraft(text, outLang) {
+    if (outLang === 'other') outLang = LANG;
     const req = text.trim().replace(/\s+/g, ' ');
     return outLang === 'en'
         ? `${req}, [Style: photorealistic / illustration / 3D render], [Setting], [Framing: close-up / wide shot], [Lighting] lighting, [Color palette] colors, [Mood] mood, highly detailed, sharp focus\nNegative: blurry, distorted, low quality, extra limbs, text, watermark`
