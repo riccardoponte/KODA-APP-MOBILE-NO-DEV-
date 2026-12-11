@@ -36,6 +36,10 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
             try {
                 return await Promise.race([getDocs(q), timeout]);
             } catch (error) {
+                // Solo i problemi di rete (o la rete troppo lenta) passano alla copia salvata sul telefono.
+                // Gli altri errori (es. indice mancante: failed-precondition) devono arrivare a chi ha fatto
+                // la richiesta, che sa come rimediare: altrimenti si riceve un elenco vuoto senza saperlo.
+                if (error?.code && error.code !== 'unavailable' && error.code !== 'deadline-exceeded') throw error;
                 try { return await getDocsFromCache(q); } catch (_) { throw error; }
             } finally {
                 clearTimeout(timer);
