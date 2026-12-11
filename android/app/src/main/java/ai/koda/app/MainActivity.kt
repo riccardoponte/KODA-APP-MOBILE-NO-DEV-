@@ -16,6 +16,7 @@ import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.GeolocationPermissions
 import android.webkit.MimeTypeMap
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
@@ -94,6 +95,15 @@ class MainActivity : ComponentActivity() {
             if (granted) req.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) else req.deny()
         }
 
+    // Permesso posizione per le pagine interne (es. QRadar: "Usa la mia posizione")
+    private var pendingGeo: Pair<String, GeolocationPermissions.Callback>? = null
+    private val locationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+            val (origin, callback) = pendingGeo ?: return@registerForActivityResult
+            pendingGeo = null
+            callback.invoke(origin, result.values.any { it }, false)
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -152,6 +162,8 @@ class MainActivity : ComponentActivity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             allowFileAccess = false
             allowContentAccess = false
+            @Suppress("DEPRECATION")
+            setGeolocationEnabled(true)       // navigator.geolocation (solo pagine interne, vedi sotto)
             userAgentString = "$userAgentString KodaApp/${BuildConfig.VERSION_NAME}"
         }
         // Il sito gestisce da sé il tema chiaro/scuro: la WebView non deve "scurire" le pagine.
@@ -267,6 +279,30 @@ class MainActivity : ComponentActivity() {
 
         override fun onPermissionRequestCanceled(request: PermissionRequest) {
             if (pendingPermissionRequest == request) pendingPermissionRequest = null
+        }
+
+        /** navigator.geolocation: solo per il sito di Koda, chiedendo il permesso ad Android se serve. */
+        override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback) {
+            val o = origin ?: ""
+            if (o.trimEnd('/') != AppConfig.SITE_ORIGIN) {
+                callback.invoke(o, false, false)
+                return
+            }
+            val perms = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            val granted = perms.any {
+                ContextCompat.checkSelfPermission(this@MainActivity, it) == PackageManager.PERMISSION_GRANTED
+            }
+            if (granted) {
+                callback.invoke(o, true, false)
+            } else {
+                pendingGeo?.let { (po, pc) -> pc.invoke(po, false, false) }
+                pendingGeo = o to callback
+                locationPermissionLauncher.launch(perms)
+            }
+        }
+
+        override fun onGeolocationPermissionsHidePrompt() {
+            pendingGeo = null
         }
 
         /** window.open / target="_blank": il sito resta nell'app, il resto va nel browser. */

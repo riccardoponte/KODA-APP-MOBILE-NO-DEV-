@@ -8,6 +8,10 @@
     <!-- Necessario per lo scanner codici a barre di Allen.AI -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Posizione: solo quando l'utente la chiede (es. "Usa la mia posizione" in QRadar) -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
 
     <!-- Permette di aprire i link esterni nelle "schede personalizzate" del browser -->
     <queries>
