@@ -632,6 +632,14 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
                     icon: '<img src="apps/qradar-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
                 }
                 ,{
+                    id: 'scriba',
+                    url: 'apps/scriba.html',
+                    iconUrl: 'apps/scriba-icon.svg',
+                    name: { it: 'Scriba.AI', en: 'Scriba.AI' },
+                    background: 'transparent',
+                    icon: '<img src="apps/scriba-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
+                }
+                ,{
                     id: 'allenamento',
                     url: 'apps/allenamento/index.html',
                     iconUrl: 'apps/allenamento-icon.svg',
@@ -669,7 +677,7 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
                 // gestisce prima la navigazione interna all'app e poi la chiusura.
                 history.pushState({ ...(history.state || {}), kodaApp: app.id }, '', location.hash || '#apps');
                 // Ogni app ha la sua barra in alto: il suo pulsante "indietro" chiede a Koda di chiuderla.
-                windowEl.innerHTML = `<iframe class="koda-app-frame" src="${app.url}" title="${escapeHTML(app.name[it ? 'it' : 'en'])}" allow="clipboard-write; camera; geolocation"></iframe>`;
+                windowEl.innerHTML = `<iframe class="koda-app-frame" src="${app.url}" title="${escapeHTML(app.name[it ? 'it' : 'en'])}" allow="clipboard-write; camera; geolocation; microphone; screen-wake-lock"></iframe>`;
                 document.body.appendChild(windowEl);
                 requestAnimationFrame(() => requestAnimationFrame(() => windowEl.classList.add('is-open')));
                 if (window.triggerHaptic) window.triggerHaptic('light');

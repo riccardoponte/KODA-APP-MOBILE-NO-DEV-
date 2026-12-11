@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Scriba.AI">
+  <!-- Stile del logo Koda: forme geometriche bianche con tagli obliqui su fondo scuro -->
+  <rect width="64" height="64" rx="15" fill="#0d0d0d"/>
+  <!-- Microfono con l'angolo tagliato -->
+  <path fill="#ffffff" d="M13 14h8l4 4v12a6 6 0 0 1-12 0z"/>
+  <path d="M9 29a10 10 0 0 0 20 0M19 39v7M13 47h12" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/>
+  <!-- Righe di testo che "escono" dalla voce -->
+  <rect x="34" y="17" width="20" height="5" rx="2.5" fill="#ffffff"/>
+  <rect x="34" y="28" width="16" height="5" rx="2.5" fill="#ffffff" opacity=".8"/>
+  <rect x="34" y="39" width="20" height="5" rx="2.5" fill="#ffffff" opacity=".6"/>
+</svg>

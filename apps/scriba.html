@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scriba.AI · Koda</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="scriba-icon.svg" type="image/svg+xml">
+<!-- App "Scriba.AI" di Koda: registra o carica un audio e lo trascrive con Whisper, sul dispositivo.
+     Motore (Transformers.js + ONNX Runtime) e modelli sono copie locali in vendor/. -->
+<style>
+    :root {
+        --bg: #121212; --card: #1c1c1e; --card-2: #2a2a2d; --text: #f2f2f2; --muted: #a1a1a6;
+        --line: rgba(255, 255, 255, .09); --accent: #1DB954; --accent-ink: #04140a; --danger: #ef6b6b;
+        color-scheme: dark;
+    }
+    html.light { --bg: #f5f5f7; --card: #ffffff; --card-2: #ececef; --text: #1c1c1e; --muted: #6e6e73; --line: rgba(0, 0, 0, .08); color-scheme: light; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; min-height: 100%; }
+    body { background: var(--bg); color: var(--text); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    svg.i { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+    .topbar { position: sticky; top: 0; z-index: 8; display: flex; align-items: center; gap: 4px; min-height: 60px; padding: env(safe-area-inset-top, 0px) 8px 0; background: var(--bg); }
+    .topbar h1 { flex: 1; margin: 0; padding-left: 8px; font-size: 22px; font-weight: 800; letter-spacing: -.3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .icon-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; display: grid; place-items: center; cursor: pointer; color: var(--text); }
+    .icon-btn svg { width: 23px; height: 23px; }
+    #appBack { color: var(--accent); }
+    .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: flex; height: calc(66px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--bg); border-top: 1px solid var(--line); }
+    .tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; color: var(--muted); font-size: 11.5px; font-weight: 700; cursor: pointer; transition: color .2s; }
+    .tabbar button svg { width: 24px; height: 24px; transition: transform .2s; }
+    .tabbar button.active { color: var(--accent); }
+    html.light .tabbar button.active { color: color-mix(in srgb, var(--accent) 72%, #000); }
+    .tabbar button.active svg { transform: translateY(-1px) scale(1.08); }
+    .tab-icon { position: relative; display: inline-flex; }
+    .badge { position: absolute; top: -5px; right: -11px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 800; display: grid; place-items: center; }
+
+    .wrap { max-width: 760px; margin: 0 auto; padding: 8px 16px calc(96px + env(safe-area-inset-bottom, 0px)); }
+    .view { animation: in .25s ease both; }
+    @keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .section-title { margin: 20px 4px 10px; font-size: 12px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card { padding: 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+    .note { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+    .center { text-align: center; }
+    .hero { display: flex; align-items: center; gap: 14px; margin: 4px 0 16px; }
+    .hero img { width: 56px; height: 56px; flex: 0 0 auto; border-radius: 15px; box-shadow: 0 8px 22px rgba(0, 0, 0, .3); }
+    .hero p { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-2); cursor: pointer; font-weight: 700; font-size: 14px; transition: transform .15s, background .2s; white-space: normal; text-align: center; line-height: 1.2; min-width: 0; }
+    .btn:active { transform: scale(.97); }
+    .btn.primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+    .btn.danger { color: var(--danger); }
+    .btn.block { width: 100%; min-height: 48px; font-size: 15px; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .btn-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; }
+    .field { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-2); outline: none; font-size: 16px; }
+    .field:focus { border-color: var(--accent); }
+    select.field { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 18px; padding-right: 40px; }
+    .label { display: flex; justify-content: space-between; gap: 8px; margin: 14px 2px 7px; font-size: 12px; font-weight: 800; letter-spacing: .4px; color: var(--muted); }
+    .label:first-child { margin-top: 0; }
+    .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--card-2); }
+    .seg button { border: 0; padding: 9px 4px; border-radius: 10px; background: none; color: var(--muted); font-weight: 700; font-size: 13px; cursor: pointer; line-height: 1.25; }
+    .seg button small { display: block; font-size: 11px; font-weight: 600; opacity: .8; }
+    .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+    .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; font-weight: 700; font-size: 14px; }
+    .switch input { position: absolute; opacity: 0; pointer-events: none; }
+    .switch i { width: 46px; height: 28px; flex: 0 0 auto; border-radius: 999px; background: var(--card-2); position: relative; transition: background .2s; }
+    .switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); transition: transform .2s; }
+    .switch input:checked + i { background: var(--accent); }
+    .switch input:checked + i::after { transform: translateX(18px); }
+    .progress { height: 10px; border-radius: 99px; background: var(--card-2); overflow: hidden; }
+    .progress i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--accent); transition: width .3s; }
+    .progress.indet i { width: 35% !important; animation: indet 1.2s ease-in-out infinite; }
+    @keyframes indet { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+    .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+
+    /* Registratore */
+    .rec { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 26px 18px 20px; border-radius: 22px; text-align: center;
+        background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 15%, var(--card)), var(--card) 70%); border: 1px solid var(--line); }
+    .mic { position: relative; width: 92px; height: 92px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink);
+        box-shadow: 0 12px 30px color-mix(in srgb, var(--accent) 45%, transparent); transition: transform .15s, background .2s; }
+    .mic:active { transform: scale(.95); }
+    .mic svg { width: 38px; height: 38px; }
+    .mic.on { background: var(--danger); color: #fff; box-shadow: 0 12px 30px rgba(239, 107, 107, .45); }
+    .mic.on::before { content: ''; position: absolute; inset: -10px; border-radius: 50%; border: 3px solid var(--danger); opacity: .5; animation: ring 1.4s ease-out infinite; }
+    @keyframes ring { from { transform: scale(.9); opacity: .6; } to { transform: scale(1.25); opacity: 0; } }
+    .timer { font-size: 30px; font-weight: 800; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+    .rec small { color: var(--muted); font-size: 12.5px; }
+    #meter { width: min(100%, 300px); height: 44px; display: block; }
+    .or { display: flex; align-items: center; gap: 10px; width: min(100%, 320px); color: var(--muted); font-size: 12px; font-weight: 700; }
+    .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+    audio { width: 100%; height: 44px; display: block; margin-top: 4px; }
+    .live { margin-top: 12px; max-height: 160px; overflow: auto; color: var(--muted); font-size: 14px; white-space: pre-wrap; }
+
+    /* Trascrizione */
+    .title-field { font-size: 17px; font-weight: 800; }
+    .segs { display: flex; flex-direction: column; gap: 2px; margin-top: 12px; }
+    .seg-row { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 8px 6px; border-radius: 12px; }
+    .seg-row:focus-within { background: var(--card-2); }
+    .t { border: 0; cursor: pointer; padding: 3px 8px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 16%, var(--card-2)); color: var(--accent); font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    html.light .t { color: color-mix(in srgb, var(--accent) 70%, #000); }
+    .seg-row .txt { outline: none; font-size: 15.5px; line-height: 1.55; user-select: text; word-break: break-word; }
+    .no-times .seg-row { grid-template-columns: 1fr; padding: 2px 6px; }
+    .no-times .t { display: none; }
+
+    /* Archivio */
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); cursor: pointer; animation: in .25s ease both; }
+    .row .kind { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 16%, var(--card-2)); color: var(--accent); }
+    .row b { display: block; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .row span { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .x { width: 34px; height: 34px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--card-2); color: var(--muted); cursor: pointer; }
+    .x svg { width: 15px; height: 15px; }
+    .empty { text-align: center; padding: 30px 20px; border-radius: 18px; border: 1px dashed var(--line); color: var(--muted); }
+    .empty svg { width: 44px; height: 44px; color: var(--accent); opacity: .85; }
+
+    .modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.6); }
+    .modal-card { width: min(100%, 380px); padding: 20px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0,0,0,.5); }
+    .modal-card h2 { margin: 0 0 6px; font-size: 18px; }
+    .modal-card p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); opacity: 0; z-index: 60; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 700; transition: all .25s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Animazione di apertura: un'onda sonora diventa righe di testo */
+    #splash { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: radial-gradient(80% 60% at 50% 40%, color-mix(in srgb, var(--accent) 20%, var(--bg)), var(--bg) 70%); transition: opacity .35s ease; }
+    #splash.out { opacity: 0; pointer-events: none; }
+    .sp-wave { display: flex; align-items: center; gap: 5px; height: 64px; }
+    .sp-wave i { width: 7px; border-radius: 4px; background: var(--accent); animation: wave .9s ease-in-out both; }
+    .sp-name { font-size: 26px; font-weight: 900; letter-spacing: -.5px; animation: in .5s .5s ease both; }
+    .sp-name span { color: var(--accent); }
+    @keyframes wave { 0% { height: 6px; opacity: 0; } 50% { height: var(--h); opacity: 1; } 100% { height: 7px; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .sp-wave i, .sp-name { animation: none; opacity: 1; height: 7px; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+    <button type="button" class="icon-btn" id="appBack" aria-label="Indietro"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 id="viewTitle">Scriba.AI</h1>
+</header>
+
+<main class="wrap">
+    <!-- TRASCRIVI -->
+    <section class="view" data-view="main">
+        <header class="hero" id="hero">
+            <img src="scriba-icon.svg" alt="" aria-hidden="true">
+            <p data-t="subtitle">Registra o carica un audio e ottieni il testo. Lezioni, riunioni, note vocali: tutto resta sul tuo telefono.</p>
+        </header>
+
+        <div class="rec" id="recBox">
+            <button type="button" class="mic" id="micBtn" aria-label="Registra"><svg class="i" viewBox="0 0 24 24" id="micIcon"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></button>
+            <div class="timer" id="timer">00:00</div>
+            <canvas id="meter" width="600" height="88" hidden></canvas>
+            <small id="recHint" data-t="recHint">Tocca per iniziare a registrare</small>
+            <div class="or"><span data-t="or">oppure</span></div>
+            <label class="btn" for="fileInput"><svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg><span data-t="upload">Carica audio o video</span></label>
+            <input type="file" id="fileInput" accept="audio/*,video/*,.opus,.ogg,.m4a,.aac,.mp3,.wav,.mp4,.mov,.webm" hidden>
+        </div>
+
+        <!-- Audio pronto -->
+        <div id="audioBox" hidden>
+            <div class="section-title"><span data-t="audio">Audio</span><span id="audioInfo"></span></div>
+            <div class="card">
+                <audio id="player" controls preload="metadata"></audio>
+                <div class="btn-row" style="margin-top:12px">
+                    <button type="button" class="btn primary" id="goBtn"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span data-t="transcribe">Trascrivi</span></button>
+                    <button type="button" class="btn" id="discardBtn"><span data-t="discard">Scarta</span></button>
+                </div>
+                <p class="warn note" id="longWarn" style="margin:10px 2px 0;color:#f5b942;font-weight:700" hidden></p>
+            </div>
+        </div>
+
+        <!-- Avanzamento -->
+        <div id="progBox" hidden>
+            <div class="section-title"><span data-t="working">Trascrizione</span><span id="progPct"></span></div>
+            <div class="card">
+                <div class="progress" id="prog"><i></i></div>
+                <p class="note center" id="progText" style="margin:10px 0 0"></p>
+                <div class="live" id="live"></div>
+                <div class="btn-row" style="margin-top:12px"><button type="button" class="btn danger" id="stopBtn"><span data-t="stop">Interrompi</span></button></div>
+            </div>
+        </div>
+
+        <!-- Risultato -->
+        <div id="resultBox" hidden>
+            <div class="section-title"><span data-t="text">Testo</span><span id="resInfo"></span></div>
+            <div class="card" id="resCard">
+                <input class="field title-field" id="resTitle" autocomplete="off" aria-label="Titolo">
+                <label class="switch" style="margin-top:12px"><span data-t="showTimes">Mostra i tempi</span><input type="checkbox" id="timesSw" checked><i></i></label>
+                <div class="segs" id="segs"></div>
+                <p class="note" style="margin:10px 2px 0" data-t="editHint">Tocca una frase per correggerla. Le modifiche si salvano da sole.</p>
+            </div>
+            <div class="actions">
+                <button type="button" class="btn primary" id="copyBtn"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span data-t="copy">Copia</span></button>
+                <button type="button" class="btn" id="shareBtn"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span data-t="share">Condividi</span></button>
+                <button type="button" class="btn" id="txtBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-t="saveTxt">Salva testo</span></button>
+                <button type="button" class="btn" id="srtBtn"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 15h5M14 15h4M6 11h3M12 11h6"/></svg><span data-t="saveSrt">Sottotitoli</span></button>
+            </div>
+            <button type="button" class="btn block" id="newBtn" style="margin-top:10px"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-t="newOne">Nuova trascrizione</span></button>
+        </div>
+
+        <!-- Impostazioni -->
+        <div id="settingsBox">
+            <div class="section-title"><span data-t="settings">Impostazioni</span></div>
+            <div class="card">
+                <span class="label" data-t="language">Lingua parlata</span>
+                <select class="field" id="langSel"></select>
+                <span class="label" data-t="model">Modello</span>
+                <div class="seg" id="modelSeg">
+                    <button type="button" data-v="whisper-base" aria-pressed="true"><span data-t="accurate">Preciso</span><small>77 MB</small></button>
+                    <button type="button" data-v="whisper-tiny" aria-pressed="false"><span data-t="fast">Veloce</span><small>41 MB</small></button>
+                </div>
+                <p class="note" style="margin:10px 2px 0" data-t="modelNote">La prima volta scarica il modello scelto e il motore (22 MB); poi funziona anche senza internet. "Preciso" sbaglia meno, "Veloce" va bene per audio chiari.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ARCHIVIO -->
+    <section class="view" data-view="archive" hidden>
+        <input class="field" id="search" type="search" placeholder="Cerca nelle trascrizioni" autocomplete="off">
+        <div class="list" id="list" style="margin-top:12px"></div>
+        <div class="empty" id="empty" hidden>
+            <svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+            <p style="margin:8px 0 0" data-t="emptyText">Le trascrizioni che fai compaiono qui.</p>
+        </div>
+        <p class="note center" style="margin-top:14px" data-t="archiveNote">Qui si salva il testo; l'audio non viene conservato.</p>
+    </section>
+</main>
+
+<nav class="tabbar" role="tablist">
+    <button type="button" data-tab="main" class="active"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg><span data-t="tabMain">Trascrivi</span></button>
+    <button type="button" data-tab="archive"><span class="tab-icon"><svg class="i" viewBox="0 0 24 24"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg><b class="badge" id="badge" hidden>0</b></span><span data-t="tabArchive">Archivio</span></button>
+</nav>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true">
+    <div class="modal-card"><h2 id="modalTitle"></h2><p id="modalText"></p>
+        <div class="modal-actions"><button type="button" class="btn" id="modalNo"></button><button type="button" class="btn primary" id="modalYes"></button></div>
+    </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div id="splash" aria-hidden="true">
+    <div class="sp-wave" id="spWave"></div>
+    <div class="sp-name">Scriba<span>.AI</span></div>
+</div>
+<script>
+    (function () {
+        var hs = [18, 34, 52, 30, 60, 40, 24, 46, 16];
+        var box = document.getElementById('spWave');
+        hs.forEach(function (h, i) { var el = document.createElement('i'); el.style.setProperty('--h', h + 'px'); el.style.animationDelay = (i * 45) + 'ms'; box.appendChild(el); });
+        var sp = document.getElementById('splash');
+        var fast = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        setTimeout(function () { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 400); }, fast ? 120 : 1250);
+    })();
+</script>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------------------
+// Tema, colore principale e lingua: quelli scelti nelle Impostazioni di Koda.
+// ---------------------------------------------------------------------------
+const store = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+const LANG = store('koda-lang') === 'en' ? 'en' : 'it';
+document.documentElement.lang = LANG;
+const T = (it, en) => (LANG === 'en' ? en : it);
+const applyTheme = () => document.documentElement.classList.toggle('light', store('koda-theme') === 'light');
+const applyAccent = () => {
+    const color = store('koda-accent-color') || '#1DB954';
+    const full = color.replace('#', '').replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3');
+    const [r, g, b] = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16) / 255);
+    document.documentElement.style.setProperty('--accent', color);
+    document.documentElement.style.setProperty('--accent-ink', (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.55 ? '#0b0b0b' : '#ffffff');
+};
+applyTheme(); applyAccent();
+window.addEventListener('storage', e => {
+    if (e.key === 'koda-theme') applyTheme();
+    if (e.key === 'koda-accent-color') applyAccent();
+    if (e.key === 'koda-lang') location.reload();
+});
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.type === 'koda-theme') applyTheme(); });
+
+const EN = {
+    subtitle: 'Record or upload audio and get the text. Lectures, meetings, voice notes: everything stays on your phone.', recHint: 'Tap to start recording', or: 'or',
+    upload: 'Upload audio or video', audio: 'Audio', transcribe: 'Transcribe', discard: 'Discard', working: 'Transcription', stop: 'Stop', text: 'Text',
+    showTimes: 'Show times', editHint: 'Tap a sentence to correct it. Changes are saved automatically.', copy: 'Copy', share: 'Share', saveTxt: 'Save text',
+    saveSrt: 'Subtitles', newOne: 'New transcription', settings: 'Settings', language: 'Spoken language', model: 'Model', accurate: 'Accurate', fast: 'Fast',
+    modelNote: 'The first time it downloads the chosen model and the engine (22 MB); then it also works offline. "Accurate" makes fewer mistakes, "Fast" is fine for clear audio.',
+    emptyText: 'Your transcriptions appear here.', archiveNote: 'The text is saved here; the audio is not kept.', tabMain: 'Transcribe', tabArchive: 'Archive'
+};
+if (LANG === 'en') {
+    document.querySelectorAll('[data-t]').forEach(el => { if (EN[el.dataset.t]) el.textContent = EN[el.dataset.t]; });
+    document.getElementById('appBack').setAttribute('aria-label', 'Back');
+    document.getElementById('micBtn').setAttribute('aria-label', 'Record');
+    document.getElementById('search').placeholder = 'Search transcriptions';
+}
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let toastTimer = null;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2800); }
+function askModal(title, text, yes, danger = false) {
+    return new Promise(resolve => {
+        $('modalTitle').textContent = title; $('modalText').textContent = text;
+        $('modalYes').textContent = yes; $('modalNo').textContent = T('Annulla', 'Cancel');
+        $('modalYes').classList.toggle('danger', danger);
+        $('modal').hidden = false;
+        const done = v => { $('modal').hidden = true; $('modalYes').onclick = $('modalNo').onclick = null; resolve(v); };
+        $('modalYes').onclick = () => done(true); $('modalNo').onclick = () => done(false);
+    });
+}
+const fmtClock = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? `${h}:${String(m).padStart(2, '0')}` : String(m).padStart(2, '0')) + ':' + String(x).padStart(2, '0'); };
+const fmtSrt = s => { const ms = Math.round(s * 1000); const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), x = Math.floor(ms % 60000 / 1000), r = ms % 1000; return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')},${String(r).padStart(3, '0')}`; };
+const fmtDate = ts => new Date(ts).toLocaleString(LANG === 'en' ? 'en-GB' : 'it-IT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+const fileBase = s => String(s || 'trascrizione').replace(/[\\/:*?"<>|]+/g, '_').trim().slice(0, 80) || 'trascrizione';
+
+// Salvataggio, condivisione e copia (anche dentro l'app Android di Koda)
+function bytesToBase64(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
+async function saveBlob(blob, filename, share = false) {
+    if (share) {
+        try {
+            const f = new File([blob], filename, { type: blob.type });
+            if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: filename }); return true; }
+        } catch (e) { if (e?.name === 'AbortError') return false; }
+        const ns = window.KodaApp?.shareFile || window.parent?.KodaApp?.shareFile;
+        if (typeof ns === 'function') { ns({ filename, mimeType: blob.type, content: bytesToBase64(new Uint8Array(await blob.arrayBuffer())) }); return true; }
+    }
+    const nativeSave = window.KodaApp?.saveFile || window.parent?.KodaApp?.saveFile;
+    if (typeof nativeSave === 'function') {
+        nativeSave({ filename, mimeType: blob.type || 'text/plain', content: bytesToBase64(new Uint8Array(await blob.arrayBuffer())), encoding: 'base64' });
+        return true;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 8000);
+    toast(T(`Salvato: ${filename}`, `Saved: ${filename}`));
+    return true;
+}
+async function copyText(text, msg) {
+    try { await navigator.clipboard.writeText(text); toast(msg || T('Copiato', 'Copied')); }
+    catch (e) {
+        try { const clip = window.median?.clipboard || window.parent?.median?.clipboard; if (!clip) throw e; clip.set({ data: text }); toast(msg || T('Copiato', 'Copied')); }
+        catch (_) {
+            const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+            const ok = document.execCommand && document.execCommand('copy'); ta.remove();
+            toast(ok ? (msg || T('Copiato', 'Copied')) : T('Copia non riuscita', 'Copy failed'));
+        }
+    }
+}
+// Lo schermo resta acceso durante registrazione e trascrizione
+let wakeLock = null;
+async function keepAwake(on) {
+    try {
+        if (on && !wakeLock && navigator.wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+        else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+    } catch (e) { /* non supportato */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (recording || working)) keepAwake(true); });
+
+// ---------------------------------------------------------------------------
+// Impostazioni: lingua e modello
+// ---------------------------------------------------------------------------
+const LANGS = [
+    ['italian', 'Italiano', 'Italian'], ['english', 'Inglese', 'English'], ['spanish', 'Spagnolo', 'Spanish'], ['french', 'Francese', 'French'],
+    ['german', 'Tedesco', 'German'], ['portuguese', 'Portoghese', 'Portuguese'], ['romanian', 'Rumeno', 'Romanian'], ['albanian', 'Albanese', 'Albanian'],
+    ['dutch', 'Olandese', 'Dutch'], ['polish', 'Polacco', 'Polish'], ['ukrainian', 'Ucraino', 'Ukrainian'], ['russian', 'Russo', 'Russian'],
+    ['greek', 'Greco', 'Greek'], ['turkish', 'Turco', 'Turkish'], ['arabic', 'Arabo', 'Arabic'], ['chinese', 'Cinese', 'Chinese'],
+    ['japanese', 'Giapponese', 'Japanese'], ['korean', 'Coreano', 'Korean'], ['hindi', 'Hindi', 'Hindi']
+];
+const prefs = (() => { try { return JSON.parse(store('scriba-prefs') || '{}'); } catch (e) { return {}; } })();
+const savePrefs = () => { try { localStorage.setItem('scriba-prefs', JSON.stringify(prefs)); } catch (e) { /* noop */ } };
+prefs.lang ||= LANG === 'en' ? 'english' : 'italian';
+prefs.model ||= 'whisper-base';
+if (prefs.times === undefined) prefs.times = true;
+$('langSel').innerHTML = LANGS.map(([v, it, en]) => `<option value="${v}"${v === prefs.lang ? ' selected' : ''}>${T(it, en)}</option>`).join('');
+$('langSel').addEventListener('change', e => { prefs.lang = e.target.value; savePrefs(); });
+$('modelSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === prefs.model)));
+$('modelSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]'); if (!b) return;
+    prefs.model = b.dataset.v; savePrefs();
+    $('modelSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+});
+$('timesSw').checked = prefs.times;
+
+// ---------------------------------------------------------------------------
+// Audio: registrazione e file
+// ---------------------------------------------------------------------------
+const SR = 16000;
+let recording = false, working = false, recorder = null, recStream = null, recChunks = [], recStart = 0, recTimer = null, meterRaf = 0, audioCtx = null;
+let current = { blob: null, url: null, name: '', duration: 0, source: 'file' };
+
+async function decodeTo16k(blob) {
+    const buf = await blob.arrayBuffer();
+    let decoded;
+    try { const ctx = new AudioContext({ sampleRate: SR }); decoded = await ctx.decodeAudioData(buf.slice(0)); ctx.close(); }
+    catch (e) { const ctx = new AudioContext(); decoded = await ctx.decodeAudioData(buf); ctx.close(); }
+    // Mono e 16 kHz (quello che si aspetta Whisper)
+    if (decoded.sampleRate !== SR || decoded.numberOfChannels > 1) {
+        const off = new OfflineAudioContext(1, Math.ceil(decoded.duration * SR), SR);
+        const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start();
+        decoded = await off.startRendering();
+    }
+    return decoded.getChannelData(0);
+}
+function setAudio(blob, name, source) {
+    if (current.url) URL.revokeObjectURL(current.url);
+    current = { blob, url: URL.createObjectURL(blob), name, duration: 0, source };
+    $('player').src = current.url;
+    $('audioBox').hidden = false; $('resultBox').hidden = true; $('progBox').hidden = true; $('hero').hidden = true;
+    $('audioInfo').textContent = '';
+    $('longWarn').hidden = true;
+    $('goBtn').closest('.btn-row').hidden = false;
+    $('player').onloadedmetadata = () => {
+        const d = $('player').duration;
+        if (Number.isFinite(d)) { current.duration = d; $('audioInfo').textContent = fmtClock(d); }
+        if (d > 3600) { $('longWarn').hidden = false; $('longWarn').textContent = T('Audio molto lungo: la trascrizione richiederà parecchio tempo e memoria. Tieni l\'app aperta e il telefono in carica.', 'Very long audio: transcription will take a while and a lot of memory. Keep the app open and the phone charging.'); }
+    };
+    $('audioBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('fileInput').addEventListener('change', e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (f) setAudio(f, f.name.replace(/\.[^.]+$/, ''), 'file');
+});
+$('discardBtn').addEventListener('click', resetMain);
+function resetMain() {
+    if (current.url) URL.revokeObjectURL(current.url);
+    current = { blob: null, url: null, name: '', duration: 0, source: 'file' };
+    $('player').removeAttribute('src');
+    $('audioBox').hidden = true; $('progBox').hidden = true; $('resultBox').hidden = true; $('hero').hidden = false; $('recBox').hidden = false; $('settingsBox').hidden = false;
+    openId = null;
+}
+
+async function startRecording() {
+    try {
+        recStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    } catch (e) {
+        toast(e?.name === 'NotAllowedError' ? T('Microfono non consentito: permettilo a Koda nelle impostazioni del telefono', 'Microphone not allowed: allow it for Koda in the phone settings') : T('Microfono non disponibile', 'Microphone not available'));
+        return;
+    }
+    recChunks = [];
+    const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(t => window.MediaRecorder?.isTypeSupported?.(t)) || '';
+    recorder = new MediaRecorder(recStream, type ? { mimeType: type } : undefined);
+    recorder.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data); };
+    recorder.onstop = () => {
+        const blob = new Blob(recChunks, { type: recorder.mimeType || 'audio/webm' });
+        recStream.getTracks().forEach(t => t.stop());
+        if (blob.size > 0) setAudio(blob, T('Registrazione del ', 'Recording of ') + fmtDate(recStart), 'mic');
+    };
+    recorder.start(1000);
+    recording = true; recStart = Date.now();
+    history.pushState({ scView: 'main', scRec: true }, '');
+    $('micBtn').classList.add('on'); $('micBtn').setAttribute('aria-label', T('Ferma', 'Stop'));
+    $('micIcon').innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2.5"/>';
+    $('recHint').textContent = T('Registrazione in corso: tocca per fermare', 'Recording: tap to stop');
+    $('meter').hidden = false;
+    recTimer = setInterval(() => { $('timer').textContent = fmtClock((Date.now() - recStart) / 1000); }, 250);
+    keepAwake(true);
+    // Livello del microfono
+    try {
+        audioCtx = new AudioContext();
+        const an = audioCtx.createAnalyser(); an.fftSize = 512;
+        audioCtx.createMediaStreamSource(recStream).connect(an);
+        const data = new Uint8Array(an.fftSize), cv = $('meter'), cx = cv.getContext('2d'), bars = [];
+        const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+        const draw = () => {
+            an.getByteTimeDomainData(data);
+            let s = 0; for (const v of data) s += ((v - 128) / 128) ** 2;
+            bars.push(Math.min(1, Math.sqrt(s / data.length) * 4)); if (bars.length > 60) bars.shift();
+            cx.clearRect(0, 0, cv.width, cv.height); cx.fillStyle = accent;
+            bars.forEach((v, i) => { const h = Math.max(6, v * cv.height); cx.beginPath(); cx.roundRect ? cx.roundRect(i * 10, (cv.height - h) / 2, 6, h, 3) : cx.rect(i * 10, (cv.height - h) / 2, 6, h); cx.fill(); });
+            meterRaf = requestAnimationFrame(draw);
+        };
+        draw();
+    } catch (e) { /* solo grafica */ }
+}
+function stopRecording(fromHistory = false) {
+    if (!recording) return;
+    recording = false;
+    clearInterval(recTimer); cancelAnimationFrame(meterRaf);
+    try { audioCtx?.close(); } catch (e) { /* noop */ }
+    try { recorder.stop(); } catch (e) { /* noop */ }
+    $('micBtn').classList.remove('on'); $('micBtn').setAttribute('aria-label', T('Registra', 'Record'));
+    $('micIcon').innerHTML = '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/>';
+    $('recHint').textContent = T('Tocca per iniziare a registrare', 'Tap to start recording');
+    $('meter').hidden = true; $('timer').textContent = '00:00';
+    keepAwake(false);
+    if (!fromHistory && history.state?.scRec) history.back();
+}
+$('micBtn').addEventListener('click', () => { if (working) return; recording ? stopRecording() : startRecording(); });
+
+// ---------------------------------------------------------------------------
+// Trascrizione (Whisper in un worker)
+// ---------------------------------------------------------------------------
+let worker = null, job = 0, segments = [], openId = null;
+async function transcribe() {
+    if (!current.blob || working) return;
+    working = true; keepAwake(true);
+    const myJob = ++job;
+    $('audioBox').hidden = true; $('recBox').hidden = true; $('settingsBox').hidden = true; $('resultBox').hidden = true;
+    $('progBox').hidden = false; $('live').textContent = ''; $('progPct').textContent = '';
+    const bar = $('prog'); bar.classList.add('indet'); bar.firstElementChild.style.width = '0';
+    $('progText').textContent = T('Preparo l\'audio…', 'Preparing the audio…');
+    let audio;
+    try { audio = await decodeTo16k(current.blob); }
+    catch (e) { finishWork(); toast(T('Non riesco a leggere l\'audio di questo file', 'Cannot read the audio of this file')); $('audioBox').hidden = false; $('recBox').hidden = false; $('settingsBox').hidden = false; $('progBox').hidden = true; return; }
+    current.duration = audio.length / SR;
+    if (!worker) worker = new Worker('scriba-worker.js', { type: 'module' });
+    $('progText').textContent = T('Carico il modello…', 'Loading the model…');
+    const t0 = performance.now();
+    const res = await new Promise(resolve => {
+        worker.onmessage = e => {
+            const m = e.data || {};
+            if (m.id !== myJob) return;
+            if (m.stage === 'download' && m.total) {
+                bar.classList.remove('indet'); bar.firstElementChild.style.width = `${Math.round(m.loaded / m.total * 100)}%`;
+                $('progText').textContent = T(`Scarico il modello… ${Math.round(m.loaded / 1e6)} di ${Math.round(m.total / 1e6)} MB`, `Downloading the model… ${Math.round(m.loaded / 1e6)} of ${Math.round(m.total / 1e6)} MB`);
+            } else if (m.stage === 'progress') {
+                bar.classList.toggle('indet', m.done === 0);
+                bar.firstElementChild.style.width = `${Math.round(m.done / m.total * 100)}%`;
+                $('progPct').textContent = m.total > 1 ? `${m.done}/${m.total}` : '';
+                const left = m.done ? Math.round(m.elapsed / m.done * (m.total - m.done) / 1000) : 0;
+                $('progText').textContent = m.done === 0 ? T('Ascolto e trascrivo…', 'Listening and transcribing…')
+                    : T(`Trascritto ${fmtClock(Math.min(current.duration, m.done / m.total * current.duration))} di ${fmtClock(current.duration)}${left > 3 ? ` · manca circa ${fmtClock(left)}` : ''}`,
+                        `Transcribed ${fmtClock(Math.min(current.duration, m.done / m.total * current.duration))} of ${fmtClock(current.duration)}${left > 3 ? ` · about ${fmtClock(left)} left` : ''}`);
+                $('live').textContent = m.segments.map(s => s.text).join(' ');
+                $('live').scrollTop = $('live').scrollHeight;
+            } else if (m.stage === 'done' || m.stage === 'error') resolve(m);
+        };
+        worker.onerror = () => resolve({ stage: 'error', error: 'worker' });
+        worker.postMessage({ id: myJob, audio, model: prefs.model, language: prefs.lang }, [audio.buffer]);
+    });
+    if (myJob !== job) return;
+    finishWork();
+    $('progBox').hidden = true;
+    if (res.stage !== 'done') {
+        $('audioBox').hidden = false; $('recBox').hidden = false; $('settingsBox').hidden = false;
+        toast(navigator.onLine === false ? T('La prima volta serve internet per scaricare il modello', 'The first time an internet connection is needed to download the model') : T('Trascrizione non riuscita', 'Transcription failed'));
+        return;
+    }
+    segments = res.segments;
+    if (!segments.length) {
+        $('audioBox').hidden = false; $('recBox').hidden = false; $('settingsBox').hidden = false;
+        toast(T('Non ho sentito parole in questo audio', 'No speech found in this audio'));
+        return;
+    }
+    const item = { id: Date.now(), title: current.name || T('Trascrizione', 'Transcription'), date: Date.now(), duration: current.duration, lang: prefs.lang, model: prefs.model, segments };
+    upsert(item); openId = item.id;
+    showResult(item, true);
+    toast(T(`Fatto in ${fmtClock((performance.now() - t0) / 1000)}`, `Done in ${fmtClock((performance.now() - t0) / 1000)}`));
+}
+function finishWork() { working = false; keepAwake(false); }
+$('goBtn').addEventListener('click', transcribe);
+$('stopBtn').addEventListener('click', () => {
+    if (worker) { worker.terminate(); worker = null; }
+    job++; finishWork();
+    $('progBox').hidden = true; $('audioBox').hidden = false; $('recBox').hidden = false; $('settingsBox').hidden = false;
+    toast(T('Trascrizione interrotta', 'Transcription stopped'));
+});
+
+// ---------------------------------------------------------------------------
+// Risultato: modifica, tempi, esportazione
+// ---------------------------------------------------------------------------
+function showResult(item, withAudio) {
+    openId = item.id; segments = item.segments;
+    $('resTitle').value = item.title;
+    $('resInfo').textContent = `${fmtClock(item.duration)} · ${fmtDate(item.date)}`;
+    $('segs').innerHTML = segments.map((s, i) => `<div class="seg-row"><button type="button" class="t" data-i="${i}" ${withAudio ? '' : 'disabled'}>${fmtClock(s.start)}</button><span class="txt" contenteditable="true" spellcheck="false" data-i="${i}">${esc(s.text)}</span></div>`).join('');
+    $('resCard').classList.toggle('no-times', !$('timesSw').checked);
+    $('resultBox').hidden = false; $('audioBox').hidden = !withAudio; $('recBox').hidden = true; $('settingsBox').hidden = true; $('hero').hidden = true;
+    $('goBtn').closest('.btn-row').hidden = true;
+    window.scrollTo({ top: 0 });
+}
+$('segs').addEventListener('click', e => {
+    const b = e.target.closest('.t'); if (!b || b.disabled) return;
+    const p = $('player'); p.currentTime = segments[+b.dataset.i].start; p.play().catch(() => {});
+});
+$('segs').addEventListener('input', e => {
+    const el = e.target.closest('.txt'); if (!el) return;
+    segments[+el.dataset.i].text = el.textContent.trim();
+    persistOpen();
+});
+$('resTitle').addEventListener('input', persistOpen);
+$('timesSw').addEventListener('change', e => { prefs.times = e.target.checked; savePrefs(); $('resCard').classList.toggle('no-times', !prefs.times); });
+let persistTimer = null;
+function persistOpen() {
+    clearTimeout(persistTimer);
+    persistTimer = setTimeout(() => {
+        const h = readHistory(), it = h.find(x => x.id === openId); if (!it) return;
+        it.title = $('resTitle').value.trim() || it.title; it.segments = segments;
+        writeHistory(h);
+    }, 400);
+}
+const plainText = () => {
+    const withTimes = $('timesSw').checked;
+    return segments.map(s => withTimes ? `[${fmtClock(s.start)}] ${s.text}` : s.text).join(withTimes ? '\n' : ' ').replace(/\s+\n/g, '\n').trim();
+};
+const srtText = () => segments.map((s, i) => `${i + 1}\n${fmtSrt(s.start)} --> ${fmtSrt(Math.max(s.end, s.start + 0.5))}\n${s.text}\n`).join('\n');
+$('copyBtn').addEventListener('click', () => copyText(plainText(), T('Testo copiato', 'Text copied')));
+$('shareBtn').addEventListener('click', async () => {
+    const text = plainText();
+    try { if (navigator.share) { await navigator.share({ title: $('resTitle').value, text }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
+    saveBlob(new Blob([text], { type: 'text/plain' }), `${fileBase($('resTitle').value)}.txt`, true);
+});
+$('txtBtn').addEventListener('click', () => saveBlob(new Blob([`${$('resTitle').value}\n\n${plainText()}\n`], { type: 'text/plain' }), `${fileBase($('resTitle').value)}.txt`));
+$('srtBtn').addEventListener('click', () => saveBlob(new Blob([srtText()], { type: 'application/x-subrip' }), `${fileBase($('resTitle').value)}.srt`));
+$('newBtn').addEventListener('click', () => { $('goBtn').closest('.btn-row').hidden = false; resetMain(); window.scrollTo({ top: 0 }); });
+
+// ---------------------------------------------------------------------------
+// Archivio (solo testo, sul dispositivo)
+// ---------------------------------------------------------------------------
+const HKEY = 'scriba-history';
+function readHistory() { try { return JSON.parse(store(HKEY) || '[]'); } catch (e) { return []; } }
+function writeHistory(h) {
+    try { localStorage.setItem(HKEY, JSON.stringify(h)); }
+    catch (e) { toast(T('Spazio pieno: elimina qualche trascrizione dall\'archivio', 'Storage full: delete some transcriptions from the archive')); }
+    updateBadge();
+}
+function upsert(item) { const h = readHistory().filter(x => x.id !== item.id); h.unshift(item); writeHistory(h.slice(0, 200)); }
+function updateBadge() { const n = readHistory().length; $('badge').hidden = !n; $('badge').textContent = n; }
+function renderArchive() {
+    const q = $('search').value.trim().toLowerCase();
+    const h = readHistory().filter(x => !q || x.title.toLowerCase().includes(q) || x.segments.some(s => s.text.toLowerCase().includes(q)));
+    $('empty').hidden = h.length > 0;
+    if (!readHistory().length) $('empty').querySelector('p').textContent = T('Le trascrizioni che fai compaiono qui.', 'Your transcriptions appear here.');
+    else if (!h.length) $('empty').querySelector('p').textContent = T('Nessun risultato', 'No results');
+    $('list').innerHTML = h.map(x => `<div class="row" data-id="${x.id}"><div class="kind"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div><div><b>${esc(x.title)}</b><span>${fmtDate(x.date)} · ${fmtClock(x.duration)} · ${esc(x.segments.map(s => s.text).join(' ').slice(0, 90))}</span></div><button type="button" class="x" data-del="${x.id}" aria-label="${T('Elimina', 'Delete')}"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('');
+}
+$('search').addEventListener('input', renderArchive);
+$('list').addEventListener('click', async e => {
+    const del = e.target.closest('[data-del]');
+    if (del) {
+        e.stopPropagation();
+        if (!(await askModal(T('Eliminare la trascrizione?', 'Delete the transcription?'), T('Il testo verrà tolto dall\'archivio.', 'The text will be removed from the archive.'), T('Elimina', 'Delete'), true))) return;
+        writeHistory(readHistory().filter(x => String(x.id) !== del.dataset.del)); renderArchive(); return;
+    }
+    const row = e.target.closest('.row'); if (!row) return;
+    const it = readHistory().find(x => String(x.id) === row.dataset.id); if (!it) return;
+    if (working) { toast(T('Attendi la fine della trascrizione in corso', 'Wait for the current transcription to finish')); return; }
+    showView('main');
+    if (current.url && openId !== it.id) { URL.revokeObjectURL(current.url); current = { blob: null, url: null, name: '', duration: 0, source: 'file' }; $('player').removeAttribute('src'); }
+    showResult(it, !!current.url && openId === it.id);
+});
+
+// ---------------------------------------------------------------------------
+// Navigazione: barra in basso, indietro (anche quello del telefono)
+// ---------------------------------------------------------------------------
+const IN_KODA = window.parent !== window;
+const TITLES = { main: 'Scriba.AI', archive: T('Archivio', 'Archive') };
+let currentView = 'main';
+function showView(view, updateHistory = true) {
+    if (updateHistory && view !== currentView) {
+        if (view === 'main' && history.state?.scView === 'archive') { history.back(); return; }
+        history.pushState({ scView: view }, '');
+    }
+    currentView = view;
+    document.querySelectorAll('.view').forEach(v => { v.hidden = v.dataset.view !== view; });
+    document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === view));
+    $('viewTitle').textContent = TITLES[view];
+    $('appBack').hidden = view === 'main' && !IN_KODA;
+    if (view === 'archive') { renderArchive(); $('player').pause?.(); }
+    window.scrollTo(0, 0);
+}
+window.addEventListener('popstate', e => {
+    const st = e.state || {};
+    if (!$('modal').hidden) { $('modalNo').click(); return; }
+    if (recording && !st.scRec) { stopRecording(true); return; }
+    const v = st.scView || 'main';
+    if (v !== currentView) showView(v, false);
+});
+document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('click', () => { if (recording) stopRecording(); showView(b.dataset.tab); }));
+$('appBack').addEventListener('click', async () => {
+    if (recording) { stopRecording(); return; }
+    if (currentView !== 'main') { showView('main'); return; }
+    if (working && !(await askModal(T('Uscire da Scriba.AI?', 'Leave Scriba.AI?'), T('La trascrizione in corso verrà interrotta.', 'The transcription in progress will be stopped.'), T('Esci', 'Leave'), true))) return;
+    try { window.parent.postMessage({ type: 'koda-close-app', depth: 0 }, location.origin); } catch (e) { /* noop */ }
+});
+
+// Avvio
+$('appBack').hidden = !IN_KODA;
+updateBadge();
+window.__scriba = { setAudio, transcribe, readHistory, get segments() { return segments; }, get working() { return working; }, plainText, srtText, showView };
+</script>
+</body>
+</html>

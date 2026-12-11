@@ -26,8 +26,8 @@ android {
         minSdk = 24 // richiesto dalla protezione automatica di Play
         targetSdk = 36
         // Ogni nuova pubblicazione su Play: aumenta versionCode di 1 (l'ultima Median era 5).
-        versionCode = 7
-        versionName = "1.3"
+        versionCode = 8
+        versionName = "1.4"
         manifestPlaceholders["appLabel"] = "Koda"
     }
 

@@ -18,6 +18,8 @@ sono copiati qui e pubblicati insieme al sito. Restano esterni solo i contenuti
 | `zxing/` | ZXing (@zxing/library) | 0.21.3 | Apache-2.0 | QRadar |
 | `imagetracerjs/` | ImageTracer | 1.2.6 | Unlicense (pubblico dominio) | FrameLab (vettoriale SVG) |
 | `realesrgan/` | Real-ESRGAN realesr-general-x4v3 (convertito in ONNX) | 0.2.5.0 | BSD-3-Clause | FrameLab (Migliora con l'AI) |
+| `transformers/` | Transformers.js (con ONNX Runtime Web JSEP) | 3.8.1 | Apache-2.0 | Scriba.AI |
+| `whisper/` | Whisper tiny e base (Xenova, ONNX quantizzati q8) | — | Apache-2.0 | Scriba.AI |
 
 ## Aggiornare una libreria
 

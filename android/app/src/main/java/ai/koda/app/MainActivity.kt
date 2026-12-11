@@ -85,15 +85,27 @@ class MainActivity : ComponentActivity() {
             Toast.makeText(this, if (ok) R.string.file_saved else R.string.file_save_error, Toast.LENGTH_SHORT).show()
         }
 
-    // Permesso fotocamera per lo scanner di Allen.AI (solo pagine interne)
+    // Fotocamera (scanner di QRadar e Allen.AI) e microfono (Scriba.AI): solo pagine interne
     private var pendingPermissionRequest: PermissionRequest? = null
-    private val cameraPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    private var pendingResources: Array<String> = emptyArray()
+    private val mediaPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
             val req = pendingPermissionRequest
             pendingPermissionRequest = null
             if (req == null) return@registerForActivityResult
-            if (granted) req.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) else req.deny()
+            val allowed = pendingResources.filter { res ->
+                val perm = androidPermissionFor(res)
+                perm == null || result[perm] == true ||
+                    ContextCompat.checkSelfPermission(this, perm) == PackageManager.PERMISSION_GRANTED
+            }
+            if (allowed.isNotEmpty()) req.grant(allowed.toTypedArray()) else req.deny()
         }
+
+    private fun androidPermissionFor(resource: String): String? = when (resource) {
+        PermissionRequest.RESOURCE_VIDEO_CAPTURE -> Manifest.permission.CAMERA
+        PermissionRequest.RESOURCE_AUDIO_CAPTURE -> Manifest.permission.RECORD_AUDIO
+        else -> null
+    }
 
     // Permesso posizione per le pagine interne (es. QRadar: "Usa la mia posizione")
     private var pendingGeo: Pair<String, GeolocationPermissions.Callback>? = null
@@ -261,19 +273,23 @@ class MainActivity : ComponentActivity() {
                 val port = if (uri.port != -1) ":${uri.port}" else ""
                 "${uri.scheme}://${uri.host}$port"
             }
-            val wantsCamera = PermissionRequest.RESOURCE_VIDEO_CAPTURE in request.resources
-            if (origin != AppConfig.SITE_ORIGIN || !wantsCamera) {
+            val wanted = request.resources.filter {
+                it == PermissionRequest.RESOURCE_VIDEO_CAPTURE || it == PermissionRequest.RESOURCE_AUDIO_CAPTURE
+            }
+            if (origin != AppConfig.SITE_ORIGIN || wanted.isEmpty()) {
                 request.deny()
                 return
             }
-            if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) ==
-                PackageManager.PERMISSION_GRANTED
-            ) {
-                request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
+            val missing = wanted.mapNotNull(::androidPermissionFor).filter {
+                ContextCompat.checkSelfPermission(this@MainActivity, it) != PackageManager.PERMISSION_GRANTED
+            }
+            if (missing.isEmpty()) {
+                request.grant(wanted.toTypedArray())
             } else {
                 pendingPermissionRequest?.deny()
                 pendingPermissionRequest = request
-                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                pendingResources = wanted.toTypedArray()
+                mediaPermissionLauncher.launch(missing.toTypedArray())
             }
         }
 
