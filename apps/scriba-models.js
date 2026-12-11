@@ -5,18 +5,36 @@
 export const MODEL_CACHE = 'scriba-models-v1';
 const VENDOR = new URL('../vendor/', import.meta.url).href;
 
-// Whisper small addestrato sull'italiano da Litus AI (Apache-2.0), versione ONNX di onnx-community
-export const MODEL = {
-    key: 'whisper-small-ita',
-    id: 'onnx-community/whisper-small-ita-ONNX',
-    prefix: 'https://huggingface.co/onnx-community/whisper-small-ita-ONNX/',
-    mb: 406
-};
+// Due modelli, scaricati solo quando servono (Apache-2.0):
+// - Whisper small addestrato sull'italiano da Litus AI (veloce, 406 MB)
+// - Whisper large-v3-turbo di OpenAI (più preciso, multilingua, 759 MB)
+// Sono file ONNX di onnx-community: girano nel browser, quindi anche su iPhone.
+export const MODELS = [
+    {
+        key: 'whisper-small-ita',
+        name: 'Whisper small italiano',
+        id: 'onnx-community/whisper-small-ita-ONNX',
+        prefix: 'https://huggingface.co/onnx-community/whisper-small-ita-ONNX/',
+        mb: 406,
+        dtype: { encoder_model: 'q8', decoder_model_merged: 'q8' },
+        files: ['resolve/main/onnx/encoder_model_quantized.onnx', 'resolve/main/onnx/decoder_model_merged_quantized.onnx']
+    },
+    {
+        key: 'whisper-large-v3-turbo',
+        name: 'Whisper large-v3-turbo',
+        id: 'onnx-community/whisper-large-v3-turbo',
+        prefix: 'https://huggingface.co/onnx-community/whisper-large-v3-turbo/',
+        mb: 759,
+        dtype: { encoder_model: 'q4', decoder_model_merged: 'q4' },
+        files: ['resolve/main/onnx/encoder_model_q4.onnx', 'resolve/main/onnx/decoder_model_merged_q4.onnx']
+    }
+];
+export const MODELS_BY_KEY = Object.fromEntries(MODELS.map(m => [m.key, m]));
 export const ENGINE_URL = VENDOR + 'transformers/ort-wasm-simd-threaded.jsep.wasm';
 
 const PART = 32 * 1024 * 1024;
 const keyOf = url => String(url).split('?')[0].split('#')[0];
-const managed = url => url === ENGINE_URL || url.startsWith(MODEL.prefix);
+const managed = url => url === ENGINE_URL || MODELS.some(m => url.startsWith(m.prefix));
 export const partKey = (url, i) => `${url}?koda-part=${i}`;
 export const manifestKey = url => `${url}?koda-manifest=1`;
 

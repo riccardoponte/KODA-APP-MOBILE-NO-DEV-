@@ -407,13 +407,19 @@ const PDFJS_WORKER_URL = new URL('../vendor/pdfjs/pdf.worker.min.mjs', location.
 // PaddleOCR v5 (PP-OCRv5 Mobile ONNX — rilevamento DBNet + riconoscimento Latino 32 lingue, incl. italiano e inglese)
 const ORT_WASM_BASE = new URL('../vendor/onnxruntime-web/', location.href).href;
 const ORT_WASM_URL = ORT_WASM_BASE + 'ort.wasm.min.js';
-const OCR_CACHE_NAME = 'koda-ocr-ppocrv5-v1';
+const OCR_CACHE_NAME = 'koda-ocr-models-v2';
 const OCR_MODEL_BASE = new URL('../vendor/ppocr-v5/', location.href).href;
 const OCR_DET_URL = OCR_MODEL_BASE + 'ch_PP-OCRv5_mobile_det.onnx';
 const OCR_REC_URL = OCR_MODEL_BASE + 'latin_PP-OCRv5_rec_mobile_infer.onnx';
 const OCR_DICT_URL = OCR_MODEL_BASE + 'ppocrv5_latin_dict.txt';
+// PP-OCRv6 small: i modelli della versione desktop di MarkItDown (dizionario unificato di 18.708 caratteri).
+// Sono i più precisi; se non si caricano si torna a PP-OCRv5.
+const OCR_V6_BASE = new URL('../vendor/ppocr-v6/', location.href).href;
+const OCR_V6_DET_URL = OCR_V6_BASE + 'det.onnx';
+const OCR_V6_REC_URL = OCR_V6_BASE + 'rec.onnx';
+const OCR_V6_DICT_URL = OCR_V6_BASE + 'dict.txt';
 const OCR_MAX_SIDE = 2400;
-const OCR_DET_MAX_SIDE = 1280;
+const OCR_DET_MAX_SIDE = 1600;
 const OCR_REC_HEIGHT = 48;
 
 let pdfjsPromise = null;
@@ -463,28 +469,23 @@ async function fetchCachedOcrAsset(url, asText, onBytes) {
     return asText ? await res.text() : new Uint8Array(await res.arrayBuffer());
 }
 
-const getOcrEngine = (onStatus) => ocrEnginePromise ||= (async () => {
-    if (onStatus) onStatus(TEXT.ocrLoading);
-    if (!window.ort) await loadScript(ORT_WASM_URL);
-    window.ort.env.wasm.wasmPaths = ORT_WASM_BASE;
-    window.ort.env.wasm.numThreads = 1;
-    window.ort.env.wasm.simd = true;
-    window.ort.env.logLevel = 'error';
-
-    const dl = { det: 0, rec: 0, total: 12724089 };
+// Un set di modelli OCR: det (righe di testo), rec (riconoscimento) e dizionario dei caratteri.
+async function createOcrEngine(urls, params, onStatus) {
+    const dl = { det: 0, rec: 0, total: 0 };
     const reportDl = () => {
         if (!onStatus) return;
-        const pct = Math.min(99, Math.round(((dl.det + dl.rec) / dl.total) * 100));
+        const pct = Math.min(99, Math.round(((dl.det + dl.rec) / Math.max(1, dl.total)) * 100));
         onStatus(TEXT.ocrDownloading(pct));
     };
     const [detBytes, recBytes, dictText] = await Promise.all([
-        fetchCachedOcrAsset(OCR_DET_URL, false, loaded => { dl.det = loaded; reportDl(); }),
-        fetchCachedOcrAsset(OCR_REC_URL, false, loaded => { dl.rec = loaded; reportDl(); }),
-        fetchCachedOcrAsset(OCR_DICT_URL, true)
+        fetchCachedOcrAsset(urls.det, false, loaded => { dl.det = loaded; reportDl(); }),
+        fetchCachedOcrAsset(urls.rec, false, loaded => { dl.rec = loaded; reportDl(); }),
+        fetchCachedOcrAsset(urls.dict, true)
     ]);
+    dl.total = detBytes.byteLength + recBytes.byteLength;
     if (onStatus) onStatus(TEXT.ocrLoading);
     const dictLines = dictText.replace(/\r\n/g, '\n').split('\n').filter(l => l.length > 0);
-    // Alfabeto CTC di PaddleOCR v5: 0 = blank, 1..N = dizionario, N+1 = spazio
+    // Alfabeto CTC di PaddleOCR: 0 = blank, 1..N = dizionario, poi lo spazio
     const alphabet = ['', ...dictLines, ' '];
     const opts = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' };
     const detSession = await window.ort.InferenceSession.create(detBytes, opts);
@@ -496,8 +497,28 @@ const getOcrEngine = (onStatus) => ocrEnginePromise ||= (async () => {
         detOutput: detSession.outputNames[0],
         recInput: recSession.inputNames[0],
         recOutput: recSession.outputNames[0],
-        alphabet
+        alphabet,
+        ...params
     };
+}
+
+const getOcrEngine = (onStatus) => ocrEnginePromise ||= (async () => {
+    if (onStatus) onStatus(TEXT.ocrLoading);
+    if (!window.ort) await loadScript(ORT_WASM_URL);
+    window.ort.env.wasm.wasmPaths = ORT_WASM_BASE;
+    window.ort.env.wasm.numThreads = 1;
+    window.ort.env.wasm.simd = true;
+    window.ort.env.logLevel = 'error';
+
+    // Prima PP-OCRv6 small (quello dell'app desktop): soglie di DBNet come nel suo det.yml
+    const v6 = { maskThresh: 0.2, boxScore: 0.45, unclipRatio: 1.4, detMaxSide: OCR_DET_MAX_SIDE };
+    try {
+        return await createOcrEngine({ det: OCR_V6_DET_URL, rec: OCR_V6_REC_URL, dict: OCR_V6_DICT_URL }, v6, onStatus);
+    } catch (error) {
+        console.warn('[Doc2MD] PP-OCRv6 non disponibile, uso PP-OCRv5:', error);
+    }
+    const v5 = { maskThresh: 0.3, boxScore: 0.5, unclipRatio: 1.6, detMaxSide: 1280 };
+    return createOcrEngine({ det: OCR_DET_URL, rec: OCR_REC_URL, dict: OCR_DICT_URL }, v5, onStatus);
 })().catch(error => { ocrEnginePromise = null; throw error; });
 
 // Carica l'immagine a colori su un canvas (gestendo EXIF e trasparenze).
@@ -530,8 +551,9 @@ async function sourceToCanvas(source) {
 async function detectTextBoxes(engine, srcCanvas) {
     const W = srcCanvas.width; const H = srcCanvas.height;
     const longSide = Math.max(W, H);
+    const detMaxSide = engine.detMaxSide || OCR_DET_MAX_SIDE;
     let scale = 1;
-    if (longSide > OCR_DET_MAX_SIDE) scale = OCR_DET_MAX_SIDE / longSide;
+    if (longSide > detMaxSide) scale = detMaxSide / longSide;
     else if (longSide < 320) scale = Math.min(2, 640 / longSide);
     const detW = Math.max(32, Math.round((W * scale) / 32) * 32);
     const detH = Math.max(32, Math.round((H * scale) / 32) * 32);
@@ -556,7 +578,9 @@ async function detectTextBoxes(engine, srcCanvas) {
     const prob = out[engine.detOutput].data;
 
     // Estrazione componenti connesse (4-connettività) + espansione unclip DBNet
-    const thresh = 0.3;
+    const thresh = engine.maskThresh ?? 0.3;
+    const boxScore = engine.boxScore ?? 0.5;
+    const unclipRatio = engine.unclipRatio ?? 1.6;
     const visited = new Uint8Array(hw);
     const queue = new Int32Array(hw);
     const sx = W / detW;
@@ -593,10 +617,10 @@ async function detectTextBoxes(engine, srcCanvas) {
         const bw = maxX - minX + 1;
         const bh = maxY - minY + 1;
         const score = probSum / count;
-        if (bw < 3 || bh < 3 || count < 6 || score < 0.5) continue;
+        if (bw < 3 || bh < 3 || count < 6 || score < boxScore) continue;
 
         // Unclip DBNet: ripristina il margine reale del testo dal nucleo ridotto
-        const unclip = (bw * bh * 1.6) / (2 * (bw + bh));
+        const unclip = (bw * bh * unclipRatio) / (2 * (bw + bh));
         const padX = Math.max(2, unclip * 1.25);
         const padY = Math.max(2, unclip * 1.08);
         const x1 = Math.max(0, Math.floor((minX - padX) * sx));
@@ -740,7 +764,7 @@ function assembleOcrLines(items) {
         ln.items.sort((a, b) => a.x1 - b.x1);
         const text = ln.items.map(x => x.text).join(' ').replace(/\s{2,}/g, ' ').trim();
         if (!text) continue;
-        if (prevLine && (ln.y1 - prevLine.y2) > medianH * 0.85) out.push('');
+        if (prevLine && (ln.y1 - prevLine.y2) > medianH * 1.15) out.push('');
         const isHeading = lines.length >= 3 && ln.h >= medianH * 1.4 && text.length >= 3 && text.length <= 90 && !/[.,;:]$/.test(text);
         out.push(isHeading ? '## ' + text : text);
         prevLine = ln;
@@ -1079,51 +1103,111 @@ function convertCsvToMarkdown(text, fileName, sepChar) {
     return `# ${title}\n\n${tableToMarkdown(lines.map(parseLine))}`;
 }
 
+// Legature e spazi "strani" che il testo dei PDF porta con sé
+const tidyPdfText = t => String(t)
+    .replace(/ﬁ/g, 'fi').replace(/ﬂ/g, 'fl').replace(/ﬀ/g, 'ff').replace(/ﬃ/g, 'ffi').replace(/ﬄ/g, 'ffl')
+    .replace(/[\u00a0\u2007\u202f]/g, ' ')
+    .replace(/\s{2,}/g, ' ');
+
+// Testo di una riga: distanze misurate con la larghezza vera di ogni pezzo (it.width)
+function pdfLineText(ln) {
+    ln.parts.sort((a, b) => a.x - b.x);
+    let text = ''; let prevEnd = null;
+    for (const p of ln.parts) {
+        if (prevEnd !== null && (p.x - prevEnd) > Math.max(0.8, ln.maxH * 0.16) && !text.endsWith(' ') && !p.str.startsWith(' ')) text += ' ';
+        text += p.str;
+        prevEnd = p.x + p.w;
+    }
+    return tidyPdfText(text).trim();
+}
+
 function reconstructPdfPageMarkdown(items, pageWidth) {
     if (!items || !items.length) return '';
-    const lines = []; const heights = []; let cur = null;
+    const lines = []; const heights = [];
     for (const it of items) {
         const str = it.str || '';
         if (!str.trim()) continue;
         const tr = it.transform || [12, 0, 0, 12, 0, 0];
-        const h = Math.abs(tr[3] || tr[0] || 12);
+        const h = Math.abs(it.height || tr[3] || tr[0] || 12);
         const x = tr[4] || 0; const y = tr[5] || 0;
+        const w = it.width || (str.length * h * 0.5);
         heights.push(h);
-        if (!cur || Math.abs(y - cur.y) > 4.5) { cur = { y, maxH: h, parts: [{ x, str }] }; lines.push(cur); }
-        else { cur.maxH = Math.max(cur.maxH, h); cur.parts.push({ x, str }); }
+        // Stessa riga: la linea di base non cambia di più di un terzo dell'altezza del carattere
+        let line = null;
+        for (let i = lines.length - 1; i >= Math.max(0, lines.length - 3); i--) {
+            if (Math.abs(y - lines[i].y) <= Math.max(2, h * 0.35)) { line = lines[i]; break; }
+        }
+        if (!line) { line = { y, maxH: h, parts: [] }; lines.push(line); }
+        line.maxH = Math.max(line.maxH, h);
+        line.parts.push({ x, w, str });
     }
     if (!lines.length) return '';
     heights.sort((a, b) => a - b);
     const medianH = heights[Math.floor(heights.length / 2)] || 12;
-    const out = [];
-    const splitX = (pageWidth || 0) > 700 ? pageWidth / 2 : 0;
-    const ordered = splitX ? [
-        ...lines.filter(l => l.parts.some(p => p.x < splitX)).sort((a, b) => b.y - a.y),
-        ...lines.filter(l => l.parts.every(p => p.x >= splitX)).sort((a, b) => b.y - a.y)
-    ] : lines;
-    for (const ln of ordered) {
-        ln.parts.sort((a, b) => a.x - b.x);
-        let text = ''; let prevEnd = null;
-        for (const p of ln.parts) {
-            if (prevEnd !== null && (p.x - prevEnd) > 3 && !text.endsWith(' ') && !p.str.startsWith(' ')) text += ' ';
-            text += p.str;
-            prevEnd = p.x + (p.str.length * (ln.maxH * 0.5));
-        }
-        text = text.trim();
-        if (!text) continue;
-        if (ln.maxH >= medianH * 1.45 && text.length < 120) out.push('## ' + text);
-        else if (ln.maxH >= medianH * 1.2 && text.length < 100) out.push('### ' + text);
-        else if (/^[•·▪‣●]\s*/.test(text)) out.push('- ' + text.replace(/^[•·▪‣●]\s*/, ''));
-        else out.push(text);
+    for (const ln of lines) {
+        ln.x1 = Math.min(...ln.parts.map(p => p.x));
+        ln.x2 = Math.max(...ln.parts.map(p => p.x + p.w));
     }
-    return out.join('\n\n');
+    // Due colonne: si legge tutta la colonna sinistra e poi la destra (solo se la pagina ha un vero spazio centrale)
+    const mid = (pageWidth || 0) / 2;
+    const left = lines.filter(l => l.x2 <= mid + 4), right = lines.filter(l => l.x1 >= mid - 4);
+    const twoColumns = (pageWidth || 0) > 500 && left.length >= 3 && right.length >= 3 && (left.length + right.length) >= lines.length * 0.85;
+    const ordered = twoColumns
+        ? [...left.sort((a, b) => b.y - a.y), ...right.sort((a, b) => b.y - a.y)]
+        : lines.slice().sort((a, b) => b.y - a.y);
+
+    const sorted = lines.map(l => l.x1).sort((a, b) => a - b);
+    const bodyX = sorted[Math.floor(sorted.length * 0.2)] || 0;
+    const paragraphs = [];
+    let prev = null;
+    for (const ln of ordered) {
+        const text = pdfLineText(ln);
+        if (!text) continue;
+        // Numero di pagina isolato: non serve nel Markdown
+        if (ordered.length > 3 && /^\d{1,4}$/.test(text)) continue;
+        const isH2 = ln.maxH >= medianH * 1.45 && text.length < 120;
+        const isH3 = ln.maxH >= medianH * 1.2 && text.length < 100;
+        const bullet = /^[•·▪‣●○◦–—]\s*/.test(text);
+        // Riga rientrata (elenco): resta una voce a sé, non si unisce al paragrafo prima
+        const indented = ln.x1 - bodyX > medianH * 1.1 && text.length < 160;
+        const addItem = item => {
+            const last = paragraphs[paragraphs.length - 1];
+            if (last && last.startsWith('- ')) paragraphs[paragraphs.length - 1] = last + '\n' + item;
+            else paragraphs.push(item);
+        };
+        if (indented && !isH2 && !isH3) {
+            addItem('- ' + text);
+            prev = null;
+            continue;
+        }
+        if (isH2 || isH3 || bullet) {
+            if (isH2 || isH3) paragraphs.push(isH2 ? '## ' + text : '### ' + text);
+            else addItem('- ' + text.replace(/^[•·▪‣●○◦–—]\s*/, ''));
+            prev = null;
+            continue;
+        }
+        const gap = prev ? prev.y - ln.y : Infinity;
+        if (prev && gap <= medianH * 1.8) {
+            // Riga che continua il paragrafo: si unisce, e la parola spezzata dal trattino si ricompone
+            paragraphs[paragraphs.length - 1] = /[a-zà-ù]-$/.test(prev.text)
+                ? prev.text.slice(0, -1) + text
+                : prev.text + ' ' + text;
+            paragraphs[paragraphs.length - 1] = paragraphs[paragraphs.length - 1].replace(/\s{2,}/g, ' ');
+            prev = { y: ln.y, text: paragraphs[paragraphs.length - 1] };
+        } else {
+            paragraphs.push(text);
+            prev = { y: ln.y, text };
+        }
+    }
+    return paragraphs.join('\n\n');
 }
 
 async function convertPdfToMarkdown(file, onProgress) {
     const pdfjs = await ensurePdfJs();
     const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
     const total = pdf.numPages;
-    const sections = [`# ${file.name.replace(/\.[^.]+$/, '')}`];
+    const title = file.name.replace(/\.[^.]+$/, '');
+    const pageSections = [];
     let ocrUsed = false;
     for (let p = 1; p <= total; p++) {
         if (onProgress) onProgress(TEXT.page(p, total));
@@ -1146,10 +1230,28 @@ async function convertPdfToMarkdown(file, onProgress) {
             }
             canvas.width = canvas.height = 0;
         }
-        sections.push(total > 1 ? `## ${TEXT.pageLabel} ${p}\n\n${pageMd || TEXT.empty}` : (pageMd || TEXT.empty));
+        pageSections.push(pageMd || '');
         page.cleanup();
     }
     await pdf.destroy();
+    // Intestazioni e piè di pagina ripetuti su quasi tutte le pagine: si tolgono una volta sola
+    if (total >= 3) {
+        const counts = new Map();
+        for (const md of pageSections) {
+            const ls = md.split('\n').filter(l => l.trim());
+            for (const t of new Set([ls[0], ls[ls.length - 1]])) if (t) counts.set(t, (counts.get(t) || 0) + 1);
+        }
+        const repeated = new Set([...counts].filter(([, n]) => n >= Math.ceil(total * 0.6) && n > 1).map(([t]) => t));
+        if (repeated.size) {
+            for (let i = 0; i < pageSections.length; i++) {
+                pageSections[i] = pageSections[i].split('\n\n').map(block => {
+                    const lines = block.split('\n').filter(l => !repeated.has(l.trim()));
+                    return lines.join('\n');
+                }).filter(Boolean).join('\n\n');
+            }
+        }
+    }
+    const sections = [`# ${title}`, ...pageSections.map((md, i) => total > 1 ? `## ${TEXT.pageLabel} ${i + 1}\n\n${md || TEXT.empty}` : (md || TEXT.empty))];
     return { markdown: sections.join('\n\n'), ocrUsed, pages: total };
 }
 

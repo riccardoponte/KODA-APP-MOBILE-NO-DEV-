@@ -1,6 +1,6 @@
 // Scriba.AI: trascrizione con Whisper italiano (Transformers.js + ONNX Runtime), sul dispositivo.
 // scriba-models.js va importato per primo: salva modello e motore nella cache dedicata.
-import { MODEL, flushCache } from './scriba-models.js';
+import { MODELS, MODELS_BY_KEY, flushCache } from './scriba-models.js';
 import { pipeline, env } from '../vendor/transformers/transformers.min.js';
 
 env.allowLocalModels = false;
@@ -11,14 +11,18 @@ env.backends.onnx.wasm.wasmPaths = new URL('../vendor/transformers/', import.met
 env.backends.onnx.wasm.numThreads = 1;  // la WebView non è "cross-origin isolated"
 
 const SR = 16000, CHUNK = 30 * SR, SEARCH = 4 * SR, FRAME = 0.02 * SR;
-let asr = null;
+// Un modello alla volta in memoria: large-v3-turbo da solo pesa 759 MB in cache e molto in RAM
+const loaded = new Map();
 
-async function getModel(id) {
-    if (asr) return asr;
+async function getModel(id, key) {
+    const model = MODELS_BY_KEY[key] || MODELS[0];
+    const ready = loaded.get(model.key);
+    if (ready) return ready;
+    for (const [k, p] of loaded) { try { await p.dispose?.(); } catch (e) { /* noop */ } loaded.delete(k); }
     const files = {};
-    asr = await pipeline('automatic-speech-recognition', MODEL.id, {
+    const asr = await pipeline('automatic-speech-recognition', model.id, {
         device: 'wasm',
-        dtype: { encoder_model: 'q8', decoder_model_merged: 'q8' },
+        dtype: model.dtype,
         progress_callback: (p) => {
             if (p.status !== 'progress' && p.status !== 'done') return;
             files[p.file] = { loaded: p.loaded || p.total || 0, total: p.total || p.loaded || 0 };
@@ -27,6 +31,7 @@ async function getModel(id) {
             self.postMessage({ id, stage: 'download', loaded: loadedBytes, total });
         }
     });
+    loaded.set(model.key, asr);
     return asr;
 }
 
@@ -103,10 +108,10 @@ function placeSentences(list, ranges, offset) {
 const clean = (t) => String(t || '').replace(/\[(LAUGH|MHMH|SIGH|UHM|NOISE|UNINT|AUTOCOR|L-EN)\]/gi, ' ').replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
 
 self.onmessage = async (e) => {
-    const { id, type, audio, language } = e.data || {};
+    const { id, type, audio, language, model } = e.data || {};
     try {
         self.postMessage({ id, stage: 'loading' });
-        const run = await getModel(id);
+        const run = await getModel(id, model);
         if (type === 'download') { await flushCache(); self.postMessage({ id, stage: 'ready' }); return; }
         const pieces = splitAudio(audio), segments = [];
         const started = Date.now();

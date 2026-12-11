@@ -257,7 +257,7 @@
         <select class="field" id="langSel"></select>
         <span class="label"><span data-t="model">Modello</span><span id="storageInfo"></span></span>
         <div class="models" id="models"></div>
-        <p class="note" style="margin:10px 2px 0" data-t="modelNote">Il modello si scarica una volta sola da Hugging Face, la fonte ufficiale dei modelli (insieme al motore, 22 MB): passa solo il modello, mai il tuo audio. Poi resta sul telefono e funziona anche senza internet. Puoi eliminarlo quando vuoi per liberare spazio.</p>
+        <p class="note" style="margin:10px 2px 0" data-t="modelNote">Il modello si scarica una volta sola da Hugging Face, la fonte ufficiale dei modelli (insieme al motore, 22 MB): passa solo il modello, mai il tuo audio. Poi resta sul telefono e funziona anche senza internet. Gira nel browser, quindi funziona uguale nell'app Android e aprendo Scriba dal link, anche su iPhone. Puoi eliminarlo quando vuoi per liberare spazio.</p>
         <button type="button" class="btn primary block" id="setDone" style="margin-top:16px" data-t="done">Fatto</button>
     </div>
 </div>
@@ -314,7 +314,7 @@ const EN = {
     upload: 'Upload audio or video', audio: 'Audio', transcribe: 'Transcribe', discard: 'Discard', working: 'Transcription', stop: 'Stop', text: 'Text',
     showTimes: 'Show times', editHint: 'Tap a sentence to correct it. Changes are saved automatically.', copy: 'Copy', share: 'Share', saveTxt: 'Save text',
     saveSrt: 'Subtitles', newOne: 'New transcription', settings: 'Settings', language: 'Spoken language', model: 'Model', done: 'Done',
-    modelNote: 'The model is downloaded only once from Hugging Face, the official source of the models (with the engine, 22 MB): only the model goes through it, never your audio. Then it stays on the phone and also works offline. You can delete it at any time to free up space.',
+    modelNote: 'The model is downloaded only once from Hugging Face, the official source of the models (with the engine, 22 MB): only the model goes through it, never your audio. Then it stays on the phone and also works offline. It runs in the browser, so it works the same in the Android app and when you open Scriba from the link, on iPhone too. You can delete it at any time to free up space.',
     emptyText: 'Your transcriptions appear here.', archiveNote: 'The text is saved here; the audio is not kept.', tabMain: 'Transcribe', tabArchive: 'Archive'
 };
 if (LANG === 'en') {
@@ -411,12 +411,17 @@ $('langSel').addEventListener('change', e => { prefs.lang = e.target.value; save
 const MODEL_CACHE = 'scriba-models-v1';
 const VENDOR = new URL('../vendor/', location.href).href;
 const ENGINE_URL = VENDOR + 'transformers/ort-wasm-simd-threaded.jsep.wasm';
-// Un solo modello: Whisper small addestrato sull'italiano da Litus AI (Apache-2.0)
+// Due modelli ONNX (Apache-2.0). Girano nel browser con WebAssembly: funzionano identici
+// nell'app Android e aprendo Scriba dal link, anche su iPhone.
 const MODEL_LIST = [
-    { key: 'whisper-small-ita', name: T('Whisper italiano', 'Italian Whisper'), desc: T('Addestrato su riunioni e telefonate in italiano (Litus AI)', 'Trained on Italian meetings and calls (Litus AI)'), mb: 406,
-      prefix: 'https://huggingface.co/onnx-community/whisper-small-ita-ONNX/', main: ['resolve/main/onnx/encoder_model_quantized.onnx', 'resolve/main/onnx/decoder_model_merged_quantized.onnx'] }
+    { key: 'whisper-small-ita', name: T('Whisper small italiano', 'Italian small Whisper'),
+      desc: T('Veloce e leggero. Addestrato su riunioni e telefonate in italiano (Litus AI)', 'Fast and light. Trained on Italian meetings and calls (Litus AI)'), mb: 406,
+      prefix: 'https://huggingface.co/onnx-community/whisper-small-ita-ONNX/', main: ['resolve/main/onnx/encoder_model_quantized.onnx', 'resolve/main/onnx/decoder_model_merged_quantized.onnx'] },
+    { key: 'whisper-large-v3-turbo', name: T('Whisper large-v3-turbo', 'Whisper large-v3-turbo'),
+      desc: T('Lo stesso modello del computer: più preciso e multilingua, ma lento e pesante. Serve un telefono con molta memoria', 'The same model as on the desktop: more accurate and multilingual, but slow and heavy. It needs a phone with a lot of memory'), mb: 759,
+      prefix: 'https://huggingface.co/onnx-community/whisper-large-v3-turbo/', main: ['resolve/main/onnx/encoder_model_q4.onnx', 'resolve/main/onnx/decoder_model_merged_q4.onnx'] }
 ];
-prefs.model = 'whisper-small-ita';
+if (!MODEL_LIST.some(m => m.key === prefs.model)) prefs.model = 'whisper-small-ita';
 const modelState = {};   // key -> 'ok' | 'missing' | 'downloading'
 let dlWorker = null, dlKey = null;
 const openModelCache = () => caches.open(MODEL_CACHE);
@@ -426,10 +431,10 @@ async function migrateOldCache() {
     // I modelli delle versioni precedenti (Veloce, Preciso, Massima qualità) non servono più:
     // si eliminano per liberare spazio. Il motore, se c'è, si tiene.
     try {
-        const cache = await openModelCache(), keep = MODEL_LIST[0].prefix;
+        const cache = await openModelCache(), keep = MODEL_LIST.map(m => m.prefix);
         for (const req of await cache.keys()) {
             const u = req.url.split('?')[0];
-            if (!u.startsWith(ENGINE_URL) && !u.startsWith(keep)) await cache.delete(req);
+            if (!u.startsWith(ENGINE_URL) && !keep.some(p => u.startsWith(p))) await cache.delete(req);
         }
         const old = await caches.open('koda-lib-1');
         for (const req of await old.keys()) {
@@ -470,6 +475,13 @@ $('models').addEventListener('click', async e => {
     if (dl) { e.stopPropagation(); downloadModel(dl.dataset.dl); return; }
     if (cancel) { e.stopPropagation(); if (dlWorker) { dlWorker.terminate(); dlWorker = null; } modelState[dlKey] = 'missing'; dlKey = null; refreshModels(); return; }
     if (del) { e.stopPropagation(); deleteModel(del.dataset.del); return; }
+    const row = e.target.closest('.model');
+    if (row && row.dataset.key) { prefs.model = row.dataset.key; savePrefs(); renderModels(); }
+});
+$('models').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const row = e.target.closest('.model'); if (!row || !row.dataset.key) return;
+    e.preventDefault(); prefs.model = row.dataset.key; savePrefs(); renderModels();
 });
 async function downloadModel(key) {
     if (dlKey || working) { toast(T('Attendi che finisca l\'operazione in corso', 'Wait for the current operation to finish')); return; }
