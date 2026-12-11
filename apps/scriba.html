@@ -226,7 +226,7 @@
                 <select class="field" id="langSel"></select>
                 <span class="label"><span data-t="model">Modello</span><span id="storageInfo"></span></span>
                 <div class="models" id="models"></div>
-                <p class="note" style="margin:10px 2px 0" data-t="modelNote">Il modello scelto si scarica una volta sola (insieme al motore, 22 MB) e resta sul telefono: poi funziona anche senza internet. Puoi eliminarlo quando vuoi per liberare spazio. "Massima qualità" si scarica da Hugging Face, la fonte ufficiale dei modelli: passa solo il modello, mai il tuo audio.</p>
+                <p class="note" style="margin:10px 2px 0" data-t="modelNote">Il modello si scarica una volta sola da Hugging Face, la fonte ufficiale dei modelli (insieme al motore, 22 MB): passa solo il modello, mai il tuo audio. Poi resta sul telefono e funziona anche senza internet. Puoi eliminarlo quando vuoi per liberare spazio.</p>
             </div>
         </div>
     </section>
@@ -300,7 +300,7 @@ const EN = {
     upload: 'Upload audio or video', audio: 'Audio', transcribe: 'Transcribe', discard: 'Discard', working: 'Transcription', stop: 'Stop', text: 'Text',
     showTimes: 'Show times', editHint: 'Tap a sentence to correct it. Changes are saved automatically.', copy: 'Copy', share: 'Share', saveTxt: 'Save text',
     saveSrt: 'Subtitles', newOne: 'New transcription', settings: 'Settings', language: 'Spoken language', model: 'Model',
-    modelNote: 'The chosen model is downloaded only once (with the engine, 22 MB) and stays on the phone: then it also works offline. You can delete it at any time to free up space. "Best quality" is downloaded from Hugging Face, the official source of the models: only the model goes through it, never your audio.',
+    modelNote: 'The model is downloaded only once from Hugging Face, the official source of the models (with the engine, 22 MB): only the model goes through it, never your audio. Then it stays on the phone and also works offline. You can delete it at any time to free up space.',
     emptyText: 'Your transcriptions appear here.', archiveNote: 'The text is saved here; the audio is not kept.', tabMain: 'Transcribe', tabArchive: 'Archive'
 };
 if (LANG === 'en') {
@@ -386,7 +386,7 @@ const LANGS = [
 const prefs = (() => { try { return JSON.parse(store('scriba-prefs') || '{}'); } catch (e) { return {}; } })();
 const savePrefs = () => { try { localStorage.setItem('scriba-prefs', JSON.stringify(prefs)); } catch (e) { /* noop */ } };
 prefs.lang ||= LANG === 'en' ? 'english' : 'italian';
-prefs.model ||= 'whisper-base';
+prefs.model ||= 'whisper-small-ita';
 if (prefs.times === undefined) prefs.times = true;
 $('langSel').innerHTML = LANGS.map(([v, it, en]) => `<option value="${v}"${v === prefs.lang ? ' selected' : ''}>${T(it, en)}</option>`).join('');
 $('langSel').addEventListener('change', e => { prefs.lang = e.target.value; savePrefs(); });
@@ -397,27 +397,31 @@ $('langSel').addEventListener('change', e => { prefs.lang = e.target.value; save
 const MODEL_CACHE = 'scriba-models-v1';
 const VENDOR = new URL('../vendor/', location.href).href;
 const ENGINE_URL = VENDOR + 'transformers/ort-wasm-simd-threaded.jsep.wasm';
+// Un solo modello: Whisper small addestrato sull'italiano da Litus AI (Apache-2.0)
 const MODEL_LIST = [
-    { key: 'whisper-tiny', name: T('Veloce', 'Fast'), desc: T('Per audio chiari, il più rapido', 'For clear audio, the quickest'), mb: 41,
-      prefix: VENDOR + 'whisper/whisper-tiny/', main: ['onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx'] },
-    { key: 'whisper-base', name: T('Preciso', 'Accurate'), desc: T('Buon equilibrio tra velocità e qualità', 'Good balance of speed and quality'), mb: 77,
-      prefix: VENDOR + 'whisper/whisper-base/', main: ['onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx'] },
-    { key: 'whisper-small', name: T('Massima qualità', 'Best quality'), desc: T('Circa metà degli errori, ma 3 volte più lento', 'About half the mistakes, but 3 times slower'), mb: 250,
-      prefix: 'https://huggingface.co/onnx-community/whisper-small/', main: ['resolve/main/onnx/encoder_model_quantized.onnx', 'resolve/main/onnx/decoder_model_merged_quantized.onnx'] }
+    { key: 'whisper-small-ita', name: T('Whisper italiano', 'Italian Whisper'), desc: T('Addestrato su riunioni e telefonate in italiano (Litus AI)', 'Trained on Italian meetings and calls (Litus AI)'), mb: 406,
+      prefix: 'https://huggingface.co/onnx-community/whisper-small-ita-ONNX/', main: ['resolve/main/onnx/encoder_model_quantized.onnx', 'resolve/main/onnx/decoder_model_merged_quantized.onnx'] }
 ];
-if (!MODEL_LIST.some(m => m.key === prefs.model)) prefs.model = 'whisper-base';
+prefs.model = 'whisper-small-ita';
 const modelState = {};   // key -> 'ok' | 'missing' | 'downloading'
 let dlWorker = null, dlKey = null;
 const openModelCache = () => caches.open(MODEL_CACHE);
+// Un file può essere salvato intero o a fette (con un "indice" ?koda-manifest=1)
+const hasFile = async (cache, url) => !!((await cache.match(url)) || (await cache.match(`${url}?koda-manifest=1`)));
 async function migrateOldCache() {
-    // Le versioni precedenti salvavano i modelli nella cache generale di Koda: si spostano qui
+    // I modelli delle versioni precedenti (Veloce, Preciso, Massima qualità) non servono più:
+    // si eliminano per liberare spazio. Il motore, se c'è, si tiene.
     try {
-        const old = await caches.open('koda-lib-1'), cache = await openModelCache();
+        const cache = await openModelCache(), keep = MODEL_LIST[0].prefix;
+        for (const req of await cache.keys()) {
+            const u = req.url.split('?')[0];
+            if (!u.startsWith(ENGINE_URL) && !u.startsWith(keep)) await cache.delete(req);
+        }
+        const old = await caches.open('koda-lib-1');
         for (const req of await old.keys()) {
             const u = req.url.split('?')[0];
-            if (!u.startsWith(VENDOR + 'whisper/') && u !== ENGINE_URL) continue;
-            if (!(await cache.match(u))) { const res = await old.match(req); if (res) await cache.put(u, res); }
-            await old.delete(req);
+            if (u === ENGINE_URL && !(await cache.match(u))) { const res = await old.match(req); if (res) await cache.put(u, res); }
+            if (u.startsWith(VENDOR + 'whisper/') || u === ENGINE_URL) await old.delete(req);
         }
     } catch (e) { /* cache non disponibile */ }
 }
@@ -426,10 +430,10 @@ async function refreshModels() {
         const cache = await openModelCache();
         for (const m of MODEL_LIST) {
             if (modelState[m.key] === 'downloading') continue;
-            const hits = await Promise.all(m.main.map(f => cache.match(m.prefix + f)));
+            const hits = await Promise.all(m.main.map(f => hasFile(cache, m.prefix + f)));
             modelState[m.key] = hits.every(Boolean) ? 'ok' : 'missing';
         }
-        const engine = !!(await cache.match(ENGINE_URL));
+        const engine = await hasFile(cache, ENGINE_URL);
         const used = MODEL_LIST.filter(m => modelState[m.key] === 'ok').reduce((a, m) => a + m.mb, 0) + (engine ? 22 : 0);
         $('storageInfo').textContent = used ? T(`${used} MB sul telefono`, `${used} MB on the phone`) : '';
     } catch (e) { MODEL_LIST.forEach(m => { modelState[m.key] ||= 'missing'; }); }
@@ -452,8 +456,6 @@ $('models').addEventListener('click', async e => {
     if (dl) { e.stopPropagation(); downloadModel(dl.dataset.dl); return; }
     if (cancel) { e.stopPropagation(); if (dlWorker) { dlWorker.terminate(); dlWorker = null; } modelState[dlKey] = 'missing'; dlKey = null; refreshModels(); return; }
     if (del) { e.stopPropagation(); deleteModel(del.dataset.del); return; }
-    const row = e.target.closest('.model'); if (!row) return;
-    prefs.model = row.dataset.key; savePrefs(); renderModels();
 });
 async function downloadModel(key) {
     if (dlKey || working) { toast(T('Attendi che finisca l\'operazione in corso', 'Wait for the current operation to finish')); return; }
@@ -485,8 +487,8 @@ async function deleteModel(key) {
         const cache = await openModelCache();
         for (const req of await cache.keys()) if (req.url.startsWith(m.prefix)) await cache.delete(req);
         // Se non resta nessun modello, si toglie anche il motore
-        const left = await Promise.all(MODEL_LIST.filter(x => x.key !== key).map(async x => (await Promise.all(x.main.map(f => cache.match(x.prefix + f)))).every(Boolean)));
-        if (!left.some(Boolean)) await cache.delete(ENGINE_URL);
+        const left = await Promise.all(MODEL_LIST.filter(x => x.key !== key).map(async x => (await Promise.all(x.main.map(f => hasFile(cache, x.prefix + f)))).every(Boolean)));
+        if (!left.some(Boolean)) for (const req of await cache.keys()) if (req.url.startsWith(ENGINE_URL)) await cache.delete(req);
     } catch (e) { /* noop */ }
     await refreshModels();
     toast(T('Modello eliminato', 'Model deleted'));

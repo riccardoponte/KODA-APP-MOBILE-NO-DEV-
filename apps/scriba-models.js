@@ -1,18 +1,77 @@
-// Scriba.AI: modelli disponibili e cache dedicata sul telefono.
+// Scriba.AI: modello di trascrizione e cache dedicata sul telefono.
 // Va importato PRIMA del motore: così ogni file del modello (e il motore WebAssembly) passa da qui,
 // viene salvato una volta sola nella cache "scriba-models-v1" e poi letto dal telefono, anche offline.
+// I file grandi si salvano a fette da 32 MB: la cache del browser rifiuta un unico file da 300 MB.
 export const MODEL_CACHE = 'scriba-models-v1';
 const VENDOR = new URL('../vendor/', import.meta.url).href;
 
-export const MODELS = {
-    'whisper-tiny': { id: 'whisper-tiny', prefix: VENDOR + 'whisper/whisper-tiny/', mb: 41 },
-    'whisper-base': { id: 'whisper-base', prefix: VENDOR + 'whisper/whisper-base/', mb: 77 },
-    'whisper-small': { id: 'onnx-community/whisper-small', prefix: 'https://huggingface.co/onnx-community/whisper-small/', mb: 250 }
+// Whisper small addestrato sull'italiano da Litus AI (Apache-2.0), versione ONNX di onnx-community
+export const MODEL = {
+    key: 'whisper-small-ita',
+    id: 'onnx-community/whisper-small-ita-ONNX',
+    prefix: 'https://huggingface.co/onnx-community/whisper-small-ita-ONNX/',
+    mb: 406
 };
 export const ENGINE_URL = VENDOR + 'transformers/ort-wasm-simd-threaded.jsep.wasm';
 
+const PART = 32 * 1024 * 1024;
 const keyOf = url => String(url).split('?')[0].split('#')[0];
-const managed = url => url.startsWith(VENDOR + 'whisper/') || url === ENGINE_URL || url.startsWith('https://huggingface.co/onnx-community/whisper-');
+const managed = url => url === ENGINE_URL || url.startsWith(MODEL.prefix);
+export const partKey = (url, i) => `${url}?koda-part=${i}`;
+export const manifestKey = url => `${url}?koda-manifest=1`;
+
+// Legge un file salvato (intero o a fette); null se manca o è incompleto
+async function readCached(cache, url) {
+    const whole = await cache.match(url);
+    if (whole) return whole;
+    const man = await cache.match(manifestKey(url));
+    if (!man) return null;
+    const { parts, type } = await man.json();
+    const blobs = [];
+    for (let i = 0; i < parts; i++) {
+        const p = await cache.match(partKey(url, i));
+        if (!p) return null;
+        blobs.push(await p.blob());
+    }
+    const blob = new Blob(blobs, { type: type || 'application/octet-stream' });
+    return new Response(blob, { status: 200, headers: { 'Content-Type': blob.type, 'Content-Length': String(blob.size) } });
+}
+
+// Salvataggi in corso: il worker non va chiuso finché non sono finiti
+const pending = new Set();
+const track = p => { const q = p.catch(() => {}).finally(() => pending.delete(q)); pending.add(q); return q; };
+export const flushCache = () => Promise.allSettled([...pending]);
+
+// Passa i dati a chi li sta leggendo e, intanto, li salva a fette nella cache
+function saveWhileReading(cache, url, res) {
+    const type = res.headers.get('Content-Type') || 'application/octet-stream';
+    const reader = res.body.getReader();
+    let part = [], partSize = 0, index = 0, ok = true;
+    const flushPart = () => {
+        const blob = new Blob(part, { type });
+        part = []; partSize = 0;
+        const i = index++;
+        track(cache.put(partKey(url, i), new Response(blob)).catch(() => { ok = false; }));
+    };
+    const stream = new ReadableStream({
+        async pull(controller) {
+            const { done, value } = await reader.read();
+            if (done) {
+                if (partSize || index === 0) flushPart();
+                const parts = index;
+                track(flushCache().then(() => ok && cache.put(manifestKey(url), new Response(JSON.stringify({ parts, type }), { headers: { 'Content-Type': 'application/json' } }))));
+                controller.close();
+                return;
+            }
+            controller.enqueue(value);
+            part.push(value); partSize += value.byteLength;
+            if (partSize >= PART) flushPart();
+        },
+        cancel(reason) { reader.cancel(reason); }
+    });
+    const headers = new Headers(res.headers);
+    return new Response(stream, { status: 200, statusText: res.statusText, headers });
+}
 
 const nativeFetch = self.fetch.bind(self);
 self.fetch = async (input, init) => {
@@ -20,8 +79,8 @@ self.fetch = async (input, init) => {
     const method = (init && init.method) || (input && input.method) || 'GET';
     if (method !== 'GET' || !managed(url)) return nativeFetch(input, init);
     let cache = null;
-    try { cache = await caches.open(MODEL_CACHE); const hit = await cache.match(url); if (hit) return hit; } catch (e) { /* cache non disponibile */ }
+    try { cache = await caches.open(MODEL_CACHE); const hit = await readCached(cache, url); if (hit) return hit; } catch (e) { /* cache non disponibile */ }
     const res = await nativeFetch(input, init);
-    if (cache && res.ok && res.status === 200) cache.put(url, res.clone()).catch(() => {});
-    return res;
+    if (!cache || !res.ok || res.status !== 200 || !res.body) return res;
+    return saveWhileReading(cache, url, res);
 };
