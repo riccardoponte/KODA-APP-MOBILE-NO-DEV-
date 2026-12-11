@@ -1193,13 +1193,14 @@ window.addEventListener('popstate', e => {
 });
 $('appBack').addEventListener('click', async () => {
     if (st.generating && !(await askModal(T('Uscire da Gemma.AI?', 'Leave Gemma.AI?'), T('La risposta in corso verrà interrotta.', 'The answer in progress will be stopped.'), T('Esci', 'Leave'), true))) return;
+    if (!IN_KODA) { history.length > 1 ? history.back() : (location.href = '../index.html#apps'); return; }
     try { window.parent.postMessage({ type: 'koda-close-app', depth: 0 }, location.origin); } catch (e) { /* noop */ }
 });
 // Chiudendo l'app si libera la memoria occupata dal modello
 window.addEventListener('pagehide', () => { if (st.generating) call('stop'); call('unload'); });
 
 // Avvio
-$('appBack').hidden = !IN_KODA;
+// Il pulsante indietro resta sempre visibile (dentro Koda chiude l'app, da sola torna alla pagina precedente)
 
 newChat();
 if (NATIVE) { call('status'); setTimeout(() => { if (!prefs.model) { const r = readyModels()[0]; if (r) { prefs.model = r.id; savePrefs(); } } renderModelChip(); renderThread(); }, 600); }
