@@ -7,7 +7,7 @@
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v153';
+const CACHE_VERSION = 'koda-v154';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 // Librerie, font e modelli OCR locali (cartella vendor/): cambiano solo quando si aggiorna una libreria.

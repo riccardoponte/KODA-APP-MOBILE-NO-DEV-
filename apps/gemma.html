@@ -20,10 +20,13 @@
     html, body { margin: 0; height: 100%; }
     /* Sfondo come la Home di Koda: stessa immagine, velo più scuro per leggere bene la chat */
     html { background: var(--bg); }
-    body::before { content: ''; position: fixed; inset: -5%; z-index: -1; pointer-events: none;
-        background: linear-gradient(rgba(18, 18, 18, .6), rgba(18, 18, 18, .84)), url('../images/sfondo-koda.webp') center / cover no-repeat;
-        animation: kenburns 30s ease-in-out infinite; }
-    html.light body::before { background-image: linear-gradient(rgba(245, 245, 247, .55), rgba(245, 245, 247, .82)), url('../images/sfondo-koda.webp'); }
+    body::before { content: ''; position: fixed; inset: -6%; z-index: -1; pointer-events: none;
+        background:
+            radial-gradient(120% 80% at 50% 40%, rgba(18, 18, 18, .55), rgba(10, 10, 10, .9) 75%),
+            url('../images/sfondo-koda.webp') center / cover no-repeat;
+        filter: blur(3px) saturate(1.08);
+        animation: kenburns 40s ease-in-out infinite; }
+    html.light body::before { background-image: radial-gradient(120% 80% at 50% 40%, rgba(245, 245, 247, .55), rgba(245, 245, 247, .88) 75%), url('../images/sfondo-koda.webp'); }
     @keyframes kenburns { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08) translate(-1%, 1%); } }
     @media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
     body { background: transparent; color: var(--text); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; display: flex; flex-direction: column; }
@@ -131,7 +134,14 @@
     /* Schermata iniziale */
     .welcome { margin: auto 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; text-align: center; gap: 10px; padding: 24px 10px; }
     .welcome .spark { width: 52px; height: 52px; color: var(--accent); filter: drop-shadow(0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent)); }
-    .welcome .hello { margin: 6px 0 0; font-size: 30px; font-weight: 800; letter-spacing: -.6px; line-height: 1.15; }
+    .welcome .hello { position: relative; margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -.7px; line-height: 1.15; }
+    /* Bagliore leggerissimo del colore scelto dietro il saluto, che "respira" piano */
+    .welcome { position: relative; }
+    .welcome .glow { position: absolute; left: 50%; top: 50%; width: 300px; height: 190px; transform: translate(-50%, -55%); border-radius: 50%; pointer-events: none;
+        background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 30%, transparent), transparent); filter: blur(22px); opacity: .55; animation: breathe 7s ease-in-out infinite; }
+    .welcome > :not(.glow) { position: relative; }
+    @keyframes breathe { 0%, 100% { opacity: .4; transform: translate(-50%, -55%) scale(.92); } 50% { opacity: .7; transform: translate(-50%, -55%) scale(1.06); } }
+    @media (prefers-reduced-motion: reduce) { .welcome .glow { animation: none; } }
     .welcome img { width: 68px; height: 68px; border-radius: 18px; box-shadow: 0 10px 28px rgba(0,0,0,.35); }
     .welcome h2 { margin: 6px 0 0; font-size: 22px; font-weight: 900; letter-spacing: -.4px; }
     .welcome h2 span { color: var(--accent); }
@@ -651,9 +661,11 @@ function attachHtml(atts = [], removable = false) {
 function welcomeHtml() {
     const needModel = NATIVE && st.supported && !readyModels().length;
     const nick = (store('guest-nickname') || '').trim();
-    const hello = nick && nick !== 'Ospite' && nick !== 'Guest' ? T(`Ciao, ${esc(nick)}`, `Hi, ${esc(nick)}`) : T('Ciao!', 'Hi!');
+    const h = new Date().getHours();
+    const part = h >= 5 && h < 12 ? T('Buongiorno', 'Good morning') : h >= 12 && h < 18 ? T('Buon pomeriggio', 'Good afternoon') : T('Buonasera', 'Good evening');
+    const hello = nick && nick !== 'Ospite' && nick !== 'Guest' ? `${part}, ${esc(nick)}` : part;
     if (current?.incognito) return `<div class="welcome"><svg class="spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2.5a7.5 7.5 0 0 0-7.5 7.5v11.5l2.5-1.8 2.5 1.8 2.5-1.8 2.5 1.8 2.5-1.8 2.5 1.8V10A7.5 7.5 0 0 0 12 2.5z"/><circle cx="9.5" cy="10.5" r="1" fill="currentColor"/><circle cx="14.5" cy="10.5" r="1" fill="currentColor"/></svg><h2 class="hello">${T('Chat in incognito', 'Incognito chat')}</h2><p class="sub">${T('Questa chat non verrà salvata nella cronologia.', 'This chat will not be saved in your history.')}</p></div>`;
-    return `<div class="welcome"><svg class="spark" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 6.6L21 11l-6.4 2.4L12 20l-2.6-6.6L3 11l6.4-2.4z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg><h2 class="hello">${hello}</h2>
+    return `<div class="welcome"><div class="glow" aria-hidden="true"></div><h2 class="hello">${hello}</h2>
         ${NATIVE && !st.supported ? `<p class="sub">${T('Il motore dei modelli funziona solo sui telefoni a 64 bit.', 'The model engine only works on 64-bit phones.')}</p>` : ''}
         ${needModel ? `<button type="button" class="pill-link" data-open-models>${T('Scarica un modello per iniziare', 'Download a model to start')}</button>` : ''}
     </div>`;
