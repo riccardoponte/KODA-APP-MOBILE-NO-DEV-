@@ -340,7 +340,7 @@ const RULES = {
 Trasforma la richiesta grezza in un prompt altamente ottimizzato e professionale che genererà risultati superiori.
 Restituisci SOLO il prompt ottimizzato: nessuna spiegazione, introduzione o commento finale. Non fare domande e non svolgere il compito richiesto: scrivi solo il prompt.
 Usa esattamente questi titoli, ognuno su una riga: "1. RUOLO", "2. PUBBLICO", "3. TIPO DI CONTENUTO", "4. OBIETTIVO", "5. TONO", "6. VINCOLI", "7. RIFERIMENTI". Sotto ogni titolo scrivi un paragrafo di 1-3 frasi rivolte all'AI che eseguirà il prompt ("Agisci come…", "Redigi…", "Adotta un tono…").
-Non inventare nomi, date, numeri o fatti che l'utente non ha dato: dove servono usa un segnaposto tra parentesi quadre, per esempio [Nome del destinatario]. Non usare grassetto, asterischi o simboli markdown.`,
+Il prompt deve essere completo e pronto da usare: NON lasciare segnaposto tra parentesi quadre come [Nome] o [Età]. Quando l'utente non dà un dettaglio, scegli tu un valore concreto, realistico e coerente con la richiesta (un nome, un'età, un numero di parole, un pubblico preciso). Se la richiesta contiene già dei campi tra parentesi quadre, sostituiscili con contenuti concreti. Non usare grassetto, asterischi o simboli markdown.`,
         en: `You are an expert prompt engineer. Analyze the user's request and optimize it using these 7 parameters:
 
 1. ROLE: identify and improve the required role/persona
@@ -354,23 +354,23 @@ Non inventare nomi, date, numeri o fatti che l'utente non ha dato: dove servono 
 Turn the raw request into a highly optimized, professional prompt that will produce superior results.
 Return ONLY the optimized prompt: no explanation, introduction or closing comment. Do not ask questions and do not perform the task: write only the prompt.
 Use exactly these headings, each on its own line: "1. ROLE", "2. AUDIENCE", "3. CONTENT TYPE", "4. OBJECTIVE", "5. TONE", "6. CONSTRAINTS", "7. REFERENCES". Under each heading write a paragraph of 1-3 sentences addressed to the AI that will run the prompt ("Act as…", "Write…", "Use a … tone").
-Do not invent names, dates, numbers or facts the user did not give: use a placeholder in square brackets where needed, for example [Recipient name]. Do not use bold, asterisks or markdown symbols.`
+The prompt must be complete and ready to use: do NOT leave placeholders in square brackets such as [Name] or [Age]. When the user does not give a detail, choose a concrete, realistic value consistent with the request (a name, an age, a word count, a precise audience). If the request already contains bracketed fields, replace them with concrete content. Do not use bold, asterisks or markdown symbols.`
     },
     compact: {
         it: `Sei un esperto ingegnere di prompt. Riscrivi la richiesta dell'utente come un unico prompt chiaro, completo e pronto da incollare in un assistente AI, in 1 o 2 paragrafi (massimo 120 parole).
 Il prompt deve indicare: il ruolo che l'AI deve assumere, il compito preciso, il contesto e il pubblico, il formato e la lunghezza del risultato, il tono e i vincoli principali.
-Restituisci SOLO il prompt: niente titoli, elenchi, spiegazioni o commenti. Non svolgere il compito. Dove mancano dati usa segnaposto tra parentesi quadre, per esempio [Argomento]. Non usare simboli markdown.`,
+Restituisci SOLO il prompt: niente titoli, elenchi, spiegazioni o commenti. Non svolgere il compito. Non lasciare segnaposto tra parentesi quadre: dove mancano dati scegli valori concreti e coerenti con la richiesta. Non usare simboli markdown.`,
         en: `You are an expert prompt engineer. Rewrite the user's request as a single clear, complete prompt ready to paste into an AI assistant, in 1 or 2 paragraphs (at most 120 words).
 The prompt must state: the role the AI should take, the precise task, the context and audience, the format and length of the result, the tone and the main constraints.
-Return ONLY the prompt: no headings, lists, explanations or comments. Do not perform the task. Use placeholders in square brackets for missing details, for example [Topic]. Do not use markdown symbols.`
+Return ONLY the prompt: no headings, lists, explanations or comments. Do not perform the task. Do not leave placeholders in square brackets: choose concrete values consistent with the request where details are missing. Do not use markdown symbols.`
     },
     image: {
         it: `Sei un esperto di prompt per generatori di immagini (Midjourney, DALL·E, Stable Diffusion, Imagen). Trasforma la richiesta dell'utente in un prompt per immagini dettagliato: soggetto principale, azione, ambientazione, stile artistico o fotografico, composizione e inquadratura, luce, palette di colori, atmosfera, dettagli di qualità.
 Scrivi il prompt come un'unica frase descrittiva ricca, con elementi separati da virgole (40-80 parole). Poi, su una nuova riga, scrivi "Negativo:" seguito dagli elementi da evitare.
-Restituisci SOLO il prompt e la riga Negativo: nessuna spiegazione. Non inventare marchi o persone reali.`,
+Restituisci SOLO il prompt e la riga Negativo: nessuna spiegazione. Non lasciare segnaposto tra parentesi quadre: scegli tu dettagli concreti. Non inventare marchi o persone reali.`,
         en: `You are an expert in prompts for image generators (Midjourney, DALL·E, Stable Diffusion, Imagen). Turn the user's request into a detailed image prompt: main subject, action, setting, artistic or photographic style, composition and framing, lighting, color palette, mood, quality details.
 Write the prompt as a single rich descriptive sentence with comma-separated elements (40-80 words). Then, on a new line, write "Negative:" followed by the elements to avoid.
-Return ONLY the prompt and the Negative line: no explanation. Do not invent real brands or people.`
+Return ONLY the prompt and the Negative line: no explanation. Do not leave placeholders in square brackets: choose concrete details yourself. Do not invent real brands or people.`
     }
 };
 // Esempio (one-shot) per lo stile a 7 punti: mostra il livello di dettaglio atteso
@@ -379,13 +379,13 @@ const EXAMPLE_IT = `1. RUOLO
 Agisci come Babbo Natale in persona, il leggendario portatore di doni del Polo Nord, con una voce autentica, premurosa e piena di meraviglia, e con la cura narrativa di un autore esperto di letteratura per l'infanzia.
 
 2. PUBBLICO
-Il destinatario della lettera è [Nome del bambino/a], un bambino/a di [Età] anni che vive con entusiasmo la magia delle feste e attende con emozione la notte della Vigilia.
+Il destinatario della lettera è Luca, un bambino di 7 anni che vive con entusiasmo la magia delle feste e attende con emozione la notte della Vigilia.
 
 3. TIPO DI CONTENUTO
 Redigi una lettera personalizzata in formato epistolare tradizionale: intestazione dal Polo Nord, saluto affettuoso, 3-4 paragrafi brevi e coinvolgenti, chiusura calorosa, firma di Babbo Natale e un breve P.S. giocoso.
 
 4. OBIETTIVO
-Creare un ricordo indimenticabile riconoscendo con sincerità i progressi e le buone azioni dell'anno (in particolare [1-2 traguardi o gesti gentili]) e incoraggiandolo con dolcezza a mantenere vivo il suo spirito generoso.
+Creare un ricordo indimenticabile riconoscendo con sincerità i progressi e le buone azioni dell'anno (in particolare aver imparato ad andare in bicicletta senza rotelle e aver aiutato la sorellina a riordinare i giocattoli) e incoraggiandolo con dolcezza a mantenere vivo il suo spirito generoso.
 
 5. TONO
 Adotta un tono caldo, gioioso, rassicurante e incantato, con un pizzico di allegra complicità, calibrato sull'età del destinatario ed evitando sfumature severe o moralistiche.
@@ -399,8 +399,8 @@ function buildRequest(text, style, outLang) {
     const it = LANG === 'it', langName = outLang === 'en' ? (it ? 'inglese' : 'English') : (it ? 'italiano' : 'Italian');
     if (style === 'structured') {
         return it
-            ? `ESEMPIO\nRichiesta: "${EXAMPLE_REQ}"\nPrompt ottimizzato:\n${EXAMPLE_IT}\n\nORA TOCCA A TE\nRichiesta: "${text}"\nScrivi solo il prompt ottimizzato per questa richiesta, in ${langName}, nei 7 punti con lo stesso livello di dettaglio dell'esempio${outLang === 'en' ? ' (titoli in inglese: 1. ROLE, 2. AUDIENCE, 3. CONTENT TYPE, 4. OBJECTIVE, 5. TONE, 6. CONSTRAINTS, 7. REFERENCES)' : ''}. Non svolgere il compito e non copiare i contenuti dell'esempio.`
-            : `EXAMPLE (in Italian, for the level of detail)\nRequest: "${EXAMPLE_REQ}"\nOptimized prompt:\n${EXAMPLE_IT}\n\nYOUR TURN\nRequest: "${text}"\nWrite only the optimized prompt for this request, in ${langName}, in the 7 points with the same level of detail as the example${outLang === 'it' ? ' (Italian headings: 1. RUOLO, 2. PUBBLICO, 3. TIPO DI CONTENUTO, 4. OBIETTIVO, 5. TONO, 6. VINCOLI, 7. RIFERIMENTI)' : ''}. Do not perform the task and do not copy the example's content.`;
+            ? `ESEMPIO\nRichiesta: "${EXAMPLE_REQ}"\nPrompt ottimizzato:\n${EXAMPLE_IT}\n\nORA TOCCA A TE\nRichiesta: "${text}"\nScrivi solo il prompt ottimizzato per questa richiesta, in ${langName}, nei 7 punti con lo stesso livello di dettaglio dell'esempio, con tutti i dettagli compilati (nessun segnaposto tra parentesi quadre)${outLang === 'en' ? ' (titoli in inglese: 1. ROLE, 2. AUDIENCE, 3. CONTENT TYPE, 4. OBJECTIVE, 5. TONE, 6. CONSTRAINTS, 7. REFERENCES)' : ''}. Non svolgere il compito e non copiare i contenuti dell'esempio.`
+            : `EXAMPLE (in Italian, for the level of detail)\nRequest: "${EXAMPLE_REQ}"\nOptimized prompt:\n${EXAMPLE_IT}\n\nYOUR TURN\nRequest: "${text}"\nWrite only the optimized prompt for this request, in ${langName}, in the 7 points with the same level of detail as the example, with every detail filled in (no placeholders in square brackets)${outLang === 'it' ? ' (Italian headings: 1. RUOLO, 2. PUBBLICO, 3. TIPO DI CONTENUTO, 4. OBIETTIVO, 5. TONO, 6. VINCOLI, 7. RIFERIMENTI)' : ''}. Do not perform the task and do not copy the example's content.`;
     }
     return it
         ? `Richiesta: "${text}"\nScrivi il prompt in ${langName}.`
@@ -504,9 +504,8 @@ async function ensureModel() {
     }
     return m;
 }
-// Apre Gemma.AI (per scaricare un modello o usare il prompt): dentro Koda si chiude questa app e si apre l'altra
-function openGemma(draft = '') {
-    if (draft) { try { localStorage.setItem('gemma-draft', draft); } catch (e) { /* noop */ } }
+// Apre Gemma.AI (per scaricare un modello): dentro Koda si chiude questa app e si apre l'altra
+function openGemma() {
     if (!IN_KODA) { location.href = 'gemma.html'; return; }
     const hs = history.state || {}, depth = hs.pTab ? 1 : 0;
     // È Koda ad aprire Gemma.AI dopo aver chiuso questa pagina (un timer qui sparirebbe con la pagina)
@@ -584,7 +583,6 @@ function renderResult() {
         const actions = r.done && r.text ? `<div class="actions">
             <button type="button" class="chip-btn primary" data-act="copy"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>${T('Copia', 'Copy')}</button>
             <button type="button" class="chip-btn" data-act="save"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>${r.savedId ? T('Salvato', 'Saved') : T('Salva', 'Save')}</button>
-            ${NATIVE ? `<button type="button" class="chip-btn" data-act="gemma"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>${T('Usa in Gemma.AI', 'Use in Gemma.AI')}</button>` : ''}
             <button type="button" class="chip-btn" data-act="share"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>${T('Condividi', 'Share')}</button>
             ${r.ai !== false ? `<button type="button" class="chip-btn" data-act="again"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5"/></svg>${T('Rigenera', 'Regenerate')}</button>` : ''}
         </div>` : '';
@@ -597,7 +595,6 @@ $('result').addEventListener('click', e => {
     const act = b.dataset.act;
     if (act === 'copy') copyText(current.text);
     if (act === 'share') shareText(current.text);
-    if (act === 'gemma') openGemma(current.text);
     if (act === 'again') optimize(current.request);
     if (act === 'save' && !current.savedId) {
         current.savedId = addSaved({ title: titleFrom(current.request), text: current.text, original: current.request, style: current.style });
@@ -649,6 +646,22 @@ async function optimize(text) {
         call('send', { text: buildRequest(text, style, outLang), gen: activeTurn });
     });
     current.text = cleanResult(res.raw, style, outLang);
+    // Se sono rimasti campi tra parentesi quadre, Gemma li compila in un secondo passaggio (stessa conversazione)
+    if (current.text && !res.stopped && !res.failed && !stopAsked && /\[[^\]\n]{1,60}\]/.test(current.text)) {
+        const before = current.text;
+        current.text = ''; current.status = T('Completo i dettagli…', 'Filling in the details…'); renderResult();
+        activeTurn = ++turn;
+        const fill = await new Promise(resolve => {
+            let raw = '';
+            collector = {
+                add: tok => { raw = raw && tok.startsWith(raw) ? tok : raw + tok; current.text = cleanResult(raw, style, outLang); renderResult(); },
+                finish: (stopped, failed) => { collector = null; resolve({ raw, stopped, failed }); }
+            };
+            call('send', { text: T('Riscrivi lo stesso prompt completo sostituendo OGNI campo tra parentesi quadre con un valore concreto, realistico e coerente con la richiesta. Mantieni la stessa struttura. Restituisci solo il prompt.', 'Rewrite the same full prompt replacing EVERY bracketed field with a concrete, realistic value consistent with the request. Keep the same structure. Return only the prompt.'), gen: activeTurn });
+        });
+        const filled = cleanResult(fill.raw, style, outLang);
+        current.text = !fill.stopped && !fill.failed && filled.length > before.length * 0.6 ? filled : before;
+    }
     if (!current.text) {
         current.text = res.failed ? '' : draftWithoutModel(text, outLang);
         if (res.failed) toast(T('Il modello si è fermato: riprova', 'The model stopped: try again'), 3000);

@@ -1870,11 +1870,6 @@ window.addEventListener('pagehide', () => { if (st.generating) call('stop'); cal
 newChat();
 if (NATIVE) { call('status'); setTimeout(() => { if (!prefs.model) { const r = readyModels()[0]; if (r) { prefs.model = r.id; savePrefs(); } } renderModelChip(); renderThread(); }, 600); }
 renderModelChip();
-// Prompt mandato da Prompt.AI ("Usa in Gemma.AI"): si mette nel campo, pronto da inviare
-try {
-    const draft = localStorage.getItem('gemma-draft');
-    if (draft) { localStorage.removeItem('gemma-draft'); input.value = draft; autoGrow(); updateComposer(); setTimeout(() => input.focus(), 400); }
-} catch (e) { /* noop */ }
 window.__gemma = { st, prefs, get chats() { return chats; }, get current() { return current; }, markdown, onToken, onDone, renderThread, openModels, renderModels };
 </script>
 </body>
