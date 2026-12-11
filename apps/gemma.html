@@ -274,7 +274,6 @@
                     <button type="button" class="round send" id="sendBtn" aria-label="Invia" disabled><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
                 </div>
             </div>
-            <p class="hint" id="hint" data-t="hint">Gira sul tuo telefono: le risposte possono contenere errori.</p>
         </footer>
     </div>
     <!-- CRONOLOGIA -->
@@ -1141,7 +1140,11 @@ function renderPrefs() {
             ${row('history', SI.chats, T('Chat salvate', 'Saved chats'), String(chats.length))}
             ${row('about', SI.info, T('Informazioni', 'About'))}
         </div>
-        <div class="group">${row('clear', SI.trash, T('Elimina tutte le chat', 'Delete all chats'), '', ' red')}</div>`;
+        <div class="group">${row('clear', SI.trash, T('Elimina tutte le chat', 'Delete all chats'), '', ' red')}</div>
+        <div class="profile" style="display:block;margin-top:4px">
+            <b style="font-size:15px;margin-bottom:6px">${T('Come funziona', 'How it works')}</b>
+            <span style="display:block;line-height:1.5">${T('Gemma.AI gira interamente sul tuo telefono: le chat, le foto, gli audio e i documenti non vengono mai inviati a nessun server e funziona anche senza internet. I modelli che stanno in un telefono sono molto più piccoli di quelli dei servizi online, quindi le risposte possono contenere errori o informazioni inventate: controlla sempre le cose importanti, come numeri, date, nomi e consigli su salute, soldi o leggi.', 'Gemma.AI runs entirely on your phone: chats, photos, audio and documents are never sent to any server, and it also works without internet. Models that fit on a phone are much smaller than online services, so answers may contain mistakes or made-up information: always check important things such as numbers, dates, names and advice about health, money or law.')}</span>
+        </div>`;
 }
 $('prefsBody').addEventListener('click', async e => {
     if (e.target.closest('[data-sback]')) { history.back(); return; }
