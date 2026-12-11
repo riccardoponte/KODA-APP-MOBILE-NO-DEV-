@@ -140,6 +140,15 @@ body.light-mode .koda-home::before { background-image: linear-gradient(rgba(255,
 .koda-launcher-app:focus-visible { outline: none; }
 .koda-launcher-app:focus-visible .koda-launcher-icon { outline: 2px solid var(--Koda-accent); outline-offset: 3px; }
 .koda-launcher-label { font-size: 11px; letter-spacing: -.2px; font-weight: 600; max-width: 100%; overflow: hidden; text-align: center; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+/* Bollino Android (Gemma.AI, Prompt.AI): l'AI funziona per ora solo nell'app Android */
+.koda-launcher-iconwrap { position: relative; display: inline-grid; }
+.koda-launcher-android {
+    position: absolute; top: -6px; right: -7px; width: 24px; height: 24px; border-radius: 50%;
+    display: grid; place-items: center; background: #3DDC84; color: #0b2e1a; cursor: pointer;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .35), 0 0 0 2px var(--Koda-bg, #121212);
+}
+.koda-launcher-android svg { width: 15px; height: 15px; }
+.koda-launcher-android:focus-visible { outline: 2px solid var(--Koda-accent); outline-offset: 2px; }
 .koda-launcher-app.is-soon { cursor: default; opacity: .55; }
 .koda-launcher-app.is-soon .koda-launcher-icon { background: rgba(128, 128, 128, .18); border: 1.5px dashed rgba(128, 128, 128, .5); box-shadow: none; color: var(--Koda-text-secondary); }
 .koda-launcher-app.is-soon svg { width: 24px; height: 24px; }

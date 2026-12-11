@@ -636,6 +636,14 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
                     icon: '<img src="apps/qradar-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
                 }
                 ,{
+                    id: 'allenamento',
+                    url: 'apps/allenamento/index.html',
+                    iconUrl: 'apps/allenamento-icon.svg',
+                    name: { it: 'Allen.AI', en: 'Allen.AI' },
+                    background: 'transparent',
+                    icon: '<img src="apps/allenamento-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
+                }
+                ,{
                     id: 'scriba',
                     url: 'apps/scriba.html',
                     iconUrl: 'apps/scriba-icon.svg',
@@ -648,6 +656,7 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
                     url: 'apps/gemma.html',
                     iconUrl: 'apps/gemma-icon.svg',
                     name: { it: 'Gemma.AI', en: 'Gemma.AI' },
+                    androidOnly: true,   // l'AI gira nel motore nativo dell'app Android
                     background: 'transparent',
                     icon: '<img src="apps/gemma-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
                 }
@@ -656,17 +665,11 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
                     url: 'apps/prompt.html',
                     iconUrl: 'apps/prompt-icon.svg',
                     name: { it: 'Prompt.AI', en: 'Prompt.AI' },
+                    androidOnly: true,
                     background: 'transparent',
                     icon: '<img src="apps/prompt-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
                 }
-                ,{
-                    id: 'allenamento',
-                    url: 'apps/allenamento/index.html',
-                    iconUrl: 'apps/allenamento-icon.svg',
-                    name: { it: 'Allen.AI', en: 'Allen.AI' },
-                    background: 'transparent',
-                    icon: '<img src="apps/allenamento-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
-                }
+                
             ];
             // Lavoro in corso nella mini-app (conversione Doc2MD, trascrizione Scriba.AI):
             // chiudendo l'app la pagina non si distrugge, resta nascosta e finisce il lavoro.
@@ -4383,7 +4386,7 @@ ${filtersHTML}
                     const it = currentLanguage === 'it';
                     const appIcons = KODA_MINI_APPS.map((app, index) => `
                         <button type="button" class="koda-launcher-app" data-action="open-koda-app" data-app="${app.id}" style="--i:${index}" aria-label="${escapeHTML(app.name[it ? 'it' : 'en'])}">
-                            <span class="koda-launcher-icon" style="background:${app.background};">${app.icon}</span>
+                            <span class="koda-launcher-iconwrap"><span class="koda-launcher-icon" style="background:${app.background};">${app.icon}</span>${app.androidOnly ? `<span class="koda-launcher-android" role="button" tabindex="0" data-action="android-only-info" data-app="${app.id}" aria-label="${it ? 'Solo nell\'app Android' : 'Android app only'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.6 9.48l1.84-3.18a.4.4 0 0 0-.69-.4l-1.87 3.23a11.43 11.43 0 0 0-9.76 0L5.25 5.9a.4.4 0 0 0-.69.4L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg></span>` : ''}</span>
                             <span class="koda-launcher-label">${escapeHTML(app.name[it ? 'it' : 'en'])}</span>
                         </button>`).join('');
                     contentArea.innerHTML = `
@@ -8693,6 +8696,16 @@ ${filtersHTML}
                         case 'open-spotlight':
                             // Ricerca rimossa: nessuna azione.
                             break;
+                        case 'android-only-info': {
+                            // Piccolo bollino Android su Gemma.AI e Prompt.AI: spiega perché, senza aprire l'app
+                            const app = KODA_MINI_APPS.find(item => item.id === actionTarget.dataset.app);
+                            const name = app ? app.name[currentLanguage === 'it' ? 'it' : 'en'] : '';
+                            // (i toast generali di Koda sono disattivati: si usa la pastiglia dei lavori in corso)
+                            kodaJobChip(currentLanguage === 'it'
+                                ? `${name} per ora funziona solo nell'app Android di Koda`
+                                : `${name} currently works only in the Koda Android app`);
+                            break;
+                        }
                         case 'open-koda-app':
                             openKodaApp(actionTarget.dataset.app, actionTarget.querySelector('.koda-launcher-icon') || actionTarget);
                             break;
