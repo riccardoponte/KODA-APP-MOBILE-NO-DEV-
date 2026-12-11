@@ -153,12 +153,22 @@
     .sp-name span { color: var(--accent); }
     @keyframes wave { 0% { height: 6px; opacity: 0; } 50% { height: var(--h); opacity: 1; } 100% { height: 7px; opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .sp-wave i, .sp-name { animation: none; opacity: 1; height: 7px; } }
+
+    /* Foglio delle impostazioni: lingua e modello */
+    .sheet-wrap { position: fixed; inset: 0; z-index: 55; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .5); animation: fade .2s ease both; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    .sheet { width: min(100%, 620px); max-height: 88vh; overflow-y: auto; border-radius: 24px 24px 0 0; background: var(--bg); padding: 10px 16px calc(20px + env(safe-area-inset-bottom, 0px)); animation: up .28s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes up { from { transform: translateY(100%); } to { transform: none; } }
+    .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--card-2); margin: 0 auto 12px; }
+    .sheet h2 { margin: 0 0 14px; font-size: 20px; font-weight: 800; letter-spacing: -.3px; }
+    @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
 </style>
 </head>
 <body>
 <header class="topbar">
     <button type="button" class="icon-btn" id="appBack" aria-label="Indietro"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 id="viewTitle">Scriba.AI</h1>
+    <button type="button" class="icon-btn" id="settingsBtn" aria-label="Impostazioni"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 </header>
 
 <main class="wrap">
@@ -220,18 +230,6 @@
             </div>
             <button type="button" class="btn block" id="newBtn" style="margin-top:10px"><span data-t="newOne">Nuova trascrizione</span></button>
         </div>
-
-        <!-- Impostazioni -->
-        <div id="settingsBox">
-            <div class="section-title"><span data-t="settings">Impostazioni</span></div>
-            <div class="card">
-                <span class="label" data-t="language">Lingua parlata</span>
-                <select class="field" id="langSel"></select>
-                <span class="label"><span data-t="model">Modello</span><span id="storageInfo"></span></span>
-                <div class="models" id="models"></div>
-                <p class="note" style="margin:10px 2px 0" data-t="modelNote">Puoi usare un modello di Gemma.AI già scaricato in quell'app: ascolta l'audio e lo trascrive sul telefono. In alternativa scegli Whisper: si scarica una volta sola da Hugging Face, la fonte ufficiale dei modelli (insieme al motore, 22 MB). Passa solo il modello, mai il tuo audio. Poi resta sul telefono e funziona anche senza internet.</p>
-            </div>
-        </div>
     </section>
 
     <!-- ARCHIVIO -->
@@ -250,6 +248,20 @@
     <button type="button" data-tab="main" class="active"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg><span data-t="tabMain">Trascrivi</span></button>
     <button type="button" data-tab="archive"><span class="tab-icon"><svg class="i" viewBox="0 0 24 24"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg><b class="badge" id="badge" hidden>0</b></span><span data-t="tabArchive">Archivio</span></button>
 </nav>
+
+<!-- Impostazioni: lingua parlata e modello -->
+<div class="sheet-wrap" id="settingsSheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+        <div class="grab"></div>
+        <h2 id="setTitle" data-t="settings">Impostazioni</h2>
+        <span class="label" data-t="language">Lingua parlata</span>
+        <select class="field" id="langSel"></select>
+        <span class="label"><span data-t="model">Modello</span><span id="storageInfo"></span></span>
+        <div class="models" id="models"></div>
+        <p class="note" style="margin:10px 2px 0" data-t="modelNote">Puoi usare un modello di Gemma.AI già scaricato in quell'app: ascolta l'audio e lo trascrive sul telefono. In alternativa scegli Whisper: si scarica una volta sola da Hugging Face, la fonte ufficiale dei modelli (insieme al motore, 22 MB). Passa solo il modello, mai il tuo audio. Poi resta sul telefono e funziona anche senza internet.</p>
+        <button type="button" class="btn primary block" id="setDone" style="margin-top:16px" data-t="done">Fatto</button>
+    </div>
+</div>
 
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true">
     <div class="modal-card"><h2 id="modalTitle"></h2><p id="modalText"></p>
@@ -302,7 +314,7 @@ const EN = {
     subtitle: 'Record or upload audio and get the text. Lectures, meetings, voice notes: everything stays on your phone.', recHint: 'Tap to start recording', or: 'or',
     upload: 'Upload audio or video', audio: 'Audio', transcribe: 'Transcribe', discard: 'Discard', working: 'Transcription', stop: 'Stop', text: 'Text',
     showTimes: 'Show times', editHint: 'Tap a sentence to correct it. Changes are saved automatically.', copy: 'Copy', share: 'Share', saveTxt: 'Save text',
-    saveSrt: 'Subtitles', newOne: 'New transcription', settings: 'Settings', language: 'Spoken language', model: 'Model',
+    saveSrt: 'Subtitles', newOne: 'New transcription', settings: 'Settings', language: 'Spoken language', model: 'Model', done: 'Done',
     modelNote: 'You can use a model already downloaded in Gemma.AI: it listens to the audio and transcribes it on the phone. Or choose Whisper: it is downloaded only once from Hugging Face, the official source of the models (with the engine, 22 MB). Only the model goes through it, never your audio. Then it stays on the phone and also works offline.',
     emptyText: 'Your transcriptions appear here.', archiveNote: 'The text is saved here; the audio is not kept.', tabMain: 'Transcribe', tabArchive: 'Archive'
 };
@@ -606,7 +618,7 @@ function resetMain() {
     if (current.url) URL.revokeObjectURL(current.url);
     current = { blob: null, url: null, name: '', duration: 0, source: 'file' };
     $('player').removeAttribute('src');
-    $('audioBox').hidden = true; $('progBox').hidden = true; $('resultBox').hidden = true; $('hero').hidden = false; $('recBox').hidden = false; $('settingsBox').hidden = false;
+    $('audioBox').hidden = true; $('progBox').hidden = true; $('resultBox').hidden = true; $('hero').hidden = false; $('recBox').hidden = false;
     openId = null;
 }
 
@@ -791,13 +803,13 @@ async function transcribe() {
     if (!current.blob || working) return;
     working = true; keepAwake(true);
     const myJob = ++job;
-    $('audioBox').hidden = true; $('recBox').hidden = true; $('settingsBox').hidden = true; $('resultBox').hidden = true;
+    $('audioBox').hidden = true; $('recBox').hidden = true; $('resultBox').hidden = true;
     $('progBox').hidden = false; $('live').textContent = ''; $('progPct').textContent = '';
     const bar = $('prog'); bar.classList.add('indet'); bar.firstElementChild.style.width = '0';
     $('progText').textContent = T('Preparo l\'audio…', 'Preparing the audio…');
     let audio;
     try { audio = await decodeTo16k(current.blob); }
-    catch (e) { finishWork(); toast(T('Non riesco a leggere l\'audio di questo file', 'Cannot read the audio of this file')); $('audioBox').hidden = false; $('recBox').hidden = false; $('settingsBox').hidden = false; $('progBox').hidden = true; return; }
+    catch (e) { finishWork(); toast(T('Non riesco a leggere l\'audio di questo file', 'Cannot read the audio of this file')); $('audioBox').hidden = false; $('recBox').hidden = false; $('progBox').hidden = true; return; }
     current.duration = audio.length / SR;
     const t0 = performance.now();
     const res = isGemmaKey(prefs.model) ? await nativeRun(audio, myJob) : await workerRun(audio, myJob);
@@ -806,7 +818,7 @@ async function transcribe() {
     $('progBox').hidden = true;
     setTimeout(refreshModels, 800);
     if (res.stage !== 'done') {
-        $('audioBox').hidden = false; $('recBox').hidden = false; $('settingsBox').hidden = false;
+        $('audioBox').hidden = false; $('recBox').hidden = false;
         const why = res.error === 'nomodel' ? T('Scarica il modello in Gemma.AI e riprova', 'Download the model in Gemma.AI and try again')
             : res.error === 'load' ? T('Il modello non si è avviato: chiudi le altre app e riprova', 'The model did not start: close the other apps and try again')
             : res.error === 'generate' ? T('Il modello si è fermato durante la trascrizione', 'The model stopped during the transcription')
@@ -817,7 +829,7 @@ async function transcribe() {
     }
     segments = res.segments;
     if (!segments.length) {
-        $('audioBox').hidden = false; $('recBox').hidden = false; $('settingsBox').hidden = false;
+        $('audioBox').hidden = false; $('recBox').hidden = false;
         toast(T('Non ho sentito parole in questo audio', 'No speech found in this audio'));
         return;
     }
@@ -835,7 +847,7 @@ $('stopBtn').addEventListener('click', () => {
     }
     if (worker) { worker.terminate(); worker = null; }
     job++; finishWork();
-    $('progBox').hidden = true; $('audioBox').hidden = false; $('recBox').hidden = false; $('settingsBox').hidden = false;
+    $('progBox').hidden = true; $('audioBox').hidden = false; $('recBox').hidden = false;
     toast(T('Trascrizione interrotta', 'Transcription stopped'));
 });
 
@@ -848,7 +860,7 @@ function showResult(item, withAudio) {
     $('resInfo').textContent = `${fmtClock(item.duration)} · ${fmtDate(item.date)}`;
     $('segs').innerHTML = segments.map((s, i) => `<div class="seg-row"><button type="button" class="t" data-i="${i}" ${withAudio ? '' : 'disabled'}>${fmtClock(s.start)}</button><span class="txt" contenteditable="true" spellcheck="false" data-i="${i}">${esc(s.text)}</span></div>`).join('');
     $('resCard').classList.toggle('no-times', !$('timesSw').checked);
-    $('resultBox').hidden = false; $('audioBox').hidden = !withAudio; $('recBox').hidden = true; $('settingsBox').hidden = true; $('hero').hidden = true;
+    $('resultBox').hidden = false; $('audioBox').hidden = !withAudio; $('recBox').hidden = true; $('hero').hidden = true;
     $('goBtn').closest('.btn-row').hidden = true;
     window.scrollTo({ top: 0 });
 }
@@ -939,13 +951,32 @@ function showView(view, updateHistory = true) {
     document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === view));
     $('viewTitle').textContent = TITLES[view];
     $('appBack').hidden = view === 'main' && !IN_KODA;
+    $('settingsBtn').hidden = view !== 'main';
+    closeSettings(true);
     if (view === 'archive') { renderArchive(); $('player').pause?.(); }
     window.scrollTo(0, 0);
 }
+// Impostazioni: foglio dal basso con lingua parlata e modello
+const settingsSheet = $('settingsSheet');
+function openSettings() {
+    if (working) { toast(T('Attendi la fine della trascrizione', 'Wait for the transcription to finish')); return; }
+    settingsSheet.hidden = false;
+    nativeCall('status'); renderModels();
+    history.pushState({ scSheet: true }, '');
+}
+function closeSettings(fromHistory = false) {
+    if (!settingsSheet || settingsSheet.hidden) return;
+    settingsSheet.hidden = true;
+    if (!fromHistory && history.state?.scSheet) history.back();
+}
+$('settingsBtn').addEventListener('click', openSettings);
+$('setDone').addEventListener('click', () => closeSettings());
+settingsSheet.addEventListener('click', e => { if (e.target === settingsSheet) closeSettings(); });
 window.addEventListener('popstate', e => {
     const st = e.state || {};
     if (!$('modal').hidden) { $('modalNo').click(); return; }
     if (recording && !st.scRec) { stopRecording(true); return; }
+    if (!$('settingsSheet').hidden && !st.scSheet) { closeSettings(true); return; }
     const v = st.scView || 'main';
     if (v !== currentView) showView(v, false);
 });

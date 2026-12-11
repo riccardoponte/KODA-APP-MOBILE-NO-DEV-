@@ -115,11 +115,14 @@
     .msg-tools { display: flex; gap: 2px; margin-left: -6px; }
     .md .tbl { overflow-x: auto; margin: 0 0 10px; }
     .md .tbl table { display: table; margin: 0; min-width: 100%; }
-    .file-out { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card-2); max-width: 100%; }
-    .file-out .fi { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); font: 800 11px/1 inherit; letter-spacing: .3px; flex: none; }
-    .file-out .fn { flex: 1; min-width: 0; }
-    .file-out .fn b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* Documento creato dal modello: il nome ha tutta la larghezza e va a capo, i pulsanti stanno sotto */
+    .file-out { display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-areas: "icon name" "acts acts"; gap: 10px 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card-2); max-width: 100%; }
+    .file-out .fi { grid-area: icon; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); flex: none; }
+    .file-out .fi svg { width: 22px; height: 22px; }
+    .file-out .fn { grid-area: name; min-width: 0; }
+    .file-out .fn b { display: block; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
     .file-out .fn span { font-size: 12px; color: var(--muted); }
+    .file-out .acts { grid-area: acts; display: flex; gap: 8px; justify-content: flex-end; }
     .file-out button { border: 0; border-radius: 999px; padding: 8px 12px; font: 700 13px inherit; cursor: pointer; background: var(--accent); color: #000; }
     .file-out button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
     .msg-tools button { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 6px; border-radius: 8px; display: grid; place-items: center; }
@@ -131,6 +134,16 @@
     .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
     @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-5px); opacity: 1; } }
     .err-msg { color: var(--danger); font-weight: 700; font-size: 13.5px; }
+
+    /* Anteprima degli allegati: toccando l'immagine o il file si apre a tutto schermo o in un foglio */
+    .attach-row .pv, .attach-row .att-chip { cursor: zoom-in; }
+    #lightbox { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; background: rgba(0, 0, 0, .94); animation: fade .15s ease both; }
+    #lightbox .lb-bar { display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px; color: #fff; font-size: 13px; }
+    #lightbox .lb-bar b { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #lightbox .lb-bar button { width: 40px; height: 40px; flex: 0 0 auto; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: #fff; display: grid; place-items: center; cursor: pointer; }
+    #lightbox .lb-bar button svg { width: 20px; height: 20px; }
+    #lightbox img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+    .filetext { margin: 0; padding: 12px; border-radius: 14px; background: var(--card-2); font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 56vh; overflow: auto; -webkit-user-select: text; user-select: text; }
 
     /* Testo formattato delle risposte */
     .md > :first-child { margin-top: 0; } .md > :last-child { margin-bottom: 0; }
@@ -346,11 +359,11 @@
 <div class="menu" id="attachMenu" hidden>
     <button type="button" data-att="image"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg><div><span data-t="attImage">Foto</span><small data-t="attImageD">Fai domande su un'immagine</small></div></button>
     <button type="button" data-att="audio"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><div><span data-t="attAudio">File audio</span><small data-t="attAudioD">Trascrivi o riassumi (fino a 10 min)</small></div></button>
-    <button type="button" data-att="file"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><div><span data-t="attFile">Documento</span><small data-t="attFileD">PDF, CSV, TXT, MD, JSON</small></div></button>
+    <button type="button" data-att="file"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><div><span data-t="attFile">Documento</span><small data-t="attFileD">PDF, Word, PowerPoint, Excel, EPUB, CSV, TXT</small></div></button>
 </div>
 <input type="file" id="imgInput" accept="image/*" multiple hidden>
 <input type="file" id="audInput" accept="audio/*,video/*,.opus,.ogg,.m4a,.aac,.mp3,.wav" hidden>
-<input type="file" id="txtInput" accept=".pdf,application/pdf,.txt,.csv,.tsv,.md,.json,.xml,.html,.log,text/*" hidden>
+<input type="file" id="txtInput" accept=".pdf,application/pdf,.docx,.pptx,.xlsx,.epub,.html,.htm,.txt,.csv,.tsv,.md,.json,.xml,.log,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/epub+zip,text/*" hidden>
 
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Chat">
@@ -416,7 +429,7 @@ window.addEventListener('message', e => { if (e.origin === location.origin && e.
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') st.convFor = null; });
 const EN = {
     hint: 'Runs on your phone: answers may contain mistakes.', attImage: 'Photo', attImageD: 'Ask questions about an image', attAudio: 'Audio file',
-    attAudioD: 'Transcribe or summarize (up to 10 min)', attFile: 'Document', attFileD: 'PDF, CSV, TXT, MD, JSON', newChat: 'New chat', models: 'Models', settings: 'Settings', tabChat: 'Chat', tabHistory: 'History'
+    attAudioD: 'Transcribe or summarize (up to 10 min)', attFile: 'Document', attFileD: 'PDF, Word, PowerPoint, Excel, EPUB, CSV, TXT', newChat: 'New chat', models: 'Models', settings: 'Settings', tabChat: 'Chat', tabHistory: 'History'
 };
 if (LANG === 'en') {
     document.querySelectorAll('[data-t]').forEach(el => { if (EN[el.dataset.t]) el.textContent = EN[el.dataset.t]; });
@@ -443,8 +456,9 @@ function askModal(title, text, yes, danger = false, no = T('Annulla', 'Cancel'),
     });
 }
 const fmtGB = b => `${(b / 1073741824).toFixed(1).replace('.', LANG === 'en' ? '.' : ',')} GB`;
+// Il messaggio "Copiato" lo mostra già il telefono: qui non ne aggiungiamo un altro
 async function copyText(text) {
-    try { await navigator.clipboard.writeText(text); toast(T('Copiato', 'Copied')); }
+    try { await navigator.clipboard.writeText(text); }
     catch (e) {
         try { const clip = window.median?.clipboard || window.parent?.median?.clipboard; if (!clip) throw e; clip.set({ data: text }); }
         catch (_) { toast(T('Copia non riuscita', 'Copy failed')); }
@@ -914,16 +928,50 @@ const ICON = {
     share: '<svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
     audio: '<svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
     file: '<svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>',
+    doc: '<svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>',
     x: '<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     download: '<svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>'
 };
-function attachHtml(atts = [], removable = false) {
+function attachHtml(atts = [], removable = false, mi = null) {
     return atts.map((a, i) => {
         const x = removable ? `<button type="button" class="x" data-rm="${i}" aria-label="${T('Togli', 'Remove')}">${ICON.x}</button>` : '';
-        if (a.kind === 'image') return `<div class="pv"><img src="${a.thumb}" alt="">${x}</div>`;
+        // Nella chat l'allegato si può toccare per vederne l'anteprima
+        const pv = mi !== null && a.kind !== 'audio' ? ` data-pv="${mi}" data-ai="${i}" title="${T('Anteprima', 'Preview')}"` : '';
+        if (a.kind === 'image') return `<div class="pv"${pv}><img src="${a.thumb}" alt="">${x}</div>`;
         const label = a.kind === 'audio' ? `${T('Audio', 'Audio')} · ${a.seconds >= 60 ? `${Math.floor(a.seconds / 60)}:${String(Math.round(a.seconds % 60)).padStart(2, '0')}` : `${Math.round(a.seconds)} s`}` : `${esc(a.name)}${a.truncated ? T(' · ridotto', ' · trimmed') : ''}`;
-        return `<div class="pv"><span class="att-chip">${a.kind === 'audio' ? ICON.audio : ICON.file}<span>${label}</span></span>${x}</div>`;
+        return `<div class="pv"${pv}><span class="att-chip">${a.kind === 'audio' ? ICON.audio : ICON.file}<span>${label}</span></span>${x}</div>`;
     }).join('');
+}
+// Immagine a tutto schermo; il file si apre in un foglio con il testo che il modello ha letto
+function openLightbox(src, label) {
+    closeLightbox();
+    const w = document.createElement('div');
+    w.id = 'lightbox';
+    w.innerHTML = `<div class="lb-bar"><b>${esc(label || '')}</b><button type="button" data-lbclose aria-label="${T('Chiudi', 'Close')}">${ICON.x}</button></div><img src="${src}" alt="">`;
+    w.addEventListener('click', e => { if (e.target.closest('[data-lbclose]') || e.target === w || e.target.tagName === 'IMG') closeLightbox(); });
+    document.body.appendChild(w);
+    history.pushState({ gLight: true }, '');
+}
+function closeLightbox(fromHistory = false) {
+    const w = $('lightbox'); if (!w) return;
+    w.remove();
+    if (!fromHistory && history.state?.gLight) history.back();
+}
+function previewAttachment(m, ai) {
+    const a = m?.attachments?.[ai]; if (!a) return;
+    if (a.kind === 'image') {
+        const media = mediaCache.get(m.at) || [];
+        // L'immagine intera c'è finché la chat è aperta; dopo si usa la miniatura
+        openLightbox(media[ai]?.data || a.thumb, T('Immagine', 'Image'));
+        return;
+    }
+    if (a.kind !== 'file') return;
+    const w = openSheet('filepreview', `<h2>${T('File allegato', 'Attached file')}</h2>
+        <p class="sub" style="font-weight:700;word-break:break-word">${esc(a.name || '')}</p>
+        <p class="note">${a.truncated ? T('Il modello ha letto solo l\'inizio del file.', 'The model read only the beginning of the file.') : T('Testo letto dal modello.', 'Text read by the model.')}</p>
+        <pre class="filetext">${esc(a.text || T('Nessun testo in questo file.', 'No text in this file.'))}</pre>
+        <button type="button" class="btn grow" data-lbclose style="margin-top:12px">${T('Chiudi', 'Close')}</button>`);
+    w?.addEventListener('click', e => { if (e.target.closest('[data-lbclose]')) closeSheet(); });
 }
 function welcomeHtml() {
     const needModel = NATIVE && st.supported && !readyModels().length;
@@ -939,10 +987,10 @@ function welcomeHtml() {
 }
 function msgHtml(m, i, enter = false) {
     if (m.role === 'user') {
-        return `<div class="msg user${enter ? ' enter' : ''}" data-i="${i}">${m.attachments?.length ? `<div class="attach-row">${attachHtml(m.attachments)}</div>` : ''}${m.text ? `<div class="bubble">${esc(m.text)}</div>` : ''}</div>`;
+        return `<div class="msg user${enter ? ' enter' : ''}" data-i="${i}">${m.attachments?.length ? `<div class="attach-row">${attachHtml(m.attachments, false, i)}</div>` : ''}${m.text ? `<div class="bubble">${esc(m.text)}</div>` : ''}</div>`;
     }
     const body = m.error ? `<div class="err-msg">${esc(m.error)}</div>` : m.text ? markdown(m.text) : `<div class="typing"><i></i><i></i><i></i></div>${m.status ? `<div class="status-line">${esc(m.status)}</div>` : ''}`;
-    const fileCard = m.file && m.text && !m.streaming ? `<div class="file-out"><div class="fi">${m.file === 'pdf' ? 'PDF' : 'MD'}</div><div class="fn"><b>${esc(docName(m))}.${m.file}</b><span>${m.file === 'pdf' ? T('Documento PDF', 'PDF document') : T('File Markdown', 'Markdown file')}</span></div><button type="button" class="ghost" data-fshare="${i}">${T('Condividi', 'Share')}</button><button type="button" data-fsave="${i}">${T('Salva', 'Save')}</button></div>` : '';
+    const fileCard = m.file && m.text && !m.streaming ? `<div class="file-out"><div class="fi">${ICON.doc}</div><div class="fn"><b>${esc(docName(m))}.${m.file}</b><span>${m.file === 'pdf' ? T('Documento PDF', 'PDF document') : T('File Markdown', 'Markdown file')}</span></div><div class="acts"><button type="button" class="ghost" data-fshare="${i}">${T('Condividi', 'Share')}</button><button type="button" data-fsave="${i}">${T('Salva', 'Save')}</button></div></div>` : '';
     const tools = m.text && !m.streaming ? `<div class="msg-tools"><button type="button" data-copy="${i}" aria-label="${T('Copia', 'Copy')}">${ICON.copy}</button><button type="button" data-share="${i}" aria-label="${T('Condividi', 'Share')}">${ICON.share}</button><button type="button" data-export="${i}" aria-label="${T('Esporta come file', 'Export as file')}">${ICON.download}</button>${i === current.messages.length - 1 ? `<button type="button" data-redo="${i}" aria-label="${T('Rigenera', 'Regenerate')}">${ICON.redo}</button>` : ''}${m.meta ? `<span class="meta">${esc(m.meta)}</span>` : ''}</div>` : '';
     return `<div class="msg model${enter ? ' enter' : ''}" data-i="${i}"><div class="bubble md">${body}</div>${fileCard}${tools}</div>`;
 }
@@ -978,6 +1026,8 @@ $('chat').addEventListener('scroll', () => {
 });
 function scrollBottom(force = false) { if (force || stick) requestAnimationFrame(() => { $('chat').scrollTop = $('chat').scrollHeight; }); }
 $('thread').addEventListener('click', e => {
+    const pv = e.target.closest('[data-pv]');
+    if (pv) { previewAttachment(current.messages[+pv.dataset.pv], +pv.dataset.ai); return; }
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.copy !== undefined) copyText(current.messages[+b.dataset.copy].text);
     else if (b.dataset.share !== undefined) { const text = current.messages[+b.dataset.share].text; (navigator.share ? navigator.share({ text }).catch(() => {}) : copyText(text)); }
@@ -1125,10 +1175,143 @@ async function addPdf(f) {
     toast(T('PDF letto come immagini', 'PDF read as images'));
     renderPending();
 }
+// Word, PowerPoint, Excel, EPUB e HTML: il testo si estrae sul telefono, senza librerie
+// (sono file ZIP con XML dentro, gli stessi formati di Doc2MD). Poi il modello li legge come testo.
+async function readZipEntries(buffer) {
+    const bytes = new Uint8Array(buffer), view = new DataView(buffer), dec = new TextDecoder('utf-8');
+    let eocd = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw new Error('zip');
+    const entries = {};
+    let p = view.getUint32(eocd + 16, true);
+    const total = view.getUint16(eocd + 10, true);
+    for (let n = 0; n < total; n++) {
+        if (view.getUint32(p, true) !== 0x02014b50) break;
+        const method = view.getUint16(p + 10, true), size = view.getUint32(p + 20, true);
+        const nameLen = view.getUint16(p + 28, true), extraLen = view.getUint16(p + 30, true), commentLen = view.getUint16(p + 32, true);
+        const local = view.getUint32(p + 42, true);
+        const name = dec.decode(bytes.subarray(p + 46, p + 46 + nameLen));
+        p += 46 + nameLen + extraLen + commentLen;
+        const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+        const data = bytes.subarray(start, start + size);
+        if (method === 0) entries[name] = data;
+        else if (method === 8 && typeof DecompressionStream !== 'undefined') {
+            const ds = new DecompressionStream('deflate-raw');
+            const wr = ds.writable.getWriter(); wr.write(data); wr.close();
+            entries[name] = new Uint8Array(await new Response(ds.readable).arrayBuffer());
+        }
+    }
+    return entries;
+}
+const xmlDoc = bytes => new DOMParser().parseFromString(new TextDecoder('utf-8').decode(bytes), 'application/xml');
+function htmlToText(html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('script,style,noscript,svg,head').forEach(el => el.remove());
+    doc.querySelectorAll('p,div,li,tr,h1,h2,h3,h4,h5,h6,br,section,article,title').forEach(el => el.append('\n'));
+    return (doc.body?.textContent || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+}
+function docxToText(entries) {
+    const doc = entries['word/document.xml'];
+    if (!doc) throw new Error('docx');
+    const body = xmlDoc(doc).getElementsByTagName('w:body')[0];
+    if (!body) return '';
+    const lines = [];
+    const walk = el => {
+        for (const node of el.children) {
+            if (node.tagName === 'w:p') {
+                const t = [...node.getElementsByTagName('w:t')].map(x => x.textContent).join('').trim();
+                if (t) lines.push(t);
+            } else if (node.tagName === 'w:tbl') {
+                for (const tr of node.getElementsByTagName('w:tr')) {
+                    const cells = [...tr.getElementsByTagName('w:tc')].map(tc => [...tc.getElementsByTagName('w:t')].map(x => x.textContent).join('').trim());
+                    if (cells.some(Boolean)) lines.push(cells.filter(Boolean).join(' | '));
+                }
+            } else walk(node);
+        }
+    };
+    walk(body);
+    return lines.join('\n');
+}
+function pptxToText(entries) {
+    const slides = Object.keys(entries).filter(k => /^ppt\/slides\/slide\d+\.xml$/.test(k))
+        .sort((a, b) => (+a.match(/(\d+)\.xml$/)[1]) - (+b.match(/(\d+)\.xml$/)[1]));
+    if (!slides.length) throw new Error('pptx');
+    const out = [];
+    slides.forEach((k, i) => {
+        const runs = [...xmlDoc(entries[k]).getElementsByTagName('a:t')].map(t => t.textContent.trim()).filter(Boolean);
+        if (runs.length) out.push(`Slide ${i + 1}\n${runs.join('\n')}`);
+    });
+    return out.join('\n\n');
+}
+function xlsxToText(entries) {
+    const shared = entries['xl/sharedStrings.xml']
+        ? [...xmlDoc(entries['xl/sharedStrings.xml']).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join(''))
+        : [];
+    const sheets = Object.keys(entries).filter(k => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort();
+    if (!sheets.length) throw new Error('xlsx');
+    const out = [];
+    for (const k of sheets.slice(0, 5)) {
+        const rows = [];
+        for (const row of xmlDoc(entries[k]).getElementsByTagName('row')) {
+            const cells = [];
+            for (const c of row.getElementsByTagName('c')) {
+                const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+                let val = v ? v.textContent : '';
+                if (t === 's') val = shared[+val] ?? '';
+                else if (t === 'inlineStr') val = [...c.getElementsByTagName('t')].map(x => x.textContent).join('');
+                if (String(val).trim()) cells.push(String(val).trim());
+            }
+            if (cells.length) rows.push(cells.join(' | '));
+            if (rows.length > 400) break;
+        }
+        if (rows.length) out.push(`Foglio ${k.match(/(\d+)\.xml$/)[1]}\n${rows.join('\n')}`);
+    }
+    return out.join('\n\n');
+}
+function epubToText(entries) {
+    const cont = entries['META-INF/container.xml'];
+    if (!cont) throw new Error('epub');
+    const rootPath = xmlDoc(cont).getElementsByTagName('rootfile')[0]?.getAttribute('full-path');
+    const opf = rootPath && entries[rootPath];
+    if (!opf) throw new Error('epub');
+    const base = rootPath.includes('/') ? rootPath.slice(0, rootPath.lastIndexOf('/') + 1) : '';
+    const opfXml = xmlDoc(opf), hrefs = {};
+    for (const it of opfXml.getElementsByTagName('item')) hrefs[it.getAttribute('id')] = it.getAttribute('href');
+    const parts = [];
+    for (const ref of opfXml.getElementsByTagName('itemref')) {
+        const href = hrefs[ref.getAttribute('idref')]; if (!href) continue;
+        const key = decodeURIComponent(base + href);
+        const bytes = entries[key] || entries[key.replace(/^\.\//, '')];
+        if (!bytes) continue;
+        const t = htmlToText(new TextDecoder('utf-8').decode(bytes));
+        if (t) parts.push(t);
+        if (parts.join('\n').length > 40000) break;
+    }
+    return parts.join('\n\n');
+}
+async function convertDocument(f, ext) {
+    if (ext === 'html' || ext === 'htm') return htmlToText(await f.text());
+    const entries = await readZipEntries(await f.arrayBuffer());
+    if (ext === 'docx') return docxToText(entries);
+    if (ext === 'pptx') return pptxToText(entries);
+    if (ext === 'xlsx') return xlsxToText(entries);
+    if (ext === 'epub') return epubToText(entries);
+    throw new Error('type');
+}
+const DOC_EXTS = ['docx', 'pptx', 'xlsx', 'epub', 'html', 'htm'];
 $('txtInput').addEventListener('change', async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) { await addPdf(f); return; }
-    let text = await f.text();
+    const ext = (f.name.split('.').pop() || '').toLowerCase();
+    let text;
+    if (DOC_EXTS.includes(ext)) {
+        toast(T('Converto il documento…', 'Converting the document…'));
+        try { text = await convertDocument(f, ext); }
+        catch (err) { toast(T('Documento non leggibile o protetto', 'Document not readable or protected'), 3200); return; }
+        if (!text || text.replace(/\s/g, '').length < 20) { toast(T('Nessun testo in questo documento', 'No text in this document')); return; }
+    } else {
+        text = await f.text();
+    }
     const truncated = text.length > MAX_FILE_CHARS;
     if (truncated) {
         // Per i CSV si tengono intestazione e prime righe intere
@@ -1275,7 +1458,7 @@ async function sendMessage(regen = false) {
         const text = input.value.trim();
         if (!text && !pending.length) return;
         userMsg = { role: 'user', text, attachments: pending.map(a => a.kind === 'image' ? { kind: 'image', thumb: a.thumb } : a.kind === 'audio' ? { kind: 'audio', seconds: a.seconds } : a), at: Date.now() };
-        var media = pending.filter(a => a.kind !== 'file');
+        var media = pending.slice();   // tutti gli allegati: così gli indici combaciano con il messaggio (anteprima)
         if (media.length) mediaCache.set(userMsg.at, media);
         current.messages.push(userMsg);
         input.value = ''; autoGrow(); pending = []; renderPending();
@@ -1600,6 +1783,7 @@ const IN_KODA = window.parent !== window;
 window.addEventListener('popstate', e => {
     const s = e.state || {};
     if (!$('modal').hidden) { $('modalNo').click(); return; }
+    if ($('lightbox') && !s.gLight) { closeLightbox(true); return; }
     if ($('sheet') && !s.gSheet) { closeSheet(false, true); return; }
     if ($('drawer').classList.contains('open') && !s.gDrawer) { closeDrawer(true); return; }
     const t = s.gTab || 'chat';
