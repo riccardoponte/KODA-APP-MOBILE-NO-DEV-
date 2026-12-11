@@ -51,6 +51,7 @@
     html.light .rbtn { border-color: var(--line); }
     .rbtn svg { width: 22px; height: 22px; }
     #appBack { color: var(--accent); }
+    .rbtn[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: transparent; }
     .top-mid { flex: 1; min-width: 0; display: flex; justify-content: center; }
     .top-mid .model-chip { padding: 8px 12px; border-radius: 999px; background: color-mix(in srgb, var(--card) 60%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: var(--text); }
     /* Riquadro centrale con gli angoli arrotondati */
@@ -69,6 +70,20 @@
     .tabs button svg { width: 24px; height: 24px; }
     .tabs button.active { background: var(--card-2); color: var(--text); }
     .tabs button.active svg { color: var(--accent); }
+
+    /* Impostazioni a righe raggruppate */
+    .profile { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 20px; background: color-mix(in srgb, var(--card) 86%, transparent); margin-bottom: 18px; }
+    .avatar { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--card-2); font-weight: 800; font-size: 20px; flex: 0 0 auto; }
+    .profile b { display: block; font-size: 17px; font-weight: 600; } .profile span { color: var(--muted); font-size: 13.5px; }
+    .group { border-radius: 20px; overflow: hidden; margin-bottom: 18px; display: flex; flex-direction: column; gap: 2px; }
+    .srow { display: flex; align-items: center; gap: 14px; width: 100%; padding: 17px 16px; border: 0; background: color-mix(in srgb, var(--card) 86%, transparent); color: var(--text); font-size: 16.5px; text-align: left; cursor: pointer; }
+    .srow svg { width: 22px; height: 22px; flex: 0 0 auto; }
+    .srow .lbl { flex: 1; min-width: 0; } .srow .val { color: var(--muted); font-size: 14.5px; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .srow.red { color: var(--danger); }
+    .sub-head { display: flex; align-items: center; gap: 8px; margin: -6px 0 14px -6px; }
+    .sub-head h2 { margin: 0; font-size: 22px; font-weight: 900; }
+    .pill-link { margin-top: 14px; padding: 10px 16px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); background: color-mix(in srgb, var(--card) 70%, transparent); color: var(--text); font-weight: 700; font-size: 14px; cursor: pointer; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+    .welcome .sub { color: var(--muted); font-size: 14px; margin: 0; }
 
     /* Messaggi */
     .chat { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -157,22 +172,24 @@
     .scrim.open { opacity: 1; pointer-events: auto; }
     .drawer { position: fixed; z-index: 41; top: 0; bottom: 0; left: 0; width: min(86vw, 330px); display: flex; flex-direction: column; background: var(--bg); border-right: 1px solid var(--line); transform: translateX(-102%); transition: transform .28s cubic-bezier(.2,.8,.2,1); padding-top: env(safe-area-inset-top, 0px); }
     .drawer.open { transform: none; box-shadow: 20px 0 60px rgba(0,0,0,.4); }
-    .drawer-head { display: flex; align-items: center; gap: 10px; padding: 14px 14px 8px; }
-    .drawer-head img { width: 34px; height: 34px; border-radius: 10px; }
-    .drawer-head b { flex: 1; font-size: 18px; font-weight: 900; letter-spacing: -.3px; } .drawer-head b span { color: var(--accent); }
-    .drawer .new { margin: 6px 12px 10px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 999px; border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 800; cursor: pointer; }
-    .drawer .search { margin: 4px 12px 8px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); outline: none; font-size: 15px; }
-    .chats { flex: 1; overflow-y: auto; padding: 4px 8px; }
-    .chats .group { margin: 12px 8px 4px; font-size: 11px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; color: var(--muted); }
-    .chat-item { display: flex; align-items: center; gap: 6px; padding: 10px 10px; border-radius: 12px; cursor: pointer; }
+    .drawer-head { padding: 22px 20px 4px; }
+    .drawer-head b { font-size: 30px; font-weight: 900; letter-spacing: -.6px; } .drawer-head b span { color: var(--accent); }
+    .chats { flex: 1; overflow-y: auto; padding: 6px 10px 12px; }
+    .sec-head { width: 100%; display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding: 8px 10px; border: 0; background: none; color: var(--muted); font-size: 15px; font-weight: 700; cursor: pointer; }
+    .sec-head svg { width: 18px; height: 18px; transition: transform .2s; }
+    .sec-head.closed svg { transform: rotate(180deg); }
+    .chat-item { display: flex; align-items: center; gap: 14px; padding: 11px 10px; border-radius: 14px; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     .chat-item.active { background: var(--card-2); }
-    .chat-item b { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .chat-item .del { width: 30px; height: 30px; border-radius: 50%; border: 0; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; opacity: .8; }
-    .chat-item .del svg { width: 15px; height: 15px; }
-    .chats .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 24px 10px; }
-    .drawer-foot { border-top: 1px solid var(--line); padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px)); }
-    .drawer-foot button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 10px; border: 0; border-radius: 12px; background: none; cursor: pointer; font-weight: 700; font-size: 14px; text-align: left; }
-    .drawer-foot button svg { color: var(--accent); }
+    .chat-item svg.ic { width: 20px; height: 20px; color: var(--muted); }
+    .chat-item b { flex: 1; min-width: 0; font-size: 16px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chat-item .more { width: 32px; height: 32px; border-radius: 50%; border: 0; background: none; color: var(--muted); display: none; place-items: center; cursor: pointer; }
+    #histList .chat-item .more { display: grid; }
+    .more-link { display: block; width: 100%; text-align: left; padding: 10px; border: 0; background: none; color: var(--muted); font-size: 15px; font-weight: 600; cursor: pointer; }
+    .chats .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 26px 10px; }
+    .drawer-bottom { display: flex; align-items: center; gap: 8px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
+    .dsearch { flex: 1; min-width: 0; height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-2); outline: none; font-size: 16px; }
+    .new-round { width: 50px; height: 50px; flex: 0 0 auto; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: var(--text); color: var(--bg); }
+    .new-round svg { width: 22px; height: 22px; }
 
     /* Fogli dal basso (modelli, impostazioni) */
     .sheet-wrap { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.5); animation: fade .2s ease both; }
@@ -240,7 +257,7 @@
         <button type="button" class="model-chip" id="modelChip"><i class="dot" id="modelDot"></i><span id="modelName">Scegli un modello</span><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M6 9l6 6 6-6"/></svg></button>
     </div>
     <button type="button" class="rbtn" id="searchBtn" aria-label="Cerca nelle chat"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
-    <button type="button" class="rbtn" id="newBtn" aria-label="Nuova chat"><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+    <button type="button" class="rbtn" id="incognitoBtn" aria-label="Chat in incognito" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 2.5a7.5 7.5 0 0 0-7.5 7.5v11.5l2.5-1.8 2.5 1.8 2.5-1.8 2.5 1.8 2.5-1.8 2.5 1.8V10A7.5 7.5 0 0 0 12 2.5z"/><circle cx="9.5" cy="10.5" r="1" fill="currentColor"/><circle cx="14.5" cy="10.5" r="1" fill="currentColor"/></svg></button>
 </header>
 
 <section class="panel" id="panel">
@@ -276,7 +293,7 @@
     </div>
     <!-- IMPOSTAZIONI -->
     <div class="tab-view scroll" data-tab-view="settings" hidden>
-        <div class="pad"><h2 class="tab-title" data-t="settings">Impostazioni</h2><div id="prefsBody"></div></div>
+        <div class="pad"><div id="prefsBody"></div></div>
     </div>
 </section>
 
@@ -298,13 +315,18 @@
 
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Chat">
-    <div class="drawer-head"><img src="gemma-icon.svg" alt=""><b>Gemma<span>.AI</span></b></div>
-    <input class="search" id="search" type="search" placeholder="Cerca nelle chat" autocomplete="off">
+    <div class="drawer-head"><b>Gemma<span>.AI</span></b></div>
     <div class="chats" id="chats"></div>
+    <div class="drawer-bottom">
+        <button type="button" class="rbtn" id="drawerSettings" aria-label="Impostazioni"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+        <input class="dsearch" id="search" type="search" placeholder="Cerca" autocomplete="off">
+        <button type="button" class="new-round" id="drawerNew" aria-label="Nuova chat"><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+    </div>
 </aside>
+<div class="menu" id="chatMenu" hidden></div>
 
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true">
-    <div class="modal-card"><h2 id="modalTitle"></h2><p id="modalText"></p>
+    <div class="modal-card"><h2 id="modalTitle"></h2><p id="modalText"></p><input class="field" id="modalInput" hidden style="margin:0 0 14px">
         <div class="modal-actions"><button type="button" class="btn" id="modalNo"></button><button type="button" class="btn primary" id="modalYes"></button></div>
     </div>
 </div>
@@ -362,13 +384,15 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let toastTimer = null;
 function toast(msg, ms = 2800) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms); }
-function askModal(title, text, yes, danger = false, no = T('Annulla', 'Cancel')) {
+function askModal(title, text, yes, danger = false, no = T('Annulla', 'Cancel'), inputValue = null) {
     return new Promise(resolve => {
         $('modalTitle').textContent = title; $('modalText').textContent = text;
+        $('modalText').hidden = !text; $('modalInput').hidden = inputValue === null;
+        if (inputValue !== null) { $('modalInput').value = inputValue; setTimeout(() => { $('modalInput').focus(); $('modalInput').select(); }, 50); }
         $('modalYes').textContent = yes; $('modalNo').textContent = no;
         $('modalYes').classList.toggle('danger', danger);
         $('modal').hidden = false;
-        const done = v => { $('modal').hidden = true; $('modalYes').onclick = $('modalNo').onclick = null; resolve(v); };
+        const done = v => { $('modal').hidden = true; $('modalYes').onclick = $('modalNo').onclick = null; resolve(v && inputValue !== null ? $('modalInput').value : v); };
         $('modalYes').onclick = () => done(true); $('modalNo').onclick = () => done(false);
     });
 }
@@ -406,7 +430,8 @@ NATIVE?.on(d => {
         case 'status':
             Object.assign(st, { models: d.models || [], ramGb: d.ramGb || 0, freeBytes: d.freeBytes || 0, loaded: d.loaded, backend: d.backend, supported: d.supported !== false });
             if (!d.loaded && st.convFor) st.convFor = null;
-            renderModelChip(); if (currentTab === 'models') renderModels();
+            renderModelChip(); if (currentTab === 'models') renderModels(); if (currentTab === 'settings' && settingsPage === 'root') renderPrefs();
+            if (currentTab === 'chat' && !current?.messages.length) renderThread();
             break;
         case 'loading': st.loading = d.id; renderModelChip(); break;
         case 'loaded': st.loading = null; st.loaded = d.id; st.backend = d.backend; renderModelChip(); break;
@@ -448,17 +473,24 @@ function saveChats() {
         catch (e) { /* spazio pieno: si tolgono le chat più vecchie */ }
     }
 }
+let incognito = false;
 function newChat() {
-    current = { id: Date.now(), title: '', created: Date.now(), updated: Date.now(), messages: [] };
+    current = { id: Date.now(), title: '', created: Date.now(), updated: Date.now(), messages: [], incognito };
     st.convFor = null;
+    $('incognitoBtn').setAttribute('aria-pressed', String(incognito));
     renderThread(); renderChats(); closeDrawer();
     $('chatTitle').textContent = 'Gemma.AI';
-    $('input').focus();
 }
+// Chat in incognito: non viene salvata nella cronologia
+$('incognitoBtn').addEventListener('click', () => {
+    if (st.generating) { toast(T('Attendi la fine della risposta', 'Wait for the answer to finish')); return; }
+    incognito = !incognito; newChat(); showTab('chat');
+    toast(incognito ? T('Chat in incognito: non verrà salvata', 'Incognito chat: it will not be saved') : T('Chat normale', 'Regular chat'));
+});
 function openChat(id) {
     const c = chats.find(x => x.id === id); if (!c) return;
     if (st.generating) { toast(T('Attendi la fine della risposta', 'Wait for the answer to finish')); return; }
-    current = c; st.convFor = null;
+    current = c; st.convFor = null; incognito = false; $('incognitoBtn').setAttribute('aria-pressed', 'false');
     $('chatTitle').textContent = c.title || 'Gemma.AI';
     renderThread(); renderChats(); closeDrawer();
 }
@@ -470,6 +502,7 @@ function persistCurrent() {
         current.title = (first?.text || T('Chat con allegati', 'Chat with attachments')).replace(/\s+/g, ' ').trim().slice(0, 48);
         $('chatTitle').textContent = current.title;
     }
+    if (current.incognito) return;
     if (!chats.includes(current)) chats.unshift(current);
     saveChats(); renderChats();
 }
@@ -477,33 +510,81 @@ function renderChats() {
     renderChatList($('chats'), $('search').value);
     renderChatList($('histList'), $('histSearch').value);
 }
+const RECENT_LIMIT = 12;
+let pinnedOpen = true, showAllRecent = false;
+const ICON_CHAT = '<svg class="i ic" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg>';
+const itemHtml = (c, pinned) => `<div class="chat-item${current && c.id === current.id ? ' active' : ''}" data-id="${c.id}">${pinned ? ICON_CHAT : ''}<b>${esc(c.title || 'Chat')}</b><button type="button" class="more" data-more="${c.id}" aria-label="${T('Altre azioni', 'More actions')}"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/></svg></button></div>`;
 function renderChatList(box, query) {
     const q = String(query || '').trim().toLowerCase();
-    const list = chats.filter(c => !q || c.title.toLowerCase().includes(q) || c.messages.some(m => (m.text || '').toLowerCase().includes(q)));
-    if (!list.length) { box.innerHTML = `<div class="empty">${chats.length ? T('Nessun risultato', 'No results') : T('Le tue chat compariranno qui.', 'Your chats will appear here.')}</div>`; return; }
-    const day = 86400000, now = new Date(); now.setHours(0, 0, 0, 0);
-    const groupOf = t => t >= now.getTime() ? T('Oggi', 'Today') : t >= now.getTime() - day ? T('Ieri', 'Yesterday') : t >= now.getTime() - 7 * day ? T('Ultimi 7 giorni', 'Last 7 days') : T('Meno recenti', 'Older');
-    let html = '', last = '';
-    for (const c of list) {
-        const g = groupOf(c.updated);
-        if (g !== last) { html += `<div class="group">${g}</div>`; last = g; }
-        html += `<div class="chat-item${current && c.id === current.id ? ' active' : ''}" data-id="${c.id}"><b>${esc(c.title || 'Chat')}</b><button type="button" class="del" data-del="${c.id}" aria-label="${T('Elimina', 'Delete')}"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></div>`;
+    if (!chats.length) { box.innerHTML = `<div class="empty">${T('Le tue chat compariranno qui.', 'Your chats will appear here.')}</div>`; return; }
+    if (q) {
+        const found = chats.filter(c => c.title.toLowerCase().includes(q) || c.messages.some(m => (m.text || '').toLowerCase().includes(q)));
+        box.innerHTML = found.length ? found.map(c => itemHtml(c, c.pinned)).join('') : `<div class="empty">${T('Nessun risultato', 'No results')}</div>`;
+        return;
+    }
+    const pinned = chats.filter(c => c.pinned), recent = chats.filter(c => !c.pinned);
+    const chev = '<svg class="i" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>';
+    let html = '';
+    if (pinned.length) {
+        html += `<button type="button" class="sec-head${pinnedOpen ? '' : ' closed'}" data-toggle-pinned><span>${T('Fissati', 'Pinned')}</span>${chev}</button>`;
+        if (pinnedOpen) html += pinned.map(c => itemHtml(c, true)).join('');
+    }
+    if (recent.length) {
+        html += `<div class="sec-head" style="cursor:default"><span>${T('Recenti', 'Recent')}</span></div>`;
+        html += recent.slice(0, showAllRecent ? recent.length : RECENT_LIMIT).map(c => itemHtml(c, false)).join('');
+        if (!showAllRecent && recent.length > RECENT_LIMIT) html += `<button type="button" class="more-link" data-show-all>${T('Mostra altro', 'Show more')}</button>`;
     }
     box.innerHTML = html;
 }
-async function onChatListClick(e) {
-    const del = e.target.closest('[data-del]');
-    if (del) {
-        e.stopPropagation();
-        const c = chats.find(x => String(x.id) === del.dataset.del);
-        if (!c || !(await askModal(T('Eliminare la chat?', 'Delete the chat?'), c.title, T('Elimina', 'Delete'), true))) return;
-        chats = chats.filter(x => x !== c); saveChats();
-        if (current === c) newChat(); else renderChats();
-        return;
-    }
+// Menu di una chat (tenendo premuto, tasto destro o "…"): Fissa, Rinomina, Elimina
+function openChatMenu(id, anchor) {
+    const c = chats.find(x => x.id === id); if (!c) return;
+    const m = $('chatMenu');
+    m.innerHTML = `<button type="button" data-act="pin">${T(c.pinned ? 'Rimuovi dai fissati' : 'Fissa', c.pinned ? 'Unpin' : 'Pin')}</button>
+        <button type="button" data-act="rename">${T('Rinomina', 'Rename')}</button>
+        <button type="button" data-act="delete" style="color:var(--danger)">${T('Elimina', 'Delete')}</button>`;
+    m.hidden = false;
+    const rc = anchor.getBoundingClientRect();
+    m.style.left = Math.min(window.innerWidth - m.offsetWidth - 10, Math.max(10, rc.left + 20)) + 'px';
+    m.style.top = Math.min(window.innerHeight - m.offsetHeight - 10, rc.bottom + 4) + 'px';
+    m.style.bottom = 'auto'; m.style.zIndex = 55;
+    m.onclick = async e => {
+        const b = e.target.closest('[data-act]'); if (!b) return;
+        m.hidden = true;
+        if (b.dataset.act === 'pin') { c.pinned = !c.pinned; saveChats(); renderChats(); toast(c.pinned ? T('Chat fissata', 'Chat pinned') : T('Rimossa dai fissati', 'Unpinned')); }
+        if (b.dataset.act === 'rename') {
+            const name = await askModal(T('Rinomina la chat', 'Rename the chat'), '', T('Salva', 'Save'), false, T('Annulla', 'Cancel'), c.title);
+            if (typeof name === 'string' && name.trim()) { c.title = name.trim().slice(0, 60); saveChats(); renderChats(); if (current === c) $('chatTitle').textContent = c.title; }
+        }
+        if (b.dataset.act === 'delete') {
+            if (!(await askModal(T('Eliminare la chat?', 'Delete the chat?'), c.title, T('Elimina', 'Delete'), true))) return;
+            chats = chats.filter(x => x !== c); saveChats();
+            if (current === c) newChat(); else renderChats();
+        }
+    };
+}
+document.addEventListener('click', e => { if (!e.target.closest('#chatMenu')) $('chatMenu').hidden = true; }, true);
+let pressTimer = null, pressed = false;
+function onChatListClick(e) {
+    if (e.target.closest('[data-toggle-pinned]')) { pinnedOpen = !pinnedOpen; renderChats(); return; }
+    if (e.target.closest('[data-show-all]')) { showAllRecent = true; renderChats(); return; }
+    const more = e.target.closest('[data-more]');
+    if (more) { e.stopPropagation(); openChatMenu(+more.dataset.more, more); return; }
+    if (pressed) { pressed = false; return; }
     const it = e.target.closest('.chat-item'); if (it) { openChat(+it.dataset.id); showTab('chat'); }
 }
+for (const box of [$('chats'), $('histList')]) {
+    box.addEventListener('contextmenu', e => { const it = e.target.closest('.chat-item'); if (!it) return; e.preventDefault(); openChatMenu(+it.dataset.id, it); });
+    box.addEventListener('touchstart', e => {
+        const it = e.target.closest('.chat-item'); if (!it) return;
+        pressed = false; clearTimeout(pressTimer);
+        pressTimer = setTimeout(() => { pressed = true; navigator.vibrate?.(15); openChatMenu(+it.dataset.id, it); }, 480);
+    }, { passive: true });
+    ['touchend', 'touchmove', 'touchcancel'].forEach(t => box.addEventListener(t, () => clearTimeout(pressTimer), { passive: true }));
+}
 $('chats').addEventListener('click', onChatListClick);
+$('drawerNew').addEventListener('click', () => { if (st.generating) return; incognito = false; newChat(); showTab('chat'); setTimeout(() => $('input').focus(), 100); });
+$('drawerSettings').addEventListener('click', () => { closeDrawer(); setTimeout(() => showTab('settings'), 50); });
 $('histList').addEventListener('click', onChatListClick);
 $('search').addEventListener('input', renderChats);
 $('histSearch').addEventListener('input', renderChats);
@@ -517,7 +598,6 @@ function closeDrawer(fromHistory = false) {
 }
 $('menuBtn').addEventListener('click', openDrawer);
 $('scrim').addEventListener('click', () => closeDrawer());
-$('newBtn').addEventListener('click', () => { if (!st.generating) { newChat(); showTab('chat'); } });
 
 // ---------------------------------------------------------------------------
 // Testo formattato (Markdown essenziale, sicuro: si parte sempre da testo "escaped")
@@ -583,20 +663,15 @@ function attachHtml(atts = [], removable = false) {
     }).join('');
 }
 function welcomeHtml() {
-    const needModel = NATIVE && !readyModels().length;
+    const needModel = NATIVE && st.supported && !readyModels().length;
     const nick = (store('guest-nickname') || '').trim();
     const hello = nick && nick !== 'Ospite' && nick !== 'Guest' ? T(`Ciao, ${esc(nick)}`, `Hi, ${esc(nick)}`) : T('Ciao!', 'Hi!');
+    if (current?.incognito) return `<div class="welcome"><svg class="spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2.5a7.5 7.5 0 0 0-7.5 7.5v11.5l2.5-1.8 2.5 1.8 2.5-1.8 2.5 1.8 2.5-1.8 2.5 1.8V10A7.5 7.5 0 0 0 12 2.5z"/><circle cx="9.5" cy="10.5" r="1" fill="currentColor"/><circle cx="14.5" cy="10.5" r="1" fill="currentColor"/></svg><h2 class="hello">${T('Chat in incognito', 'Incognito chat')}</h2><p class="sub">${T('Questa chat non verrà salvata nella cronologia.', 'This chat will not be saved in your history.')}</p></div>`;
     return `<div class="welcome"><svg class="spark" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 6.6L21 11l-6.4 2.4L12 20l-2.6-6.6L3 11l6.4-2.4z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg><h2 class="hello">${hello}</h2>
-        <p>${T('Un assistente che gira interamente sul tuo telefono: niente internet, niente server. Puoi allegare foto, audio e file CSV.', 'An assistant that runs entirely on your phone: no internet, no servers. You can attach photos, audio and CSV files.')}</p>
-        ${!NATIVE ? `<div class="notice"><b>${T('Funziona nell\'app Android di Koda', 'Works in the Koda Android app')}</b>${T('Il modello gira sul telefono grazie al motore dell\'app: aprila dall\'app Koda (versione 1.5 o successiva).', 'The model runs on the phone thanks to the app\'s engine: open it from the Koda app (version 1.5 or later).')}</div>` : ''}
-        ${NATIVE && !st.supported ? `<div class="notice"><b>${T('Telefono non compatibile', 'Phone not supported')}</b>${T('Il motore dei modelli funziona solo sui telefoni a 64 bit.', 'The model engine only works on 64-bit phones.')}</div>` : ''}
-        ${needModel && st.supported ? `<div class="notice"><b>${T('Scarica un modello per iniziare', 'Download a model to start')}</b>${T('Tocca il nome del modello in alto oppure la scheda Modelli in basso. Serve una sola volta, meglio con il Wi-Fi.', 'Tap the model name at the top or the Models tab below. You only need to do it once, preferably on Wi-Fi.')}<div style="margin-top:10px"><button type="button" class="btn primary" data-open-models>${T('Scegli un modello', 'Choose a model')}</button></div></div>` : ''}
-        <div class="suggest">
-            <button type="button" data-suggest="${T('Spiegami in parole semplici come funziona ', 'Explain in simple words how ')}"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg><b>${T('Spiegami…', 'Explain…')}</b><span>${T('Concetti difficili, in parole semplici', 'Hard concepts, in simple words')}</span></button>
-            <button type="button" data-suggest="${T('Scrivi un\'email cortese per ', 'Write a polite email to ')}"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><b>${T('Scrivi un\'email', 'Write an email')}</b><span>${T('Bozze pronte da inviare', 'Drafts ready to send')}</span></button>
-            <button type="button" data-attach="image"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg><b>${T('Descrivi una foto', 'Describe a photo')}</b><span>${T('Testi, oggetti, scontrini', 'Text, objects, receipts')}</span></button>
-            <button type="button" data-attach="file"><svg class="i" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18"/></svg><b>${T('Analizza un CSV', 'Analyze a CSV')}</b><span>${T('Totali, tendenze, riassunti', 'Totals, trends, summaries')}</span></button>
-        </div></div>`;
+        ${!NATIVE ? `<p class="sub">${T('Funziona nell\'app Android di Koda (versione 1.5 o successiva).', 'Works in the Koda Android app (version 1.5 or later).')}</p>` : ''}
+        ${NATIVE && !st.supported ? `<p class="sub">${T('Il motore dei modelli funziona solo sui telefoni a 64 bit.', 'The model engine only works on 64-bit phones.')}</p>` : ''}
+        ${needModel ? `<button type="button" class="pill-link" data-open-models>${T('Scarica un modello per iniziare', 'Download a model to start')}</button>` : ''}
+    </div>`;
 }
 function msgHtml(m, i) {
     if (m.role === 'user') {
@@ -985,43 +1060,101 @@ $('modelChip').addEventListener('click', openModels);
 
 // Le impostazioni si salvano da sole a ogni modifica
 const DEFAULT_SYSTEM = T('Sei Gemma, un assistente utile e preciso. Rispondi nella lingua dell\'utente, in modo chiaro e conciso.', 'You are Gemma, a helpful and precise assistant. Answer in the user\'s language, clearly and concisely.');
+const SI = {
+    model: '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>',
+    chip: '<svg class="i" viewBox="0 0 24 24"><path d="M13 2L3 14h8l-1 8 10-12h-8z"/></svg>',
+    note: '<svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+    temp: '<svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
+    disk: '<svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
+    chats: '<svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg>',
+    info: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+    trash: '<svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
+    back: '<svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>'
+};
+let settingsPage = 'root';
+const fmtNum = v => String(v).replace('.', LANG === 'en' ? '.' : ',');
+function openSettingsPage(page) { settingsPage = page; history.pushState({ gTab: 'settings', gSub: page }, ''); renderPrefs(); $('panel').querySelector('[data-tab-view="settings"]').scrollTop = 0; }
 function renderPrefs() {
     const body = $('prefsBody'); if (!body) return;
-    const def = selectedModel()?.id?.startsWith('qwen') ? 0.7 : 1.0;
-    body.innerHTML = `
-        <span class="label">${T('Istruzioni personalizzate', 'Custom instructions')}</span>
-        <textarea class="field" id="sysField" placeholder="${T('Es. "Rispondi sempre in modo breve e con elenchi puntati"', 'E.g. "Always answer briefly with bullet points"')}">${esc(prefs.system)}</textarea>
-        <p class="note" style="margin:4px 2px 0">${T('Come deve comportarsi l\'assistente in tutte le chat.', 'How the assistant should behave in every chat.')}</p>
-        <span class="label">${T('Processore', 'Processor')}</span>
-        <div class="seg" id="backendSeg"><button type="button" data-v="gpu" aria-pressed="${prefs.backend !== 'cpu'}">${T('Scheda grafica (GPU)', 'Graphics (GPU)')}</button><button type="button" data-v="cpu" aria-pressed="${prefs.backend === 'cpu'}">CPU</button></div>
-        <p class="note" style="margin:6px 2px 0">${T('La GPU di solito è più veloce; se il modello non parte o si blocca, prova la CPU.', 'The GPU is usually faster; if the model does not start or hangs, try the CPU.')}</p>
-        <span class="label"><span>${T('Creatività', 'Creativity')}</span><b id="tempVal"></b></span>
-        <input type="range" id="tempField" min="0" max="1.5" step="0.1">
-        <p class="note" style="margin:4px 2px 0">${T('Bassa: risposte più precise e ripetibili. Alta: più varie e fantasiose.', 'Low: more precise, repeatable answers. High: more varied and imaginative.')}</p>
-        <button type="button" class="btn" id="resetSettings" style="width:100%;margin-top:16px">${T('Ripristina i valori consigliati', 'Restore recommended values')}</button>
-        <span class="label">${T('Chat', 'Chats')}</span>
-        <button type="button" class="btn danger" id="clearAll" style="width:100%">${T('Elimina tutte le chat', 'Delete all chats')}</button>`;
-    const setTemp = v => { $('tempField').value = v; $('tempVal').textContent = String(v).replace('.', LANG === 'en' ? '.' : ','); };
-    setTemp(prefs.temperature ?? def);
-    let sysTimer = null;
-    $('sysField').addEventListener('input', e => { clearTimeout(sysTimer); sysTimer = setTimeout(() => { prefs.system = e.target.value.trim(); savePrefs(); st.convFor = null; }, 400); });
-    $('tempField').addEventListener('input', e => { setTemp(+e.target.value); prefs.temperature = +e.target.value === def ? null : +e.target.value; savePrefs(); st.convFor = null; });
-    $('backendSeg').addEventListener('click', e => {
-        const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === prefs.backend) return;
-        $('backendSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-        prefs.backend = b.dataset.v; savePrefs(); st.convFor = null;
-        if (st.loaded) call('unload');      // si riavvia con il nuovo processore al prossimo messaggio
-        toast(b.dataset.v === 'cpu' ? T('Userò la CPU', 'I will use the CPU') : T('Userò la scheda grafica', 'I will use the GPU'));
-    });
-    $('resetSettings').addEventListener('click', () => {
-        prefs.system = DEFAULT_SYSTEM; prefs.temperature = null; savePrefs(); st.convFor = null;
-        renderPrefs(); toast(T('Valori consigliati ripristinati', 'Recommended values restored'));
-    });
-    $('clearAll').addEventListener('click', async () => {
-        if (!(await askModal(T('Eliminare tutte le chat?', 'Delete all chats?'), T('Non si possono recuperare.', 'They cannot be recovered.'), T('Elimina', 'Delete'), true))) return;
-        chats = []; saveChats(); closeSheet(); newChat();
-    });
+    const m = selectedModel(), def = m?.id?.startsWith('qwen') ? 0.7 : 1.0;
+    const sub = (title) => `<div class="sub-head"><button type="button" class="icon-btn" data-sback aria-label="${T('Indietro', 'Back')}">${SI.back}</button><h2>${title}</h2></div>`;
+    if (settingsPage === 'instructions') {
+        body.innerHTML = `${sub(T('Istruzioni personalizzate', 'Custom instructions'))}
+            <textarea class="field" id="sysField" style="min-height:180px" placeholder="${T('Es. "Rispondi sempre in modo breve e con elenchi puntati"', 'E.g. "Always answer briefly with bullet points"')}">${esc(prefs.system)}</textarea>
+            <p class="note" style="margin:8px 2px 0">${T('Come deve comportarsi l\'assistente in tutte le chat. Si salva da solo.', 'How the assistant should behave in every chat. Saved automatically.')}</p>
+            <button type="button" class="btn" id="resetSys" style="width:100%;margin-top:16px">${T('Ripristina il testo consigliato', 'Restore the recommended text')}</button>`;
+        let t = null;
+        $('sysField').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { prefs.system = e.target.value.trim(); savePrefs(); st.convFor = null; }, 400); });
+        $('resetSys').addEventListener('click', () => { prefs.system = DEFAULT_SYSTEM; savePrefs(); st.convFor = null; $('sysField').value = DEFAULT_SYSTEM; toast(T('Testo consigliato ripristinato', 'Recommended text restored')); });
+        return;
+    }
+    if (settingsPage === 'processor') {
+        body.innerHTML = `${sub(T('Processore', 'Processor'))}
+            <div class="seg" id="backendSeg"><button type="button" data-v="gpu" aria-pressed="${prefs.backend !== 'cpu'}">${T('Scheda grafica (GPU)', 'Graphics (GPU)')}</button><button type="button" data-v="cpu" aria-pressed="${prefs.backend === 'cpu'}">CPU</button></div>
+            <p class="note" style="margin:10px 2px 0">${T('La scheda grafica di solito è più veloce. Se il modello non parte o si blocca, prova la CPU.', 'The GPU is usually faster. If the model does not start or hangs, try the CPU.')}</p>`;
+        $('backendSeg').addEventListener('click', e => {
+            const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === prefs.backend) return;
+            $('backendSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+            prefs.backend = b.dataset.v; savePrefs(); st.convFor = null;
+            if (st.loaded) call('unload');      // si riavvia con il nuovo processore al prossimo messaggio
+            toast(b.dataset.v === 'cpu' ? T('Userò la CPU', 'I will use the CPU') : T('Userò la scheda grafica', 'I will use the GPU'));
+        });
+        return;
+    }
+    if (settingsPage === 'creativity') {
+        body.innerHTML = `${sub(T('Creatività', 'Creativity'))}
+            <span class="label"><span>${T('Valore', 'Value')}</span><b id="tempVal"></b></span>
+            <input type="range" id="tempField" min="0" max="1.5" step="0.1">
+            <p class="note" style="margin:8px 2px 0">${T('Bassa: risposte più precise e ripetibili. Alta: più varie e fantasiose.', 'Low: more precise, repeatable answers. High: more varied and imaginative.')}</p>
+            <button type="button" class="btn" id="resetTemp" style="width:100%;margin-top:16px">${T('Valore consigliato', 'Recommended value')} (${fmtNum(def)})</button>`;
+        const setTemp = v => { $('tempField').value = v; $('tempVal').textContent = fmtNum(v); };
+        setTemp(prefs.temperature ?? def);
+        $('tempField').addEventListener('input', e => { setTemp(+e.target.value); prefs.temperature = +e.target.value === def ? null : +e.target.value; savePrefs(); st.convFor = null; });
+        $('resetTemp').addEventListener('click', () => { prefs.temperature = null; savePrefs(); st.convFor = null; setTemp(def); });
+        return;
+    }
+    if (settingsPage === 'about') {
+        body.innerHTML = `${sub(T('Informazioni', 'About'))}
+            <div class="group"><div class="srow" style="cursor:default"><span class="lbl">Gemma.AI</span><span class="val">Koda ${esc(window.KodaApp?.version || 'web')}</span></div>
+            <div class="srow" style="cursor:default"><span class="lbl">${T('Motore', 'Engine')}</span><span class="val">LiteRT-LM</span></div></div>
+            <p class="note">${T('I modelli girano interamente sul telefono: le chat, le foto, gli audio e i documenti non lasciano il dispositivo. Gemma 4 è di Google (licenza Apache 2.0), Qwen2.5 di Alibaba (Apache 2.0). Sono gli stessi modelli di Google AI Edge Gallery. Le risposte possono contenere errori.', 'Models run entirely on the phone: chats, photos, audio and documents never leave the device. Gemma 4 is by Google (Apache 2.0 license), Qwen2.5 by Alibaba (Apache 2.0). They are the same models as in Google AI Edge Gallery. Answers may contain mistakes.')}</p>`;
+        return;
+    }
+    // Pagina principale
+    const nick = (store('guest-nickname') || '').trim();
+    const name = nick && nick !== 'Ospite' && nick !== 'Guest' ? nick : T('Ospite', 'Guest');
+    const used = st.models.filter(x => x.state === 'ready').reduce((a, x) => a + x.bytes, 0);
+    const row = (act, icon, label, val = '', cls = '') => `<button type="button" class="srow${cls}" data-sp="${act}">${icon}<span class="lbl">${label}</span>${val ? `<span class="val">${esc(val)}</span>` : ''}</button>`;
+    body.innerHTML = `<h2 class="tab-title">${T('Impostazioni', 'Settings')}</h2>
+        <div class="profile"><div class="avatar">${esc(name.charAt(0).toUpperCase())}</div><div><b>${esc(name)}</b><span>${T('Tutto resta sul tuo telefono', 'Everything stays on your phone')}</span></div></div>
+        <div class="group">
+            ${row('models', SI.model, T('Modello', 'Model'), m ? m.name : T('Nessuno', 'None'))}
+            ${row('processor', SI.chip, T('Processore', 'Processor'), prefs.backend === 'cpu' ? 'CPU' : 'GPU')}
+        </div>
+        <div class="group">
+            ${row('instructions', SI.note, T('Istruzioni personalizzate', 'Custom instructions'), prefs.system === DEFAULT_SYSTEM ? T('Predefinite', 'Default') : T('Personalizzate', 'Custom'))}
+            ${row('creativity', SI.temp, T('Creatività', 'Creativity'), fmtNum(prefs.temperature ?? def))}
+        </div>
+        <div class="group">
+            ${row('models', SI.disk, T('Spazio occupato', 'Storage used'), used ? fmtGB(used) : '0 GB')}
+            ${row('history', SI.chats, T('Chat salvate', 'Saved chats'), String(chats.length))}
+            ${row('about', SI.info, T('Informazioni', 'About'))}
+        </div>
+        <div class="group">${row('clear', SI.trash, T('Elimina tutte le chat', 'Delete all chats'), '', ' red')}</div>`;
 }
+$('prefsBody').addEventListener('click', async e => {
+    if (e.target.closest('[data-sback]')) { history.back(); return; }
+    const b = e.target.closest('[data-sp]'); if (!b) return;
+    const sp = b.dataset.sp;
+    if (sp === 'models' || sp === 'history') { showTab(sp); return; }
+    if (sp === 'clear') {
+        if (!chats.length) { toast(T('Non ci sono chat da eliminare', 'There are no chats to delete')); return; }
+        if (!(await askModal(T('Eliminare tutte le chat?', 'Delete all chats?'), T('Non si possono recuperare.', 'They cannot be recovered.'), T('Elimina', 'Delete'), true))) return;
+        chats = []; saveChats(); newChat(); renderPrefs(); toast(T('Chat eliminate', 'Chats deleted'));
+        return;
+    }
+    openSettingsPage(sp);
+});
 
 // ---------------------------------------------------------------------------
 // Schede in basso: Chat, Cronologia, Modelli, Impostazioni
@@ -1035,7 +1168,7 @@ function showTab(tab, push = true) {
     document.querySelectorAll('[data-tab-view]').forEach(v => { v.hidden = v.dataset.tabView !== tab; });
     document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     if (tab === 'models') { renderModels(); call('status'); }
-    if (tab === 'settings') renderPrefs();
+    if (tab === 'settings') { settingsPage = 'root'; renderPrefs(); }
     if (tab === 'history') renderChats();
     if (tab === 'chat' && current.messages.length) scrollBottom(true);
 }
@@ -1053,6 +1186,7 @@ window.addEventListener('popstate', e => {
     if ($('drawer').classList.contains('open') && !s.gDrawer) { closeDrawer(true); return; }
     const t = s.gTab || 'chat';
     if (t !== currentTab) showTab(t, false);
+    else if (t === 'settings' && settingsPage !== (s.gSub || 'root')) { settingsPage = s.gSub || 'root'; renderPrefs(); }
 });
 $('appBack').addEventListener('click', async () => {
     if (st.generating && !(await askModal(T('Uscire da Gemma.AI?', 'Leave Gemma.AI?'), T('La risposta in corso verrà interrotta.', 'The answer in progress will be stopped.'), T('Esci', 'Leave'), true))) return;
