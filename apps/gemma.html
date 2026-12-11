@@ -82,6 +82,12 @@
     .srow.red { color: var(--danger); }
     .sub-head { display: flex; align-items: center; gap: 8px; margin: -6px 0 14px -6px; }
     .sub-head h2 { margin: 0; font-size: 22px; font-weight: 900; }
+    .swatches { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px 2px; }
+    .swatch { width: 46px; height: 46px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; padding: 0; box-shadow: 0 0 0 1px var(--line) inset; }
+    .swatch[aria-pressed="true"] { border-color: var(--bg); box-shadow: 0 0 0 3px var(--text); }
+    input[type=color].swatch { -webkit-appearance: none; appearance: none; overflow: hidden; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
+    input[type=color].swatch::-webkit-color-swatch-wrapper { padding: 0; } input[type=color].swatch::-webkit-color-swatch { border: 0; opacity: 0; }
+    .preview-bubble { display: inline-block; margin-top: 18px; padding: 10px 14px; border-radius: 20px 20px 6px 20px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
     .pill-link { margin-top: 14px; padding: 10px 16px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); background: color-mix(in srgb, var(--card) 70%, transparent); color: var(--text); font-weight: 700; font-size: 14px; cursor: pointer; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
     .welcome .sub { color: var(--muted); font-size: 14px; margin: 0; }
 
@@ -239,13 +245,16 @@
     /* Animazione di apertura: un fumetto si riempie di "pensieri" */
     #splash { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: radial-gradient(80% 60% at 50% 40%, color-mix(in srgb, var(--accent) 20%, var(--bg)), var(--bg) 70%); transition: opacity .35s ease; }
     #splash.out { opacity: 0; pointer-events: none; }
-    .sp-bubble { position: relative; display: flex; gap: 8px; padding: 18px 22px; border-radius: 26px 26px 26px 8px; background: var(--card); box-shadow: 0 14px 34px rgba(0,0,0,.4); animation: pop .4s ease both; }
-    .sp-bubble i { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); animation: bounce 1s .3s infinite; }
-    .sp-bubble i:nth-child(2) { animation-delay: .45s; } .sp-bubble i:nth-child(3) { animation-delay: .6s; }
-    .sp-name { font-size: 26px; font-weight: 900; letter-spacing: -.5px; animation: in .5s .4s ease both; }
+    .sp-logo { width: 112px; height: 112px; overflow: visible; animation: pop .45s ease both; }
+    .sp-b { fill: none; stroke: var(--text); stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 220; stroke-dashoffset: 220; animation: draw .8s .1s ease forwards; }
+    .sp-s { fill: var(--accent); transform-box: fill-box; transform-origin: center; transform: scale(0) rotate(-120deg); animation: spark .7s .6s cubic-bezier(.2,1.4,.4,1) forwards; filter: drop-shadow(0 0 8px var(--accent)); }
+    .sp-glow { fill: var(--accent); opacity: 0; transform-box: fill-box; transform-origin: center; animation: glow 1.2s .8s ease-out forwards; }
+    .sp-name { font-size: 28px; font-weight: 900; letter-spacing: -.5px; animation: in .5s .9s ease both; }
     .sp-name span { color: var(--accent); }
-    @keyframes pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
-    @media (prefers-reduced-motion: reduce) { .sp-bubble, .sp-bubble i, .sp-name { animation: none; } }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes spark { to { transform: scale(1) rotate(0); } }
+    @keyframes glow { 0% { opacity: .45; transform: scale(.4); } 100% { opacity: 0; transform: scale(2.6); } }
+    @media (prefers-reduced-motion: reduce) { .sp-logo, .sp-b, .sp-s, .sp-glow, .sp-name { animation: none; stroke-dashoffset: 0; transform: none; } }
 </style>
 </head>
 <body>
@@ -333,14 +342,18 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div id="splash" aria-hidden="true">
-    <div class="sp-bubble"><i></i><i></i><i></i></div>
+    <svg class="sp-logo" viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="sp-glow" cx="32" cy="29" r="12"/>
+        <path class="sp-b" d="M14 10h30l8 8v22a5 5 0 0 1-5 5H28l-12 9v-9h-2a5 5 0 0 1-5-5V15a5 5 0 0 1 5-5z"/>
+        <path class="sp-s" d="M32 19l3 7.5 7.5 2.5-7.5 2.5L32 39l-3-7.5-7.5-2.5 7.5-2.5z"/>
+    </svg>
     <div class="sp-name">Gemma<span>.AI</span></div>
 </div>
 <script>
     (function () {
         var sp = document.getElementById('splash');
         var fast = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-        setTimeout(function () { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 400); }, fast ? 120 : 1200);
+        setTimeout(function () { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 400); }, fast ? 120 : 1750);
     })();
 </script>
 
@@ -354,8 +367,9 @@ const LANG = store('koda-lang') === 'en' ? 'en' : 'it';
 document.documentElement.lang = LANG;
 const T = (it, en) => (LANG === 'en' ? en : it);
 const applyTheme = () => document.documentElement.classList.toggle('light', store('koda-theme') === 'light');
+const gemmaAccent = () => { try { return JSON.parse(store('gemma-prefs') || '{}').accent || null; } catch (e) { return null; } };
 const applyAccent = () => {
-    const color = store('koda-accent-color') || '#1DB954';
+    const color = gemmaAccent() || store('koda-accent-color') || '#1DB954';
     const full = color.replace('#', '').replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3');
     const [r, g, b] = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16) / 255);
     document.documentElement.style.setProperty('--accent', color);
@@ -668,7 +682,6 @@ function welcomeHtml() {
     const hello = nick && nick !== 'Ospite' && nick !== 'Guest' ? T(`Ciao, ${esc(nick)}`, `Hi, ${esc(nick)}`) : T('Ciao!', 'Hi!');
     if (current?.incognito) return `<div class="welcome"><svg class="spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2.5a7.5 7.5 0 0 0-7.5 7.5v11.5l2.5-1.8 2.5 1.8 2.5-1.8 2.5 1.8 2.5-1.8 2.5 1.8V10A7.5 7.5 0 0 0 12 2.5z"/><circle cx="9.5" cy="10.5" r="1" fill="currentColor"/><circle cx="14.5" cy="10.5" r="1" fill="currentColor"/></svg><h2 class="hello">${T('Chat in incognito', 'Incognito chat')}</h2><p class="sub">${T('Questa chat non verrà salvata nella cronologia.', 'This chat will not be saved in your history.')}</p></div>`;
     return `<div class="welcome"><svg class="spark" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 6.6L21 11l-6.4 2.4L12 20l-2.6-6.6L3 11l6.4-2.4z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg><h2 class="hello">${hello}</h2>
-        ${!NATIVE ? `<p class="sub">${T('Funziona nell\'app Android di Koda (versione 1.5 o successiva).', 'Works in the Koda Android app (version 1.5 or later).')}</p>` : ''}
         ${NATIVE && !st.supported ? `<p class="sub">${T('Il motore dei modelli funziona solo sui telefoni a 64 bit.', 'The model engine only works on 64-bit phones.')}</p>` : ''}
         ${needModel ? `<button type="button" class="pill-link" data-open-models>${T('Scarica un modello per iniziare', 'Download a model to start')}</button>` : ''}
     </div>`;
@@ -1019,7 +1032,7 @@ function closeSheet(silent = false, fromHistory = false) {
 function openModels() { showTab('models'); }
 function renderModels() {
     const body = $('modelsBody'); if (!body) return;
-    if (!NATIVE) { body.innerHTML = `<span class="label">${T('Modello', 'Model')}</span><p class="sub">${T('I modelli si scaricano e girano nell\'app Android di Koda (versione 1.5 o successiva).', 'Models are downloaded and run in the Koda Android app (version 1.5 or later).')}</p>`; return; }
+    if (!NATIVE) { body.innerHTML = `<p class="sub">${T('I modelli si scaricano e girano dall\'app di Koda sul telefono.', 'Models are downloaded and run from the Koda app on the phone.')}</p>`; return; }
     const ram = st.ramGb;
     body.innerHTML = `<span class="label">${T('Modello', 'Model')}</span>
         <p class="sub">${T(`Memoria del telefono: ${ram ? Math.round(ram) + ' GB' : '—'} · spazio libero: ${fmtGB(st.freeBytes)}. I modelli si scaricano da Hugging Face una volta sola e restano sul telefono.`, `Phone memory: ${ram ? Math.round(ram) + ' GB' : '—'} · free space: ${fmtGB(st.freeBytes)}. Models are downloaded from Hugging Face only once and stay on the phone.`)}</p>
@@ -1068,6 +1081,7 @@ const SI = {
     disk: '<svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
     chats: '<svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg>',
     info: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+    palette: '<svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.7-.9 1.7-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10.5" cy="7.5" r="1.2" fill="currentColor"/><circle cx="15" cy="7.5" r="1.2" fill="currentColor"/></svg>',
     trash: '<svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
     back: '<svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>'
 };
@@ -1113,6 +1127,22 @@ function renderPrefs() {
         $('resetTemp').addEventListener('click', () => { prefs.temperature = null; savePrefs(); st.convFor = null; setTemp(def); });
         return;
     }
+    if (settingsPage === 'appearance') {
+        const COLORS = ['#1DB954', '#9146FF', '#1DA1F2', '#FF7A00', '#FF4081', '#E13300', '#17A2B8', '#F5B942'];
+        const cur = prefs.accent;
+        body.innerHTML = `${sub(T('Aspetto', 'Appearance'))}
+            <div class="group"><button type="button" class="srow" data-follow>${SI.palette}<span class="lbl">${T('Usa il colore di Koda', 'Use Koda\'s color')}</span><span class="val">${cur ? '' : '✓'}</span></button></div>
+            <span class="label">${T('Oppure scegli un colore per Gemma.AI', 'Or pick a color for Gemma.AI')}</span>
+            <div class="swatches" id="accentSw">${COLORS.map(c => `<button type="button" class="swatch" data-c="${c}" aria-pressed="${(cur || '').toLowerCase() === c.toLowerCase()}" style="background:${c}" aria-label="${c}"></button>`).join('')}
+                <input type="color" class="swatch" id="accentPick" value="${cur || '#6C63FF'}" title="${T('Altro colore', 'Other color')}" aria-label="${T('Altro colore', 'Other color')}"></div>
+            <div><span class="preview-bubble">${T('Così appaiono i tuoi messaggi', 'This is how your messages look')}</span></div>
+            <p class="note" style="margin:12px 2px 0">${T('Il tema chiaro o scuro segue le impostazioni di Koda.', 'The light or dark theme follows Koda\'s settings.')}</p>`;
+        const setAccent = c => { prefs.accent = c; savePrefs(); applyAccent(); renderPrefs(); };
+        $('accentSw').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) setAccent(b.dataset.c); });
+        $('accentPick').addEventListener('change', e => setAccent(e.target.value));
+        body.querySelector('[data-follow]').addEventListener('click', () => setAccent(null));
+        return;
+    }
     if (settingsPage === 'about') {
         body.innerHTML = `${sub(T('Informazioni', 'About'))}
             <div class="group"><div class="srow" style="cursor:default"><span class="lbl">Gemma.AI</span><span class="val">Koda ${esc(window.KodaApp?.version || 'web')}</span></div>
@@ -1130,6 +1160,9 @@ function renderPrefs() {
         <div class="group">
             ${row('models', SI.model, T('Modello', 'Model'), m ? m.name : T('Nessuno', 'None'))}
             ${row('processor', SI.chip, T('Processore', 'Processor'), prefs.backend === 'cpu' ? 'CPU' : 'GPU')}
+        </div>
+        <div class="group">
+            ${row('appearance', SI.palette, T('Aspetto', 'Appearance'), prefs.accent ? T('Colore personale', 'Own color') : T('Come Koda', 'Like Koda'))}
         </div>
         <div class="group">
             ${row('instructions', SI.note, T('Istruzioni personalizzate', 'Custom instructions'), prefs.system === DEFAULT_SYSTEM ? T('Predefinite', 'Default') : T('Personalizzate', 'Custom'))}
