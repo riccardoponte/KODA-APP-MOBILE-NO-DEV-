@@ -62,6 +62,20 @@ Fai una copia di `koda-upload.jks` e della password in un posto sicuro, fuori da
 2. Esegui `.\gradlew.bat bundleRelease`.
 3. Carica `app-release.aab` in Play Console. Conviene passare prima dal canale *Test interno*.
 
+Versioni fatte finora: 6 (1.2, primo rilascio nativo), 7 (1.3, posizione), 8 (1.4, microfono),
+9 (1.5, motore LiteRT-LM per Gemma.AI e dialogo "Apri impostazioni" per i permessi negati).
+
+### Note di compilazione
+
+- **OneDrive:** se il progetto sta in una cartella sincronizzata da OneDrive, la compilazione può
+  fallire con *Unable to delete directory … app\build*. Compila da una copia fuori da OneDrive
+  (con `koda-upload.jks` accanto alla cartella `android`) oppure escludi `app\build` dalla sincronizzazione.
+- **Kotlin:** LiteRT-LM (Gemma.AI) è compilato con Kotlin 2.4: il plugin Kotlin deve essere almeno 2.4
+  (in `build.gradle.kts`). La stessa libreria porta una vecchia `androidx.fragment`: per questo
+  `app/build.gradle.kts` include `androidx.fragment:fragment-ktx` recente.
+- **Telefoni a 32 bit:** il motore LiteRT-LM esiste solo per arm64 e x86_64; sui telefoni a 32 bit
+  Gemma.AI mostra un avviso invece di avviarsi.
+
 ## Da verificare prima del primo rilascio
 
 Installa l'aggiornamento dal canale *Test interno* su un telefono che ha già l'app Median
