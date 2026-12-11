@@ -3728,8 +3728,9 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
                     // 3) Fallback: svuota le cache anche direttamente dalla pagina
                     if (window.caches) {
                         const keys = await caches.keys();
+                        // Solo il codice dell'app: librerie e modelli AI scaricati restano sul telefono
                         await Promise.all(keys
-                            .filter((k) => k !== 'koda-prefs')
+                            .filter((k) => k.startsWith('koda-v'))
                             .map((k) => caches.delete(k)));
                     }
                 } catch (e) {

@@ -75,6 +75,23 @@
     @keyframes indet { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
     .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
 
+    /* Modelli */
+    .models { display: flex; flex-direction: column; gap: 8px; }
+    .model { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px; border-radius: 14px; background: var(--card-2); border: 2px solid transparent; cursor: pointer; text-align: left; }
+    .model[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card-2)); }
+    .model .dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted); display: grid; place-items: center; }
+    .model[aria-pressed="true"] .dot { border-color: var(--accent); }
+    .model[aria-pressed="true"] .dot::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+    .model b { display: block; font-size: 14px; }
+    .model span { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+    .model .st { margin-top: 3px; font-weight: 800; }
+    .model .st.ok { color: var(--accent); }
+    html.light .model .st.ok { color: color-mix(in srgb, var(--accent) 70%, #000); }
+    .model .act { border: 0; cursor: pointer; padding: 8px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 800; background: var(--card); color: var(--text); white-space: nowrap; }
+    .model .act.del { color: var(--danger); }
+    .model .bar { grid-column: 2 / -1; height: 6px; border-radius: 99px; background: var(--card); overflow: hidden; }
+    .model .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+
     /* Registratore */
     .rec { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 26px 18px 20px; border-radius: 22px; text-align: center;
         background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 15%, var(--card)), var(--card) 70%); border: 1px solid var(--line); }
@@ -207,12 +224,9 @@
             <div class="card">
                 <span class="label" data-t="language">Lingua parlata</span>
                 <select class="field" id="langSel"></select>
-                <span class="label" data-t="model">Modello</span>
-                <div class="seg" id="modelSeg">
-                    <button type="button" data-v="whisper-base" aria-pressed="true"><span data-t="accurate">Preciso</span><small>77 MB</small></button>
-                    <button type="button" data-v="whisper-tiny" aria-pressed="false"><span data-t="fast">Veloce</span><small>41 MB</small></button>
-                </div>
-                <p class="note" style="margin:10px 2px 0" data-t="modelNote">La prima volta scarica il modello scelto e il motore (22 MB); poi funziona anche senza internet. "Preciso" sbaglia meno, "Veloce" va bene per audio chiari.</p>
+                <span class="label"><span data-t="model">Modello</span><span id="storageInfo"></span></span>
+                <div class="models" id="models"></div>
+                <p class="note" style="margin:10px 2px 0" data-t="modelNote">Il modello scelto si scarica una volta sola (insieme al motore, 22 MB) e resta sul telefono: poi funziona anche senza internet. Puoi eliminarlo quando vuoi per liberare spazio. "Massima qualità" si scarica da Hugging Face, la fonte ufficiale dei modelli: passa solo il modello, mai il tuo audio.</p>
             </div>
         </div>
     </section>
@@ -285,8 +299,8 @@ const EN = {
     subtitle: 'Record or upload audio and get the text. Lectures, meetings, voice notes: everything stays on your phone.', recHint: 'Tap to start recording', or: 'or',
     upload: 'Upload audio or video', audio: 'Audio', transcribe: 'Transcribe', discard: 'Discard', working: 'Transcription', stop: 'Stop', text: 'Text',
     showTimes: 'Show times', editHint: 'Tap a sentence to correct it. Changes are saved automatically.', copy: 'Copy', share: 'Share', saveTxt: 'Save text',
-    saveSrt: 'Subtitles', newOne: 'New transcription', settings: 'Settings', language: 'Spoken language', model: 'Model', accurate: 'Accurate', fast: 'Fast',
-    modelNote: 'The first time it downloads the chosen model and the engine (22 MB); then it also works offline. "Accurate" makes fewer mistakes, "Fast" is fine for clear audio.',
+    saveSrt: 'Subtitles', newOne: 'New transcription', settings: 'Settings', language: 'Spoken language', model: 'Model',
+    modelNote: 'The chosen model is downloaded only once (with the engine, 22 MB) and stays on the phone: then it also works offline. You can delete it at any time to free up space. "Best quality" is downloaded from Hugging Face, the official source of the models: only the model goes through it, never your audio.',
     emptyText: 'Your transcriptions appear here.', archiveNote: 'The text is saved here; the audio is not kept.', tabMain: 'Transcribe', tabArchive: 'Archive'
 };
 if (LANG === 'en') {
@@ -376,12 +390,108 @@ prefs.model ||= 'whisper-base';
 if (prefs.times === undefined) prefs.times = true;
 $('langSel').innerHTML = LANGS.map(([v, it, en]) => `<option value="${v}"${v === prefs.lang ? ' selected' : ''}>${T(it, en)}</option>`).join('');
 $('langSel').addEventListener('change', e => { prefs.lang = e.target.value; savePrefs(); });
-$('modelSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === prefs.model)));
-$('modelSeg').addEventListener('click', e => {
-    const b = e.target.closest('button[data-v]'); if (!b) return;
-    prefs.model = b.dataset.v; savePrefs();
-    $('modelSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+
+// ---------------------------------------------------------------------------
+// Modelli: scaricati una volta e conservati sul telefono (cache "scriba-models-v1")
+// ---------------------------------------------------------------------------
+const MODEL_CACHE = 'scriba-models-v1';
+const VENDOR = new URL('../vendor/', location.href).href;
+const ENGINE_URL = VENDOR + 'transformers/ort-wasm-simd-threaded.jsep.wasm';
+const MODEL_LIST = [
+    { key: 'whisper-tiny', name: T('Veloce', 'Fast'), desc: T('Per audio chiari, il più rapido', 'For clear audio, the quickest'), mb: 41,
+      prefix: VENDOR + 'whisper/whisper-tiny/', main: ['onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx'] },
+    { key: 'whisper-base', name: T('Preciso', 'Accurate'), desc: T('Buon equilibrio tra velocità e qualità', 'Good balance of speed and quality'), mb: 77,
+      prefix: VENDOR + 'whisper/whisper-base/', main: ['onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx'] },
+    { key: 'whisper-small', name: T('Massima qualità', 'Best quality'), desc: T('Circa metà degli errori, ma 3 volte più lento', 'About half the mistakes, but 3 times slower'), mb: 250,
+      prefix: 'https://huggingface.co/onnx-community/whisper-small/', main: ['resolve/main/onnx/encoder_model_quantized.onnx', 'resolve/main/onnx/decoder_model_merged_quantized.onnx'] }
+];
+if (!MODEL_LIST.some(m => m.key === prefs.model)) prefs.model = 'whisper-base';
+const modelState = {};   // key -> 'ok' | 'missing' | 'downloading'
+let dlWorker = null, dlKey = null;
+const openModelCache = () => caches.open(MODEL_CACHE);
+async function migrateOldCache() {
+    // Le versioni precedenti salvavano i modelli nella cache generale di Koda: si spostano qui
+    try {
+        const old = await caches.open('koda-lib-1'), cache = await openModelCache();
+        for (const req of await old.keys()) {
+            const u = req.url.split('?')[0];
+            if (!u.startsWith(VENDOR + 'whisper/') && u !== ENGINE_URL) continue;
+            if (!(await cache.match(u))) { const res = await old.match(req); if (res) await cache.put(u, res); }
+            await old.delete(req);
+        }
+    } catch (e) { /* cache non disponibile */ }
+}
+async function refreshModels() {
+    try {
+        const cache = await openModelCache();
+        for (const m of MODEL_LIST) {
+            if (modelState[m.key] === 'downloading') continue;
+            const hits = await Promise.all(m.main.map(f => cache.match(m.prefix + f)));
+            modelState[m.key] = hits.every(Boolean) ? 'ok' : 'missing';
+        }
+        const engine = !!(await cache.match(ENGINE_URL));
+        const used = MODEL_LIST.filter(m => modelState[m.key] === 'ok').reduce((a, m) => a + m.mb, 0) + (engine ? 22 : 0);
+        $('storageInfo').textContent = used ? T(`${used} MB sul telefono`, `${used} MB on the phone`) : '';
+    } catch (e) { MODEL_LIST.forEach(m => { modelState[m.key] ||= 'missing'; }); }
+    renderModels();
+}
+function renderModels() {
+    $('models').innerHTML = MODEL_LIST.map(m => {
+        const st = modelState[m.key] || 'missing';
+        const status = st === 'ok' ? `<span class="st ok">${T('Sul telefono', 'On the phone')} · ${m.mb} MB</span>`
+            : st === 'downloading' ? `<span class="st">${T('Scaricamento…', 'Downloading…')}</span>`
+            : `<span class="st">${T('Da scaricare', 'To download')} · ${m.mb} MB</span>`;
+        const act = st === 'ok' ? `<button type="button" class="act del" data-del="${m.key}">${T('Elimina', 'Delete')}</button>`
+            : st === 'downloading' ? `<button type="button" class="act" data-cancel="${m.key}">${T('Annulla', 'Cancel')}</button>`
+            : `<button type="button" class="act" data-dl="${m.key}">${T('Scarica', 'Download')}</button>`;
+        return `<div class="model" role="radio" tabindex="0" data-key="${m.key}" aria-pressed="${prefs.model === m.key}"><i class="dot"></i><div><b>${m.name}</b><span>${m.desc}</span>${status}</div>${act}${st === 'downloading' ? `<div class="bar"><i id="bar-${m.key}"></i></div>` : ''}</div>`;
+    }).join('');
+}
+$('models').addEventListener('click', async e => {
+    const dl = e.target.closest('[data-dl]'), del = e.target.closest('[data-del]'), cancel = e.target.closest('[data-cancel]');
+    if (dl) { e.stopPropagation(); downloadModel(dl.dataset.dl); return; }
+    if (cancel) { e.stopPropagation(); if (dlWorker) { dlWorker.terminate(); dlWorker = null; } modelState[dlKey] = 'missing'; dlKey = null; refreshModels(); return; }
+    if (del) { e.stopPropagation(); deleteModel(del.dataset.del); return; }
+    const row = e.target.closest('.model'); if (!row) return;
+    prefs.model = row.dataset.key; savePrefs(); renderModels();
 });
+async function downloadModel(key) {
+    if (dlKey || working) { toast(T('Attendi che finisca l\'operazione in corso', 'Wait for the current operation to finish')); return; }
+    if (navigator.onLine === false) { toast(T('Serve la connessione per scaricare il modello', 'An internet connection is needed to download the model')); return; }
+    dlKey = key; modelState[key] = 'downloading'; renderModels();
+    navigator.storage?.persist?.().catch(() => {});
+    dlWorker = new Worker('scriba-worker.js', { type: 'module' });
+    const res = await new Promise(resolve => {
+        dlWorker.onmessage = ev => {
+            const m = ev.data || {};
+            if (m.stage === 'download' && m.total) { const b = $(`bar-${key}`); if (b) b.style.width = `${Math.round(m.loaded / m.total * 100)}%`; }
+            else if (m.stage === 'ready' || m.stage === 'error') resolve(m);
+        };
+        dlWorker.onerror = () => resolve({ stage: 'error' });
+        dlWorker.postMessage({ id: 1, type: 'download', model: key });
+    });
+    if (dlKey !== key) return;    // annullato
+    await sleep(800);             // lascia finire il salvataggio nella cache
+    dlWorker?.terminate(); dlWorker = null; dlKey = null; modelState[key] = 'missing';
+    await refreshModels();
+    toast(res.stage === 'ready' && modelState[key] === 'ok' ? T('Modello scaricato: ora funziona anche offline', 'Model downloaded: it now also works offline') : T('Scaricamento non riuscito', 'Download failed'));
+}
+async function deleteModel(key) {
+    const m = MODEL_LIST.find(x => x.key === key); if (!m) return;
+    if (working) { toast(T('Attendi la fine della trascrizione', 'Wait for the transcription to finish')); return; }
+    if (!(await askModal(T(`Eliminare "${m.name}"?`, `Delete "${m.name}"?`), T(`Libererai circa ${m.mb} MB. Potrai scaricarlo di nuovo quando vuoi.`, `You will free about ${m.mb} MB. You can download it again at any time.`), T('Elimina', 'Delete'), true))) return;
+    if (worker) { worker.terminate(); worker = null; }
+    try {
+        const cache = await openModelCache();
+        for (const req of await cache.keys()) if (req.url.startsWith(m.prefix)) await cache.delete(req);
+        // Se non resta nessun modello, si toglie anche il motore
+        const left = await Promise.all(MODEL_LIST.filter(x => x.key !== key).map(async x => (await Promise.all(x.main.map(f => cache.match(x.prefix + f)))).every(Boolean)));
+        if (!left.some(Boolean)) await cache.delete(ENGINE_URL);
+    } catch (e) { /* noop */ }
+    await refreshModels();
+    toast(T('Modello eliminato', 'Model deleted'));
+}
+migrateOldCache().then(refreshModels);
 $('timesSw').checked = prefs.times;
 
 // ---------------------------------------------------------------------------
@@ -507,13 +617,15 @@ async function transcribe() {
     catch (e) { finishWork(); toast(T('Non riesco a leggere l\'audio di questo file', 'Cannot read the audio of this file')); $('audioBox').hidden = false; $('recBox').hidden = false; $('settingsBox').hidden = false; $('progBox').hidden = true; return; }
     current.duration = audio.length / SR;
     if (!worker) worker = new Worker('scriba-worker.js', { type: 'module' });
-    $('progText').textContent = T('Carico il modello…', 'Loading the model…');
+    const haveModel = modelState[prefs.model] === 'ok';
+    $('progText').textContent = haveModel ? T('Carico il modello dal telefono…', 'Loading the model from the phone…') : T('Scarico il modello (solo la prima volta)…', 'Downloading the model (first time only)…');
+    if (!haveModel) navigator.storage?.persist?.().catch(() => {});
     const t0 = performance.now();
     const res = await new Promise(resolve => {
         worker.onmessage = e => {
             const m = e.data || {};
             if (m.id !== myJob) return;
-            if (m.stage === 'download' && m.total) {
+            if (m.stage === 'download' && m.total && !haveModel) {
                 bar.classList.remove('indet'); bar.firstElementChild.style.width = `${Math.round(m.loaded / m.total * 100)}%`;
                 $('progText').textContent = T(`Scarico il modello… ${Math.round(m.loaded / 1e6)} di ${Math.round(m.total / 1e6)} MB`, `Downloading the model… ${Math.round(m.loaded / 1e6)} of ${Math.round(m.total / 1e6)} MB`);
             } else if (m.stage === 'progress') {
@@ -534,6 +646,7 @@ async function transcribe() {
     if (myJob !== job) return;
     finishWork();
     $('progBox').hidden = true;
+    setTimeout(refreshModels, 800);
     if (res.stage !== 'done') {
         $('audioBox').hidden = false; $('recBox').hidden = false; $('settingsBox').hidden = false;
         toast(navigator.onLine === false ? T('La prima volta serve internet per scaricare il modello', 'The first time an internet connection is needed to download the model') : T('Trascrizione non riuscita', 'Transcription failed'));

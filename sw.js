@@ -7,7 +7,7 @@
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v141';
+const CACHE_VERSION = 'koda-v142';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 // Librerie, font e modelli OCR locali (cartella vendor/): cambiano solo quando si aggiorna una libreria.
@@ -39,6 +39,7 @@ const APP_SHELL = [
     './apps/scriba.html',
     './apps/scriba-icon.svg',
     './apps/scriba-worker.js',
+    './apps/scriba-models.js',
     './apps/qradar-icon.svg',
     './apps/allenamento-icon.svg',
     './apps/allenamento/index.html',
@@ -146,7 +147,9 @@ self.addEventListener('fetch', (event) => {
             const hit = await caches.match(req, { ignoreSearch: true });
             if (hit) return hit;
             const res = await fetch(req);
-            if (res.ok && res.status === 200) {
+            // I modelli di Scriba.AI (e il loro motore) li salva l'app stessa nella sua cache: niente doppioni
+            const managedByApp = /\/vendor\/whisper\/|ort-wasm-simd-threaded\.jsep\.wasm/.test(url.pathname);
+            if (res.ok && res.status === 200 && !managedByApp) {
                 const copy = res.clone();
                 event.waitUntil(caches.open(LIB_CACHE).then(c => c.put(req, copy)).catch(() => {}));
             }
@@ -198,6 +201,7 @@ self.addEventListener('fetch', (event) => {
             '/apps/qradar.html',
             '/apps/scriba.html',
             '/apps/scriba-worker.js',
+            '/apps/scriba-models.js',
             '/manifest.json'
         ].some(path => url.pathname.endsWith(path)) ||
         url.pathname.includes('/apps/allenamento/')
@@ -268,13 +272,13 @@ self.addEventListener('message', (event) => {
     } else if (data.type === 'koda-skip-waiting') {
         self.skipWaiting();
     } else if (data.type === 'koda-clear-caches') {
-        // Hard refresh richiesto dalla pagina: svuota le cache versionate
-        // (mantiene PREFS_CACHE con le preferenze) e conferma alla pagina.
+        // Hard refresh richiesto dalla pagina: svuota solo il codice dell'app (cache versionate).
+        // Restano preferenze, librerie (koda-lib) e modelli AI scaricati (OCR, Scriba.AI).
         event.waitUntil((async () => {
             try {
                 const keys = await caches.keys();
                 await Promise.all(keys
-                    .filter((key) => key.startsWith('koda-v') || key.startsWith('koda-lib-'))
+                    .filter((key) => key.startsWith('koda-v'))
                     .map((key) => caches.delete(key)));
             } catch (e) { /* noop */ }
             // Conferma all'eventuale porta del messaggio
