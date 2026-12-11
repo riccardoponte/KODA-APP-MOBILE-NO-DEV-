@@ -32,8 +32,7 @@
     svg.i { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
     /* Barra in alto */
-    .topbar { flex: 0 0 auto; display: flex; align-items: center; gap: 2px; min-height: 58px; padding: env(safe-area-inset-top, 0px) 6px 0; background: color-mix(in srgb, var(--bg) 55%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid transparent; z-index: 5; }
-    .topbar.scrolled { border-bottom-color: var(--line); }
+    .topbar { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 12px; z-index: 5; }
     .icon-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; display: grid; place-items: center; cursor: pointer; color: var(--text); flex: 0 0 auto; }
     .icon-btn svg { width: 22px; height: 22px; }
     #appBack { color: var(--accent); }
@@ -46,9 +45,34 @@
     .model-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     @keyframes blink { 50% { opacity: .35; } }
 
+    /* Pulsanti rotondi in vetro (sopra lo sfondo di Koda) */
+    .rbtn { width: 46px; height: 46px; flex: 0 0 auto; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .1); display: grid; place-items: center; cursor: pointer; color: var(--text);
+        background: color-mix(in srgb, var(--card) 72%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+    html.light .rbtn { border-color: var(--line); }
+    .rbtn svg { width: 22px; height: 22px; }
+    #appBack { color: var(--accent); }
+    .top-mid { flex: 1; min-width: 0; display: flex; justify-content: center; }
+    .top-mid .model-chip { padding: 8px 12px; border-radius: 999px; background: color-mix(in srgb, var(--card) 60%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: var(--text); }
+    /* Riquadro centrale con gli angoli arrotondati */
+    .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; border-radius: 30px 30px 0 0; overflow: hidden;
+        background: color-mix(in srgb, var(--bg) 62%, transparent); border: 1px solid rgba(255, 255, 255, .08); border-bottom: 0;
+        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+    html.light .panel { border-color: var(--line); }
+    .tab-view { flex: 1; min-height: 0; display: flex; flex-direction: column; animation: in .2s ease both; }
+    .tab-view.scroll { overflow-y: auto; }
+    .pad { max-width: 680px; width: 100%; margin: 0 auto; padding: 22px 16px 24px; }
+    .tab-title { margin: 0 0 14px; font-size: 24px; font-weight: 900; letter-spacing: -.4px; }
+    /* Schede di navigazione in basso */
+    .tabs { flex: 0 0 auto; display: flex; justify-content: space-around; gap: 4px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+        background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+    .tabs button { flex: 1; max-width: 92px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 0; border-radius: 22px; background: none; color: var(--muted); cursor: pointer; font-size: 10.5px; font-weight: 700; }
+    .tabs button svg { width: 24px; height: 24px; }
+    .tabs button.active { background: var(--card-2); color: var(--text); }
+    .tabs button.active svg { color: var(--accent); }
+
     /* Messaggi */
     .chat { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-    .thread { max-width: 780px; margin: 0 auto; padding: 12px 14px 20px; display: flex; flex-direction: column; gap: 14px; }
+    .thread { max-width: 780px; min-height: 100%; margin: 0 auto; padding: 16px 14px 20px; display: flex; flex-direction: column; gap: 14px; }
     .msg { display: flex; flex-direction: column; gap: 6px; animation: in .2s ease both; }
     @keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
     .msg.user { align-items: flex-end; }
@@ -85,7 +109,9 @@
     .md hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 
     /* Schermata iniziale */
-    .welcome { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 34px 10px 10px; }
+    .welcome { margin: auto 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; text-align: center; gap: 10px; padding: 24px 10px; }
+    .welcome .spark { width: 52px; height: 52px; color: var(--accent); filter: drop-shadow(0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent)); }
+    .welcome .hello { margin: 6px 0 0; font-size: 30px; font-weight: 800; letter-spacing: -.6px; line-height: 1.15; }
     .welcome img { width: 68px; height: 68px; border-radius: 18px; box-shadow: 0 10px 28px rgba(0,0,0,.35); }
     .welcome h2 { margin: 6px 0 0; font-size: 22px; font-weight: 900; letter-spacing: -.4px; }
     .welcome h2 span { color: var(--accent); }
@@ -100,7 +126,7 @@
 
     /* Barra di scrittura */
     .composer { flex: 0 0 auto; padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)); background: transparent; }
-    .composer-inner { max-width: 780px; margin: 0 auto; border-radius: 26px; background: color-mix(in srgb, var(--card) 82%, transparent); border: 1px solid rgba(255, 255, 255, .14); padding: 6px; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+    .composer-inner { max-width: 780px; margin: 0 auto; border-radius: 30px; background: color-mix(in srgb, var(--card) 82%, transparent); border: 1px solid rgba(255, 255, 255, .14); padding: 6px; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
     html.light .composer-inner { border-color: var(--line); }
     .pending { display: flex; gap: 8px; overflow-x: auto; padding: 4px 4px 8px; }
     .pending .pv { position: relative; flex: 0 0 auto; }
@@ -111,6 +137,7 @@
     textarea#input { flex: 1; min-width: 0; resize: none; border: 0; outline: none; background: none; padding: 10px 6px; max-height: 160px; font-size: 16px; line-height: 1.4; }
     .round { width: 42px; height: 42px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: none; color: var(--text); flex: 0 0 auto; }
     .round svg { width: 22px; height: 22px; }
+    .round.soft { background: var(--card-2); }
     .round.send { background: var(--accent); color: var(--accent-ink); }
     .round.send:disabled { background: var(--card-2); color: var(--muted); cursor: default; }
     .round.stop { background: var(--text); color: var(--bg); }
@@ -134,7 +161,7 @@
     .drawer-head img { width: 34px; height: 34px; border-radius: 10px; }
     .drawer-head b { flex: 1; font-size: 18px; font-weight: 900; letter-spacing: -.3px; } .drawer-head b span { color: var(--accent); }
     .drawer .new { margin: 6px 12px 10px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 999px; border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 800; cursor: pointer; }
-    .drawer .search { margin: 0 12px 8px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); outline: none; font-size: 15px; }
+    .drawer .search { margin: 4px 12px 8px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); outline: none; font-size: 15px; }
     .chats { flex: 1; overflow-y: auto; padding: 4px 8px; }
     .chats .group { margin: 12px 8px 4px; font-size: 11px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; color: var(--muted); }
     .chat-item { display: flex; align-items: center; gap: 6px; padding: 10px 10px; border-radius: 12px; cursor: pointer; }
@@ -206,51 +233,74 @@
 </head>
 <body>
 <header class="topbar" id="topbar">
-    <button type="button" class="icon-btn" id="appBack" aria-label="Indietro"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <button type="button" class="icon-btn" id="menuBtn" aria-label="Chat"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
-    <div class="title-wrap">
-        <h1 id="chatTitle">Gemma.AI</h1>
+    <button type="button" class="rbtn" id="appBack" aria-label="Indietro"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button type="button" class="rbtn" id="menuBtn" aria-label="Chat"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h11M4 17h7"/></svg></button>
+    <div class="top-mid">
+        <h1 id="chatTitle" hidden>Gemma.AI</h1>
         <button type="button" class="model-chip" id="modelChip"><i class="dot" id="modelDot"></i><span id="modelName">Scegli un modello</span><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M6 9l6 6 6-6"/></svg></button>
     </div>
-    <button type="button" class="icon-btn" id="newBtn" aria-label="Nuova chat"><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+    <button type="button" class="rbtn" id="searchBtn" aria-label="Cerca nelle chat"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+    <button type="button" class="rbtn" id="newBtn" aria-label="Nuova chat"><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
 </header>
 
-<main class="chat" id="chat">
-    <div class="thread" id="thread"></div>
-</main>
-
-<footer class="composer">
-    <div class="composer-inner">
-        <div class="pending" id="pending" hidden></div>
-        <div class="row">
-            <button type="button" class="round" id="attachBtn" aria-label="Allega"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-            <textarea id="input" rows="1" placeholder="Scrivi un messaggio…" enterkeyhint="send"></textarea>
-            <button type="button" class="round" id="micBtn" aria-label="Registra un audio"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></button>
-            <button type="button" class="round send" id="sendBtn" aria-label="Invia" disabled><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+<section class="panel" id="panel">
+    <!-- CHAT -->
+    <div class="tab-view" data-tab-view="chat">
+        <main class="chat" id="chat">
+            <div class="thread" id="thread"></div>
+        </main>
+        <footer class="composer">
+            <div class="composer-inner">
+                <div class="pending" id="pending" hidden></div>
+                <div class="row">
+                    <button type="button" class="round soft" id="attachBtn" aria-label="Allega"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+                    <textarea id="input" rows="1" placeholder="Chiedi a Gemma…" enterkeyhint="send"></textarea>
+                    <button type="button" class="round soft" id="micBtn" aria-label="Registra un audio"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></button>
+                    <button type="button" class="round send" id="sendBtn" aria-label="Invia" disabled><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+                </div>
+            </div>
+            <p class="hint" id="hint" data-t="hint">Gira sul tuo telefono: le risposte possono contenere errori.</p>
+        </footer>
+    </div>
+    <!-- CRONOLOGIA -->
+    <div class="tab-view scroll" data-tab-view="history" hidden>
+        <div class="pad">
+            <h2 class="tab-title" data-t="tabHistory">Cronologia</h2>
+            <input class="field" id="histSearch" type="search" placeholder="Cerca nelle chat" autocomplete="off">
+            <div class="chats" id="histList" style="padding:6px 0 0"></div>
         </div>
     </div>
-    <p class="hint" id="hint" data-t="hint">Gira sul tuo telefono: le risposte possono contenere errori.</p>
-</footer>
+    <!-- MODELLI -->
+    <div class="tab-view scroll" data-tab-view="models" hidden>
+        <div class="pad"><h2 class="tab-title" data-t="models">Modelli</h2><div id="modelsBody"></div></div>
+    </div>
+    <!-- IMPOSTAZIONI -->
+    <div class="tab-view scroll" data-tab-view="settings" hidden>
+        <div class="pad"><h2 class="tab-title" data-t="settings">Impostazioni</h2><div id="prefsBody"></div></div>
+    </div>
+</section>
+
+<nav class="tabs" id="tabs" role="tablist">
+    <button type="button" data-tab="chat" class="active" aria-label="Chat"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg><span data-t="tabChat">Chat</span></button>
+    <button type="button" data-tab="history" aria-label="Cronologia"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span data-t="tabHistory">Cronologia</span></button>
+    <button type="button" data-tab="models" aria-label="Modelli"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg><span data-t="models">Modelli</span></button>
+    <button type="button" data-tab="settings" aria-label="Impostazioni"><svg class="i" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span data-t="settings">Impostazioni</span></button>
+</nav>
 
 <div class="menu" id="attachMenu" hidden>
     <button type="button" data-att="image"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg><div><span data-t="attImage">Foto</span><small data-t="attImageD">Fai domande su un'immagine</small></div></button>
     <button type="button" data-att="audio"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><div><span data-t="attAudio">File audio</span><small data-t="attAudioD">Trascrivi o riassumi (fino a 30 s)</small></div></button>
-    <button type="button" data-att="file"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><div><span data-t="attFile">Documento di testo o CSV</span><small data-t="attFileD">TXT, CSV, MD, JSON</small></div></button>
+    <button type="button" data-att="file"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><div><span data-t="attFile">Documento</span><small data-t="attFileD">PDF, CSV, TXT, MD, JSON</small></div></button>
 </div>
 <input type="file" id="imgInput" accept="image/*" multiple hidden>
 <input type="file" id="audInput" accept="audio/*,video/*,.opus,.ogg,.m4a,.aac,.mp3,.wav" hidden>
-<input type="file" id="txtInput" accept=".txt,.csv,.tsv,.md,.json,.xml,.html,.log,text/*" hidden>
+<input type="file" id="txtInput" accept=".pdf,application/pdf,.txt,.csv,.tsv,.md,.json,.xml,.html,.log,text/*" hidden>
 
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Chat">
     <div class="drawer-head"><img src="gemma-icon.svg" alt=""><b>Gemma<span>.AI</span></b></div>
-    <button type="button" class="new" id="drawerNew"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-t="newChat">Nuova chat</span></button>
     <input class="search" id="search" type="search" placeholder="Cerca nelle chat" autocomplete="off">
     <div class="chats" id="chats"></div>
-    <div class="drawer-foot">
-        <button type="button" id="openModels"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg><span data-t="models">Modelli</span></button>
-        <button type="button" id="openSettings"><svg class="i" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span data-t="settings">Impostazioni</span></button>
-    </div>
 </aside>
 
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true">
@@ -298,11 +348,12 @@ window.addEventListener('storage', e => {
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.type === 'koda-theme') applyTheme(); });
 const EN = {
     hint: 'Runs on your phone: answers may contain mistakes.', attImage: 'Photo', attImageD: 'Ask questions about an image', attAudio: 'Audio file',
-    attAudioD: 'Transcribe or summarize (up to 30 s)', attFile: 'Text or CSV document', attFileD: 'TXT, CSV, MD, JSON', newChat: 'New chat', models: 'Models', settings: 'Settings'
+    attAudioD: 'Transcribe or summarize (up to 30 s)', attFile: 'Document', attFileD: 'PDF, CSV, TXT, MD, JSON', newChat: 'New chat', models: 'Models', settings: 'Settings', tabChat: 'Chat', tabHistory: 'History'
 };
 if (LANG === 'en') {
     document.querySelectorAll('[data-t]').forEach(el => { if (EN[el.dataset.t]) el.textContent = EN[el.dataset.t]; });
-    document.getElementById('input').placeholder = 'Write a message…';
+    document.getElementById('input').placeholder = 'Ask Gemma…';
+    document.getElementById('histSearch').placeholder = 'Search chats';
     document.getElementById('search').placeholder = 'Search chats';
 }
 
@@ -355,7 +406,7 @@ NATIVE?.on(d => {
         case 'status':
             Object.assign(st, { models: d.models || [], ramGb: d.ramGb || 0, freeBytes: d.freeBytes || 0, loaded: d.loaded, backend: d.backend, supported: d.supported !== false });
             if (!d.loaded && st.convFor) st.convFor = null;
-            renderModelChip(); if (sheetOpen === 'models') renderModels();
+            renderModelChip(); if (currentTab === 'models') renderModels();
             break;
         case 'loading': st.loading = d.id; renderModelChip(); break;
         case 'loaded': st.loading = null; st.loaded = d.id; st.backend = d.backend; renderModelChip(); break;
@@ -367,7 +418,7 @@ NATIVE?.on(d => {
 });
 const prefs = (() => { try { return JSON.parse(store('gemma-prefs') || '{}'); } catch (e) { return {}; } })();
 const savePrefs = () => { try { localStorage.setItem('gemma-prefs', JSON.stringify(prefs)); } catch (e) { /* noop */ } };
-prefs.system ??= T('Sei Gemma, un assistente utile e preciso. Rispondi nella lingua dell\'utente, in modo chiaro e conciso.', 'You are Gemma, a helpful and precise assistant. Answer in the user\'s language, clearly and concisely.');
+prefs.system ??= T('Sei Gemma, un assistente utile e preciso. Rispondi nella lingua dell\'utente, in modo chiaro e conciso.', 'You are Gemma, a helpful and precise assistant. Answer in the user\'s language, clearly and concisely.');  // vedi DEFAULT_SYSTEM
 prefs.temperature ??= null;     // null = valore consigliato del modello
 prefs.backend ??= 'gpu';
 const selectedModel = () => st.models.find(m => m.id === prefs.model) || null;
@@ -423,9 +474,13 @@ function persistCurrent() {
     saveChats(); renderChats();
 }
 function renderChats() {
-    const q = $('search').value.trim().toLowerCase();
+    renderChatList($('chats'), $('search').value);
+    renderChatList($('histList'), $('histSearch').value);
+}
+function renderChatList(box, query) {
+    const q = String(query || '').trim().toLowerCase();
     const list = chats.filter(c => !q || c.title.toLowerCase().includes(q) || c.messages.some(m => (m.text || '').toLowerCase().includes(q)));
-    if (!list.length) { $('chats').innerHTML = `<div class="empty">${chats.length ? T('Nessun risultato', 'No results') : T('Le tue chat compariranno qui.', 'Your chats will appear here.')}</div>`; return; }
+    if (!list.length) { box.innerHTML = `<div class="empty">${chats.length ? T('Nessun risultato', 'No results') : T('Le tue chat compariranno qui.', 'Your chats will appear here.')}</div>`; return; }
     const day = 86400000, now = new Date(); now.setHours(0, 0, 0, 0);
     const groupOf = t => t >= now.getTime() ? T('Oggi', 'Today') : t >= now.getTime() - day ? T('Ieri', 'Yesterday') : t >= now.getTime() - 7 * day ? T('Ultimi 7 giorni', 'Last 7 days') : T('Meno recenti', 'Older');
     let html = '', last = '';
@@ -434,9 +489,9 @@ function renderChats() {
         if (g !== last) { html += `<div class="group">${g}</div>`; last = g; }
         html += `<div class="chat-item${current && c.id === current.id ? ' active' : ''}" data-id="${c.id}"><b>${esc(c.title || 'Chat')}</b><button type="button" class="del" data-del="${c.id}" aria-label="${T('Elimina', 'Delete')}"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></div>`;
     }
-    $('chats').innerHTML = html;
+    box.innerHTML = html;
 }
-$('chats').addEventListener('click', async e => {
+async function onChatListClick(e) {
     const del = e.target.closest('[data-del]');
     if (del) {
         e.stopPropagation();
@@ -446,9 +501,12 @@ $('chats').addEventListener('click', async e => {
         if (current === c) newChat(); else renderChats();
         return;
     }
-    const it = e.target.closest('.chat-item'); if (it) openChat(+it.dataset.id);
-});
+    const it = e.target.closest('.chat-item'); if (it) { openChat(+it.dataset.id); showTab('chat'); }
+}
+$('chats').addEventListener('click', onChatListClick);
+$('histList').addEventListener('click', onChatListClick);
 $('search').addEventListener('input', renderChats);
+$('histSearch').addEventListener('input', renderChats);
 
 // Menu laterale
 const openDrawer = () => { $('drawer').classList.add('open'); $('scrim').classList.add('open'); renderChats(); history.pushState({ gDrawer: true }, ''); };
@@ -459,8 +517,7 @@ function closeDrawer(fromHistory = false) {
 }
 $('menuBtn').addEventListener('click', openDrawer);
 $('scrim').addEventListener('click', () => closeDrawer());
-$('drawerNew').addEventListener('click', newChat);
-$('newBtn').addEventListener('click', () => { if (!st.generating) newChat(); });
+$('newBtn').addEventListener('click', () => { if (!st.generating) { newChat(); showTab('chat'); } });
 
 // ---------------------------------------------------------------------------
 // Testo formattato (Markdown essenziale, sicuro: si parte sempre da testo "escaped")
@@ -527,11 +584,13 @@ function attachHtml(atts = [], removable = false) {
 }
 function welcomeHtml() {
     const needModel = NATIVE && !readyModels().length;
-    return `<div class="welcome"><img src="gemma-icon.svg" alt=""><h2>Gemma<span>.AI</span></h2>
+    const nick = (store('guest-nickname') || '').trim();
+    const hello = nick && nick !== 'Ospite' && nick !== 'Guest' ? T(`Ciao, ${esc(nick)}`, `Hi, ${esc(nick)}`) : T('Ciao!', 'Hi!');
+    return `<div class="welcome"><svg class="spark" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 6.6L21 11l-6.4 2.4L12 20l-2.6-6.6L3 11l6.4-2.4z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg><h2 class="hello">${hello}</h2>
         <p>${T('Un assistente che gira interamente sul tuo telefono: niente internet, niente server. Puoi allegare foto, audio e file CSV.', 'An assistant that runs entirely on your phone: no internet, no servers. You can attach photos, audio and CSV files.')}</p>
         ${!NATIVE ? `<div class="notice"><b>${T('Funziona nell\'app Android di Koda', 'Works in the Koda Android app')}</b>${T('Il modello gira sul telefono grazie al motore dell\'app: aprila dall\'app Koda (versione 1.5 o successiva).', 'The model runs on the phone thanks to the app\'s engine: open it from the Koda app (version 1.5 or later).')}</div>` : ''}
         ${NATIVE && !st.supported ? `<div class="notice"><b>${T('Telefono non compatibile', 'Phone not supported')}</b>${T('Il motore dei modelli funziona solo sui telefoni a 64 bit.', 'The model engine only works on 64-bit phones.')}</div>` : ''}
-        ${needModel && st.supported ? `<div class="notice"><b>${T('Scarica un modello per iniziare', 'Download a model to start')}</b>${T('Tocca il nome del modello in alto oppure "Modelli" nel menu. Serve una sola volta, meglio con il Wi-Fi.', 'Tap the model name at the top or "Models" in the menu. You only need to do it once, preferably on Wi-Fi.')}<div style="margin-top:10px"><button type="button" class="btn primary" data-open-models>${T('Scegli un modello', 'Choose a model')}</button></div></div>` : ''}
+        ${needModel && st.supported ? `<div class="notice"><b>${T('Scarica un modello per iniziare', 'Download a model to start')}</b>${T('Tocca il nome del modello in alto oppure la scheda Modelli in basso. Serve una sola volta, meglio con il Wi-Fi.', 'Tap the model name at the top or the Models tab below. You only need to do it once, preferably on Wi-Fi.')}<div style="margin-top:10px"><button type="button" class="btn primary" data-open-models>${T('Scegli un modello', 'Choose a model')}</button></div></div>` : ''}
         <div class="suggest">
             <button type="button" data-suggest="${T('Spiegami in parole semplici come funziona ', 'Explain in simple words how ')}"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg><b>${T('Spiegami…', 'Explain…')}</b><span>${T('Concetti difficili, in parole semplici', 'Hard concepts, in simple words')}</span></button>
             <button type="button" data-suggest="${T('Scrivi un\'email cortese per ', 'Write a polite email to ')}"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><b>${T('Scrivi un\'email', 'Write an email')}</b><span>${T('Bozze pronte da inviare', 'Drafts ready to send')}</span></button>
@@ -550,7 +609,7 @@ function msgHtml(m, i) {
 function renderThread() {
     const t = $('thread');
     t.innerHTML = current.messages.length ? current.messages.map(msgHtml).join('') : welcomeHtml();
-    scrollBottom(true);
+    if (current.messages.length) scrollBottom(true); else $('chat').scrollTop = 0;
 }
 function updateLast() {
     const i = current.messages.length - 1, el = $('thread').querySelector(`.msg[data-i="${i}"]`);
@@ -642,8 +701,50 @@ async function addAudio(blob) {
     } catch (e) { toast(T('Audio non leggibile', 'Unreadable audio')); }
 }
 $('audInput').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) addAudio(f); });
+// PDF: si estrae il testo sul telefono (PDF.js); se è una scansione senza testo, si mandano le prime pagine come foto
+let pdfjsP = null;
+const ensurePdfJs = () => pdfjsP ||= import(new URL('../vendor/pdfjs/pdf.min.mjs', document.baseURI).href).then(lib => {
+    lib.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.mjs', document.baseURI).href; return lib;
+}).catch(e => { pdfjsP = null; throw e; });
+async function addPdf(f) {
+    toast(T('Leggo il PDF…', 'Reading the PDF…'));
+    let pdf;
+    try { const lib = await ensurePdfJs(); pdf = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise; }
+    catch (e) { toast(e?.name === 'PasswordException' ? T('Il PDF è protetto da password', 'The PDF is password protected') : T('PDF non leggibile', 'Unreadable PDF')); return; }
+    let text = '', pagesRead = 0;
+    for (let n = 1; n <= pdf.numPages && text.length < MAX_FILE_CHARS; n++) {
+        const tc = await (await pdf.getPage(n)).getTextContent();
+        text += tc.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join('').replace(/[ \t]+\n/g, '\n').trim() + '\n\n';
+        pagesRead = n;
+    }
+    text = text.trim();
+    if (text.replace(/\s/g, '').length >= 80) {
+        const truncated = text.length > MAX_FILE_CHARS || pagesRead < pdf.numPages;
+        if (truncated) { text = text.slice(0, MAX_FILE_CHARS); toast(T(`PDF lungo: Gemma legge le prime pagine (circa 6.000 caratteri su ${pdf.numPages} pagine).`, `Long PDF: Gemma reads the first pages (about 6,000 characters of ${pdf.numPages} pages).`), 5000); }
+        pending.push({ kind: 'file', name: f.name, text, truncated });
+        renderPending(); return;
+    }
+    // Nessun testo: è una scansione
+    if (!modelCaps().image && prefs.model) { toast(T('Questo PDF è una scansione: per leggerlo serve Gemma 4, che vede le immagini', 'This PDF is a scan: reading it needs Gemma 4, which can see images'), 5000); return; }
+    const room = MAX_IMAGES - pending.filter(a => a.kind === 'image').length;
+    if (room <= 0) { toast(T(`Al massimo ${MAX_IMAGES} immagini per messaggio`, `At most ${MAX_IMAGES} images per message`)); return; }
+    for (let n = 1; n <= Math.min(pdf.numPages, room); n++) {
+        const page = await pdf.getPage(n), vp0 = page.getViewport({ scale: 1 });
+        const render = async max => {
+            const vp = page.getViewport({ scale: max / Math.max(vp0.width, vp0.height) });
+            const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+            const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            return c.toDataURL('image/jpeg', max > 400 ? 0.88 : 0.7);
+        };
+        pending.push({ kind: 'image', data: await render(1024), thumb: await render(240) });
+    }
+    toast(T(`PDF senza testo: mando a Gemma ${Math.min(pdf.numPages, room)} pagine come immagini`, `PDF without text: sending ${Math.min(pdf.numPages, room)} pages to Gemma as images`), 4500);
+    renderPending();
+}
 $('txtInput').addEventListener('change', async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) { await addPdf(f); return; }
     let text = await f.text();
     const truncated = text.length > MAX_FILE_CHARS;
     if (truncated) {
@@ -840,15 +941,12 @@ function closeSheet(silent = false, fromHistory = false) {
     w.remove(); const was = sheetOpen; sheetOpen = null;
     if (!fromHistory && !silent && history.state?.gSheet === was) history.back();
 }
-function openModels() {
-    openSheet('models', '<div id="modelsBody"></div>');
-    renderModels(); call('status');
-}
+function openModels() { showTab('models'); }
 function renderModels() {
     const body = $('modelsBody'); if (!body) return;
-    if (!NATIVE) { body.innerHTML = `<h2>${T('Modelli', 'Models')}</h2><p class="sub">${T('I modelli si scaricano e girano nell\'app Android di Koda (versione 1.5 o successiva).', 'Models are downloaded and run in the Koda Android app (version 1.5 or later).')}</p>`; return; }
+    if (!NATIVE) { body.innerHTML = `<span class="label">${T('Modello', 'Model')}</span><p class="sub">${T('I modelli si scaricano e girano nell\'app Android di Koda (versione 1.5 o successiva).', 'Models are downloaded and run in the Koda Android app (version 1.5 or later).')}</p>`; return; }
     const ram = st.ramGb;
-    body.innerHTML = `<h2>${T('Modelli', 'Models')}</h2>
+    body.innerHTML = `<span class="label">${T('Modello', 'Model')}</span>
         <p class="sub">${T(`Memoria del telefono: ${ram ? Math.round(ram) + ' GB' : '—'} · spazio libero: ${fmtGB(st.freeBytes)}. I modelli si scaricano da Hugging Face una volta sola e restano sul telefono.`, `Phone memory: ${ram ? Math.round(ram) + ' GB' : '—'} · free space: ${fmtGB(st.freeBytes)}. Models are downloaded from Hugging Face only once and stay on the phone.`)}</p>
         ${st.models.map(m => {
             const sel = prefs.model === m.id, low = ram && ram + 0.6 < m.minRamGb;
@@ -884,41 +982,65 @@ document.addEventListener('click', async e => {
     }
 });
 $('modelChip').addEventListener('click', openModels);
-$('openModels').addEventListener('click', openModels);
 
-function openSettingsSheet() {
-    const m = selectedModel();
-    openSheet('settings', `<h2>${T('Impostazioni', 'Settings')}</h2><p class="sub">${T('Valgono per le nuove risposte.', 'They apply to new answers.')}</p>
-        <span class="label">${T('Istruzioni per l\'assistente', 'Instructions for the assistant')}</span>
-        <textarea class="field" id="sysField">${esc(prefs.system)}</textarea>
-        <span class="label"><span>${T('Creatività', 'Creativity')}</span><b id="tempVal"></b></span>
-        <input type="range" id="tempField" min="0" max="1.5" step="0.1">
-        <p class="note" style="margin:4px 2px 0">${T('Bassa: risposte più precise e ripetibili. Alta: più varie e fantasiose.', 'Low: more precise, repeatable answers. High: more varied and imaginative.')}</p>
+// Le impostazioni si salvano da sole a ogni modifica
+const DEFAULT_SYSTEM = T('Sei Gemma, un assistente utile e preciso. Rispondi nella lingua dell\'utente, in modo chiaro e conciso.', 'You are Gemma, a helpful and precise assistant. Answer in the user\'s language, clearly and concisely.');
+function renderPrefs() {
+    const body = $('prefsBody'); if (!body) return;
+    const def = selectedModel()?.id?.startsWith('qwen') ? 0.7 : 1.0;
+    body.innerHTML = `
+        <span class="label">${T('Istruzioni personalizzate', 'Custom instructions')}</span>
+        <textarea class="field" id="sysField" placeholder="${T('Es. "Rispondi sempre in modo breve e con elenchi puntati"', 'E.g. "Always answer briefly with bullet points"')}">${esc(prefs.system)}</textarea>
+        <p class="note" style="margin:4px 2px 0">${T('Come deve comportarsi l\'assistente in tutte le chat.', 'How the assistant should behave in every chat.')}</p>
         <span class="label">${T('Processore', 'Processor')}</span>
         <div class="seg" id="backendSeg"><button type="button" data-v="gpu" aria-pressed="${prefs.backend !== 'cpu'}">${T('Scheda grafica (GPU)', 'Graphics (GPU)')}</button><button type="button" data-v="cpu" aria-pressed="${prefs.backend === 'cpu'}">CPU</button></div>
         <p class="note" style="margin:6px 2px 0">${T('La GPU di solito è più veloce; se il modello non parte o si blocca, prova la CPU.', 'The GPU is usually faster; if the model does not start or hangs, try the CPU.')}</p>
-        <div style="display:flex;gap:8px;margin-top:16px"><button type="button" class="btn grow" id="resetSettings">${T('Valori consigliati', 'Recommended values')}</button><button type="button" class="btn primary grow" id="saveSettings">${T('Salva', 'Save')}</button></div>
-        <button type="button" class="btn danger" id="clearAll" style="width:100%;margin-top:10px">${T('Elimina tutte le chat', 'Delete all chats')}</button>`);
-    const def = m?.id?.startsWith('qwen') ? 0.7 : 1.0;
+        <span class="label"><span>${T('Creatività', 'Creativity')}</span><b id="tempVal"></b></span>
+        <input type="range" id="tempField" min="0" max="1.5" step="0.1">
+        <p class="note" style="margin:4px 2px 0">${T('Bassa: risposte più precise e ripetibili. Alta: più varie e fantasiose.', 'Low: more precise, repeatable answers. High: more varied and imaginative.')}</p>
+        <button type="button" class="btn" id="resetSettings" style="width:100%;margin-top:16px">${T('Ripristina i valori consigliati', 'Restore recommended values')}</button>
+        <span class="label">${T('Chat', 'Chats')}</span>
+        <button type="button" class="btn danger" id="clearAll" style="width:100%">${T('Elimina tutte le chat', 'Delete all chats')}</button>`;
     const setTemp = v => { $('tempField').value = v; $('tempVal').textContent = String(v).replace('.', LANG === 'en' ? '.' : ','); };
     setTemp(prefs.temperature ?? def);
-    $('tempField').addEventListener('input', e => setTemp(+e.target.value));
-    $('backendSeg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; $('backendSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
-    $('resetSettings').addEventListener('click', () => { $('sysField').value = T('Sei Gemma, un assistente utile e preciso. Rispondi nella lingua dell\'utente, in modo chiaro e conciso.', 'You are Gemma, a helpful and precise assistant. Answer in the user\'s language, clearly and concisely.'); setTemp(def); });
-    $('saveSettings').addEventListener('click', () => {
-        const backend = $('backendSeg').querySelector('[aria-pressed="true"]').dataset.v;
-        const changedBackend = backend !== prefs.backend;
-        prefs.system = $('sysField').value.trim(); prefs.temperature = +$('tempField').value === def ? null : +$('tempField').value; prefs.backend = backend;
-        savePrefs(); st.convFor = null;
-        if (changedBackend && st.loaded) call('unload');
-        closeSheet(); toast(T('Impostazioni salvate', 'Settings saved'));
+    let sysTimer = null;
+    $('sysField').addEventListener('input', e => { clearTimeout(sysTimer); sysTimer = setTimeout(() => { prefs.system = e.target.value.trim(); savePrefs(); st.convFor = null; }, 400); });
+    $('tempField').addEventListener('input', e => { setTemp(+e.target.value); prefs.temperature = +e.target.value === def ? null : +e.target.value; savePrefs(); st.convFor = null; });
+    $('backendSeg').addEventListener('click', e => {
+        const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === prefs.backend) return;
+        $('backendSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        prefs.backend = b.dataset.v; savePrefs(); st.convFor = null;
+        if (st.loaded) call('unload');      // si riavvia con il nuovo processore al prossimo messaggio
+        toast(b.dataset.v === 'cpu' ? T('Userò la CPU', 'I will use the CPU') : T('Userò la scheda grafica', 'I will use the GPU'));
+    });
+    $('resetSettings').addEventListener('click', () => {
+        prefs.system = DEFAULT_SYSTEM; prefs.temperature = null; savePrefs(); st.convFor = null;
+        renderPrefs(); toast(T('Valori consigliati ripristinati', 'Recommended values restored'));
     });
     $('clearAll').addEventListener('click', async () => {
         if (!(await askModal(T('Eliminare tutte le chat?', 'Delete all chats?'), T('Non si possono recuperare.', 'They cannot be recovered.'), T('Elimina', 'Delete'), true))) return;
         chats = []; saveChats(); closeSheet(); newChat();
     });
 }
-$('openSettings').addEventListener('click', openSettingsSheet);
+
+// ---------------------------------------------------------------------------
+// Schede in basso: Chat, Cronologia, Modelli, Impostazioni
+// ---------------------------------------------------------------------------
+let currentTab = 'chat';
+function showTab(tab, push = true) {
+    if (tab === currentTab) { if (tab === 'models') { renderModels(); call('status'); } return; }
+    closeDrawer(); closeMenu();
+    if (push) { if (tab === 'chat' && history.state?.gTab) { history.back(); return; } if (currentTab === 'chat') history.pushState({ gTab: tab }, ''); else history.replaceState({ gTab: tab }, ''); }
+    currentTab = tab;
+    document.querySelectorAll('[data-tab-view]').forEach(v => { v.hidden = v.dataset.tabView !== tab; });
+    document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    if (tab === 'models') { renderModels(); call('status'); }
+    if (tab === 'settings') renderPrefs();
+    if (tab === 'history') renderChats();
+    if (tab === 'chat' && current.messages.length) scrollBottom(true);
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
+$('searchBtn').addEventListener('click', () => { showTab('history'); setTimeout(() => $('histSearch').focus(), 50); });
 
 // ---------------------------------------------------------------------------
 // Navigazione: indietro (anche quello del telefono) e chiusura
@@ -929,6 +1051,8 @@ window.addEventListener('popstate', e => {
     if (!$('modal').hidden) { $('modalNo').click(); return; }
     if ($('sheet') && !s.gSheet) { closeSheet(false, true); return; }
     if ($('drawer').classList.contains('open') && !s.gDrawer) { closeDrawer(true); return; }
+    const t = s.gTab || 'chat';
+    if (t !== currentTab) showTab(t, false);
 });
 $('appBack').addEventListener('click', async () => {
     if (st.generating && !(await askModal(T('Uscire da Gemma.AI?', 'Leave Gemma.AI?'), T('La risposta in corso verrà interrotta.', 'The answer in progress will be stopped.'), T('Esci', 'Leave'), true))) return;
