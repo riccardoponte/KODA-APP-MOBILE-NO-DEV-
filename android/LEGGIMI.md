@@ -63,7 +63,8 @@ Fai una copia di `koda-upload.jks` e della password in un posto sicuro, fuori da
 3. Carica `app-release.aab` in Play Console. Conviene passare prima dal canale *Test interno*.
 
 Versioni fatte finora: 6 (1.2, primo rilascio nativo), 7 (1.3, posizione), 8 (1.4, microfono),
-9 (1.5, motore LiteRT-LM per Gemma.AI e dialogo "Apri impostazioni" per i permessi negati).
+9 (1.5, motore LiteRT-LM per Gemma.AI e dialogo "Apri impostazioni" per i permessi negati),
+10 (1.6, il motore conferma alla pagina gli allegati ricevuti).
 
 ### Note di compilazione
 
