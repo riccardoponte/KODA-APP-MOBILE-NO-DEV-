@@ -669,7 +669,7 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
                 // gestisce prima la navigazione interna all'app e poi la chiusura.
                 history.pushState({ ...(history.state || {}), kodaApp: app.id }, '', location.hash || '#apps');
                 // Ogni app ha la sua barra in alto: il suo pulsante "indietro" chiede a Koda di chiuderla.
-                windowEl.innerHTML = `<iframe class="koda-app-frame" src="${app.url}" title="${escapeHTML(app.name[it ? 'it' : 'en'])}" allow="clipboard-write; camera"></iframe>`;
+                windowEl.innerHTML = `<iframe class="koda-app-frame" src="${app.url}" title="${escapeHTML(app.name[it ? 'it' : 'en'])}" allow="clipboard-write; camera; geolocation"></iframe>`;
                 document.body.appendChild(windowEl);
                 requestAnimationFrame(() => requestAnimationFrame(() => windowEl.classList.add('is-open')));
                 if (window.triggerHaptic) window.triggerHaptic('light');
