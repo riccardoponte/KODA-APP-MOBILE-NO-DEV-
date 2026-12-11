@@ -7,7 +7,7 @@
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v139';
+const CACHE_VERSION = 'koda-v140';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 // Librerie, font e modelli OCR locali (cartella vendor/): cambiano solo quando si aggiorna una libreria.
@@ -34,6 +34,7 @@ const APP_SHELL = [
     './apps/framelab.html',
     './apps/framelab-icon.svg',
     './apps/framelab-worker.js',
+    './apps/framelab-upscale-worker.js',
     './apps/qradar.html',
     './apps/qradar-icon.svg',
     './apps/allenamento-icon.svg',
@@ -190,6 +191,7 @@ self.addEventListener('fetch', (event) => {
             '/apps/craftpdf.html',
             '/apps/framelab.html',
             '/apps/framelab-worker.js',
+            '/apps/framelab-upscale-worker.js',
             '/apps/qradar.html',
             '/manifest.json'
         ].some(path => url.pathname.endsWith(path)) ||

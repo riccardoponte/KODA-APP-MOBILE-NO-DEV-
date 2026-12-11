@@ -94,6 +94,11 @@
     .stat b.bad { color: #f5b942; }
     .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
     .actions .btn.primary { grid-column: 1 / -1; }
+    /* Pulsanti affiancati: Salva e Condividi sulla stessa riga */
+    .actions.duo .btn.primary { grid-column: auto; }
+    .actions.duo .wide { grid-column: 1 / -1; }
+    .actions.trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .actions.trio .btn.primary { grid-column: auto; }
 
     /* Scelta file */
     .drop { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 30px 18px; border-radius: 22px; cursor: pointer;
@@ -126,6 +131,14 @@
     .toolbar .chip { flex-direction: column; justify-content: center; height: auto; min-height: 58px; padding: 8px 4px; gap: 4px; border-radius: 14px; font-size: 12px; min-width: 0; }
     .toolbar .chip span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     .toolbar .chip svg { width: 20px; height: 20px; }
+
+    /* Ingrandimento con l'AI */
+    .ai-card { margin-top: 6px; background: radial-gradient(130% 120% at 0% 0%, color-mix(in srgb, var(--accent) 16%, var(--card)), var(--card) 65%); }
+    .ai-head { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+    .ai-head .ti { width: 42px; height: 42px; flex: 0 0 auto; border-radius: 12px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 40%, transparent); }
+    .ai-head b { display: block; font-size: 15px; }
+    .ai-head span { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; }
+    .ai-badge { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 4px 10px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-size: 11.5px; font-weight: 800; pointer-events: none; white-space: nowrap; }
 
     /* Confronto prima / dopo */
     .compare { position: relative; width: 100%; max-height: 56vh; margin: 0 auto; border-radius: 18px; overflow: hidden; touch-action: pan-y; user-select: none; cursor: ew-resize; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
@@ -236,12 +249,27 @@
 
             <!-- Ridimensiona e converti -->
             <div class="tool" data-tool-panel="resize">
+                <div class="card ai-card" id="aiCard">
+                    <div class="ai-head">
+                        <div class="ti"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></div>
+                        <div><b data-t="aiTitle">Migliora con l'AI</b><span data-t="aiText">Ingrandisce e ricostruisce i dettagli delle immagini piccole o sgranate. Funziona sul telefono, senza inviare nulla.</span></div>
+                    </div>
+                    <span class="label" data-t="aiScale">Ingrandimento</span>
+                    <div class="seg" id="aiScale"><button type="button" data-v="2" aria-pressed="false">×2</button><button type="button" data-v="4" aria-pressed="true">×4</button></div>
+                    <div id="aiProgBox" style="margin-top:12px" hidden><div class="progress" id="aiProg"><i></i></div><p class="note center" id="aiProgText" style="margin:8px 0 0"></p></div>
+                    <div class="btn-row" style="margin-top:12px">
+                        <button type="button" class="btn primary" id="aiRun"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg><span id="aiRunText">Migliora qualità</span></button>
+                        <button type="button" class="btn" id="aiUndo" hidden><span data-t="aiUndo">Torna all'originale</span></button>
+                    </div>
+                    <p class="note" id="aiNote" style="margin:10px 2px 0" hidden></p>
+                </div>
                 <div class="section-title"><span data-t="beforeAfter">Prima e dopo</span><span id="rsDims"></span></div>
                 <div class="compare checker" id="compare">
                     <img id="cmpBefore" alt="">
                     <img id="cmpAfter" class="after" alt="">
                     <div class="handle"></div>
                     <span class="pill l" data-t="before">Prima</span><span class="pill r" data-t="after">Dopo</span>
+                    <span class="ai-badge" id="aiBadge" hidden>AI</span>
                 </div>
                 <div class="stats">
                     <div class="stat"><span data-t="newWeight">Nuovo peso</span><b id="rsSize">—</b></div>
@@ -262,10 +290,10 @@
                     <span class="label" data-t="smoothing">Resa</span>
                     <div class="seg" id="rsSmooth"><button type="button" data-v="high" aria-pressed="true" data-t="smoothHigh">Morbida</button><button type="button" data-v="pixel" aria-pressed="false" data-t="smoothPixel">Nitida (pixel art)</button></div>
                 </div>
-                <div class="actions">
-                    <button type="button" class="btn primary" id="rsSave"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-t="saveImage">Salva immagine</span></button>
+                <div class="actions duo">
+                    <button type="button" class="btn primary" id="rsSave"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-t="save">Salva</span></button>
                     <button type="button" class="btn" id="rsShare"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span data-t="share">Condividi</span></button>
-                    <button type="button" class="btn" id="rsAll"><svg class="i" viewBox="0 0 24 24"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg><span id="rsAllText">Tutte (ZIP)</span></button>
+                    <button type="button" class="btn wide" id="rsAll"><svg class="i" viewBox="0 0 24 24"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg><span id="rsAllText">Tutte (ZIP)</span></button>
                 </div>
             </div>
 
@@ -286,9 +314,9 @@
                     <span class="label" data-t="vecDetail">Dettaglio</span>
                     <div class="chips" id="vecDetail"><button type="button" class="chip" data-v="default" aria-pressed="true" data-t="detDefault">Bilanciato</button><button type="button" class="chip" data-v="sharp" aria-pressed="false" data-t="detSharp">Bordi netti</button><button type="button" class="chip" data-v="curvy" aria-pressed="false" data-t="detCurvy">Curve morbide</button><button type="button" class="chip" data-v="detailed" aria-pressed="false" data-t="detMax">Massimo dettaglio</button></div>
                 </div>
-                <div class="actions">
-                    <button type="button" class="btn primary" id="vecSave"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-t="saveSvg">Salva SVG</span></button>
-                    <button type="button" class="btn" id="vecCopy"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span data-t="copyCode">Copia codice</span></button>
+                <div class="actions trio">
+                    <button type="button" class="btn primary" id="vecSave"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-t="save">Salva</span></button>
+                    <button type="button" class="btn" id="vecCopy"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span data-t="copy">Copia</span></button>
                     <button type="button" class="btn" id="vecShare"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span data-t="share">Condividi</span></button>
                 </div>
             </div>
@@ -464,12 +492,13 @@ const EN = {
     settings: 'Settings', width: 'Width (px)', height: 'Height (px)', keepRatio: 'Keep proportions', quickScale: 'Quick scale', format: 'Format', quality: 'Quality',
     smoothing: 'Rendering', smoothHigh: 'Smooth', smoothPixel: 'Sharp (pixel art)', saveImage: 'Save image', share: 'Share', svgPreview: 'SVG preview', svgSize: 'File size',
     svgPaths: 'Paths', vecMode: 'Mode', vecColor: 'Colors', vecBw: 'Black and white', vecGray: 'Grays', vecColors: 'Number of colors', vecThresh: 'Threshold', vecDetail: 'Detail',
-    detDefault: 'Balanced', detSharp: 'Sharp edges', detCurvy: 'Smooth curves', detMax: 'Maximum detail', saveSvg: 'Save SVG', copyCode: 'Copy code', iconSizes: 'Your icons',
+    detDefault: 'Balanced', detSharp: 'Sharp edges', detCurvy: 'Smooth curves', detMax: 'Maximum detail', saveSvg: 'Save SVG', copyCode: 'Copy code', copy: 'Copy', iconSizes: 'Your icons',
     tapToSave: 'Tap one to save it', iconShape: 'Shape', shSquare: 'Square', shRounded: 'Rounded', shCircle: 'Circle', iconFit: 'Image', fitCover: 'Fill', fitContain: 'Whole',
     iconBg: 'Background', iconPad: 'Inner margin', iconPack: 'Save the pack (ZIP)', iconPackNote: 'Includes favicon.ico, PNG icons for websites, Android and iPhone, and the HTML code to paste into the page.',
     b64Snippet: 'As code', b64Result: 'Result', b64Trunc: 'The text is very long: you only see the beginning here, but the copy and the file contain everything.', b64File: 'Single file',
     saveFile: 'Save file', copyAll: 'Copy all', pickVideo: 'Choose a video', pickVideoHint: 'Extract frames at regular intervals and save them as images, ZIP or PDF. The video never leaves the phone.',
     openVideo: 'Open video', grabFrame: 'Capture frame', otherVideo: 'Another video', extract: 'Extract frames', every: 'One every', startExtract: 'Extract frames', stop: 'Stop',
+    aiTitle: 'Enhance with AI', aiText: 'Enlarges small or grainy images and rebuilds their details. It runs on the phone, nothing is sent anywhere.', aiScale: 'Enlargement', aiUndo: 'Back to original',
     clear: 'Clear', toImages: 'Edit in Images', tabImages: 'Images', tabVideo: 'Video', save: 'Save', delete: 'Delete'
 };
 if (LANG === 'en') {
@@ -626,6 +655,7 @@ async function addImageBlobs(list, { select = true } = {}) {
 }
 function removeImage(idx) {
     const [it] = images.splice(idx, 1);
+    if (it) aiResults.delete(it.id);
     if (it) URL.revokeObjectURL(it.url);
     if (activeIdx >= images.length) activeIdx = Math.max(0, images.length - 1);
     refreshImages(true);
@@ -645,7 +675,7 @@ function refreshImages(activeChanged = false) {
     $('rsAllText').textContent = T(`Tutte (${images.length}) in ZIP`, `All (${images.length}) as ZIP`);
     $('b64BatchBox').hidden = images.length < 2;
     $('b64BatchTitle').textContent = T(`Tutte le immagini (${images.length})`, `All images (${images.length})`);
-    if (activeChanged) { resetResizeSize(); vecSvg = ''; }
+    if (activeChanged) { resetResizeSize(); vecSvg = ''; updateAiCard(); }
     runTool();
 }
 $('gallery').addEventListener('click', e => {
@@ -687,7 +717,9 @@ const rs = { w: 0, h: 0, lock: true, fmt: 'image/jpeg', q: .85, smooth: 'high', 
 let rsTimer = null, rsJob = 0;
 function resetResizeSize() {
     const a = activeImg(); if (!a) return;
-    rs.w = a.w; rs.h = a.h; $('rsW').value = rs.w; $('rsH').value = rs.h;
+    const ai = aiResults.get(a.id);
+    rs.w = ai ? ai.w : a.w; rs.h = ai ? ai.h : a.h; $('rsW').value = rs.w; $('rsH').value = rs.h;
+    if (ai) return;
     // Il formato di partenza segue quello del file (le immagini trasparenti restano PNG)
     const fmt = a.type === 'image/png' || a.type === 'image/gif' || a.type === 'image/svg+xml' ? 'image/png' : a.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
     setResizeFormat(fmt);
@@ -718,9 +750,11 @@ async function renderResize() {
     const job = ++rsJob;
     const [w, h, capped] = clampSize(Math.max(1, rs.w | 0), Math.max(1, rs.h | 0));
     if (capped) toast(T(`Dimensione massima: ${w}×${h}`, `Maximum size: ${w}×${h}`));
-    const c = drawScaled(a.img, w, h, rs.fmt, rs.smooth);
+    const ai = aiResults.get(a.id);
+    const c = drawScaled(ai ? ai.canvas : a.img, w, h, rs.fmt, rs.smooth);
     const blob = await canvasToBlob(c, rs.fmt, rs.q);
     if (job !== rsJob || !blob) return;
+    $('aiBadge').hidden = !ai; $('aiBadge').textContent = ai ? `AI ×${ai.scale}` : '';
     if (rs.url) URL.revokeObjectURL(rs.url);
     rs.blob = blob; rs.url = URL.createObjectURL(blob); rs.outW = w; rs.outH = h;
     $('cmpBefore').src = a.url; $('cmpAfter').src = rs.url;
@@ -755,7 +789,7 @@ $('rsPresets').addEventListener('click', e => {
 bindChoice('rsFmt', v => { setResizeFormat(v); scheduleResize(); });
 bindChoice('rsSmooth', v => { rs.smooth = v; scheduleResize(); });
 $('rsQ').addEventListener('input', e => { rs.q = +e.target.value / 100; $('rsQVal').textContent = `${e.target.value}%`; scheduleResize(); });
-const outName = (a, w, h, fmt) => `${baseName(a.name)}_${w}x${h}.${EXT[fmt] || 'png'}`;
+const outName = (a, w, h, fmt) => `${baseName(a.name)}${aiResults.has(a.id) ? '_AI' : ''}_${w}x${h}.${EXT[fmt] || 'png'}`;
 async function saveResized(share) {
     const a = activeImg(); if (!a) return;
     clearTimeout(rsTimer); await renderResize();
@@ -791,6 +825,88 @@ $('rsAll').addEventListener('click', async () => {
     box.addEventListener('pointermove', e => { if (drag) move(e); });
     ['pointerup', 'pointercancel'].forEach(t => box.addEventListener(t, () => { drag = false; }));
 })();
+
+// ---------------------------------------------------------------------------
+// Migliora con l'AI: Real-ESRGAN (general x4v3) in un worker, a riquadri
+// ---------------------------------------------------------------------------
+const aiResults = new Map();   // id immagine -> { scale, canvas, w, h }
+const AI_MAX_PIXELS = 1.2e6, AI_MAX_SIDE = 2048;
+let aiScale = 4, aiWorker = null, aiJob = 0, aiRunning = false;
+bindChoice('aiScale', v => { aiScale = +v; updateAiCard(); });
+function updateAiCard() {
+    const a = activeImg(); if (!a) return;
+    const ai = aiResults.get(a.id);
+    const tooBig = a.w * a.h > AI_MAX_PIXELS || Math.max(a.w, a.h) > AI_MAX_SIDE;
+    $('aiUndo').hidden = !ai || aiRunning;
+    $('aiRun').disabled = tooBig && !aiRunning;
+    $('aiRunText').textContent = aiRunning ? T('Interrompi', 'Stop') : ai ? T(`Rifai (×${aiScale})`, `Redo (×${aiScale})`) : T('Migliora qualità', 'Enhance quality');
+    $('aiNote').hidden = !tooBig && !!ai;
+    $('aiNote').textContent = tooBig
+        ? T('Questa immagine è già grande: l\'AI serve per quelle piccole o sgranate (fino a circa 1 megapixel).', 'This image is already large: AI is meant for small or grainy ones (up to about 1 megapixel).')
+        : T(`Risultato: ${a.w * aiScale}×${a.h * aiScale}. Può richiedere da qualche secondo a un paio di minuti. La prima volta scarica il modello (circa 16 MB), poi funziona anche offline.`,
+            `Result: ${a.w * aiScale}×${a.h * aiScale}. It can take from a few seconds to a couple of minutes. The first time it downloads the model (about 16 MB), then it also works offline.`);
+    $('rsAll').hidden = images.length < 2 || !!ai;
+}
+function stopAi() {
+    if (aiWorker) { aiWorker.terminate(); aiWorker = null; }
+    aiRunning = false; aiJob++;
+    $('aiProgBox').hidden = true;
+    updateAiCard();
+}
+async function runAi() {
+    const a = activeImg(); if (!a) return;
+    if (aiRunning) { stopAi(); toast(T('Miglioramento interrotto', 'Enhancement stopped')); return; }
+    const job = ++aiJob, scale = aiScale, target = a;
+    aiRunning = true; updateAiCard();
+    const bar = $('aiProg').firstElementChild; bar.style.width = '0';
+    $('aiProgBox').hidden = false; $('aiProgText').textContent = T('Preparo il modello…', 'Preparing the model…');
+    const c = document.createElement('canvas'); c.width = a.w; c.height = a.h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(a.img, 0, 0, a.w, a.h);
+    const px = ctx.getImageData(0, 0, a.w, a.h).data;
+    if (!aiWorker) aiWorker = new Worker('framelab-upscale-worker.js');
+    const t0 = performance.now();
+    const res = await new Promise(resolve => {
+        aiWorker.onmessage = e => {
+            const m = e.data || {};
+            if (m.id !== job) return;
+            if (m.stage === 'progress') {
+                bar.style.width = `${Math.round(m.done / m.total * 100)}%`;
+                const left = m.done ? Math.max(0, Math.round(m.elapsed / m.done * (m.total - m.done) / 1000)) : 0;
+                $('aiProgText').textContent = T(`Ricostruisco i dettagli… ${Math.round(m.done / m.total * 100)}%${left > 2 ? ` · circa ${left} s` : ''}`, `Rebuilding details… ${Math.round(m.done / m.total * 100)}%${left > 2 ? ` · about ${left} s` : ''}`);
+            } else if (m.stage === 'done' || m.stage === 'error') resolve(m);
+        };
+        aiWorker.onerror = () => resolve({ stage: 'error', error: 'worker' });
+        aiWorker.postMessage({ id: job, data: px, w: a.w, h: a.h });
+    });
+    if (job !== aiJob) return;
+    aiRunning = false; $('aiProgBox').hidden = true;
+    if (res.stage !== 'done') {
+        updateAiCard();
+        toast(navigator.onLine === false ? T('Serve la connessione la prima volta per scaricare il modello', 'An internet connection is needed the first time to download the model') : T('Non è stato possibile migliorare l\'immagine', 'The image could not be enhanced'));
+        return;
+    }
+    // Uscita ×4 del modello; per ×2 si riduce con cura (resta più nitida di un ingrandimento classico)
+    let out = document.createElement('canvas'); out.width = res.w; out.height = res.h;
+    out.getContext('2d').putImageData(new ImageData(res.data, res.w, res.h), 0, 0);
+    if (scale === 2) {
+        const half = document.createElement('canvas'); half.width = target.w * 2; half.height = target.h * 2;
+        const hctx = half.getContext('2d'); hctx.imageSmoothingQuality = 'high'; hctx.drawImage(out, 0, 0, half.width, half.height);
+        out = half;
+    }
+    aiResults.set(target.id, { scale, canvas: out, w: out.width, h: out.height });
+    if (activeImg() === target) {
+        rs.w = out.width; rs.h = out.height; $('rsW').value = rs.w; $('rsH').value = rs.h;
+        if (rs.fmt === 'image/jpeg' && rs.q < .9) { rs.q = .92; $('rsQ').value = 92; $('rsQVal').textContent = '92%'; }
+        updateAiCard(); scheduleResize();
+    }
+    toast(T(`Fatto in ${Math.round((performance.now() - t0) / 1000)} s: ${out.width}×${out.height}`, `Done in ${Math.round((performance.now() - t0) / 1000)} s: ${out.width}×${out.height}`));
+}
+$('aiRun').addEventListener('click', runAi);
+$('aiUndo').addEventListener('click', () => {
+    const a = activeImg(); if (!a) return;
+    aiResults.delete(a.id); resetResizeSize(); updateAiCard(); scheduleResize();
+});
 
 // ---------------------------------------------------------------------------
 // Vettoriale SVG (ImageTracer in un worker)
@@ -1235,7 +1351,7 @@ $('appBack').addEventListener('click', () => {
 // Avvio
 $('appBack').hidden = !IN_KODA;
 updateEstimate();
-window.__framelab = { images, frames, rs, vec, ic, b64, vid, addImageBlobs, renderResize, renderVector, renderIcons, renderB64, makeZip, makeIco, openVideo, extractFrames, showView, get vecSvg() { return vecSvg; }, setTool: t => document.querySelector(`[data-tool="${t}"]`).click() };
+window.__framelab = { aiResults, runAi, get aiRunning() { return aiRunning; }, images, frames, rs, vec, ic, b64, vid, addImageBlobs, renderResize, renderVector, renderIcons, renderB64, makeZip, makeIco, openVideo, extractFrames, showView, get vecSvg() { return vecSvg; }, setTool: t => document.querySelector(`[data-tool="${t}"]`).click() };
 </script>
 </body>
 </html>

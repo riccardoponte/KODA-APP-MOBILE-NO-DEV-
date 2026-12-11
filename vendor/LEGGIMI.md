@@ -17,6 +17,7 @@ sono copiati qui e pubblicati insieme al sito. Restano esterni solo i contenuti
 | `qrcode-generator/` | qrcode-generator | 1.4.4 | MIT | QRadar |
 | `zxing/` | ZXing (@zxing/library) | 0.21.3 | Apache-2.0 | QRadar |
 | `imagetracerjs/` | ImageTracer | 1.2.6 | Unlicense (pubblico dominio) | FrameLab (vettoriale SVG) |
+| `realesrgan/` | Real-ESRGAN realesr-general-x4v3 (convertito in ONNX) | 0.2.5.0 | BSD-3-Clause | FrameLab (Migliora con l'AI) |
 
 ## Aggiornare una libreria
 
