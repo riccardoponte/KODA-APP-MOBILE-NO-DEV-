@@ -99,6 +99,10 @@ class MainActivity : ComponentActivity() {
                     ContextCompat.checkSelfPermission(this, perm) == PackageManager.PERMISSION_GRANTED
             }
             if (allowed.isNotEmpty()) req.grant(allowed.toTypedArray()) else req.deny()
+            // Negato "per sempre": Android non mostra più la richiesta, si propongono le impostazioni
+            result.filterValues { !it }.keys.firstOrNull { !shouldShowRequestPermissionRationale(it) }?.let {
+                showPermissionSettings(if (it == Manifest.permission.RECORD_AUDIO) R.string.perm_mic else R.string.perm_camera)
+            }
         }
 
     private fun androidPermissionFor(resource: String): String? = when (resource) {
@@ -113,8 +117,21 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
             val (origin, callback) = pendingGeo ?: return@registerForActivityResult
             pendingGeo = null
-            callback.invoke(origin, result.values.any { it }, false)
+            val granted = result.values.any { it }
+            callback.invoke(origin, granted, false)
+            if (!granted && result.keys.none { shouldShowRequestPermissionRationale(it) }) showPermissionSettings(R.string.perm_location)
         }
+
+    /** Spiega che il permesso è disattivato e porta alle impostazioni dell'app. */
+    private fun showPermissionSettings(message: Int) {
+        if (isFinishing) return
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.perm_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.perm_open) { _, _ -> NativeBridge.openAppSettings(this) }
+            .setNegativeButton(R.string.perm_cancel, null)
+            .show()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -318,7 +335,7 @@ class MainActivity : ComponentActivity() {
         }
 
         override fun onGeolocationPermissionsHidePrompt() {
-            pendingGeo = null
+            // Non si azzera pendingGeo: se il dialogo di Android è aperto, la risposta deve comunque arrivare
         }
 
         /** window.open / target="_blank": il sito resta nell'app, il resto va nel browser. */
@@ -494,6 +511,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        LlmBridge.release()
         handler.removeCallbacksAndMessages(null)
         pendingPermissionRequest?.deny()
         pendingPermissionRequest = null

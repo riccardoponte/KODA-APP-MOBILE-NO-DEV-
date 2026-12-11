@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Gemma.AI · Koda</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="gemma-icon.svg" type="image/svg+xml">
+<!-- App "Gemma.AI" di Koda: chat con modelli linguistici che girano sul telefono (LiteRT-LM, lo stesso
+     motore di Google AI Edge Gallery). Il motore è nell'app Android di Koda: questa pagina gli parla
+     tramite window.KodaApp.llm. Testo, foto, audio e file restano sul dispositivo. -->
+<style>
+    :root {
+        --bg: #121212; --card: #1c1c1e; --card-2: #2a2a2d; --text: #f2f2f2; --muted: #a1a1a6;
+        --line: rgba(255, 255, 255, .09); --accent: #1DB954; --accent-ink: #04140a; --danger: #ef6b6b;
+        --bubble: #2a2a2d; color-scheme: dark;
+    }
+    html.light { --bg: #f5f5f7; --card: #ffffff; --card-2: #ececef; --text: #1c1c1e; --muted: #6e6e73; --line: rgba(0, 0, 0, .08); --bubble: #e9e9ee; color-scheme: light; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; height: 100%; }
+    /* Sfondo come la Home di Koda: stessa immagine, velo più scuro per leggere bene la chat */
+    html { background: var(--bg); }
+    body::before { content: ''; position: fixed; inset: -5%; z-index: -1; pointer-events: none;
+        background: linear-gradient(rgba(18, 18, 18, .6), rgba(18, 18, 18, .84)), url('../images/sfondo-koda.webp') center / cover no-repeat;
+        animation: kenburns 30s ease-in-out infinite; }
+    html.light body::before { background-image: linear-gradient(rgba(245, 245, 247, .55), rgba(245, 245, 247, .82)), url('../images/sfondo-koda.webp'); }
+    @keyframes kenburns { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08) translate(-1%, 1%); } }
+    @media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
+    body { background: transparent; color: var(--text); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; display: flex; flex-direction: column; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    svg.i { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Barra in alto */
+    .topbar { flex: 0 0 auto; display: flex; align-items: center; gap: 2px; min-height: 58px; padding: env(safe-area-inset-top, 0px) 6px 0; background: color-mix(in srgb, var(--bg) 55%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid transparent; z-index: 5; }
+    .topbar.scrolled { border-bottom-color: var(--line); }
+    .icon-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; display: grid; place-items: center; cursor: pointer; color: var(--text); flex: 0 0 auto; }
+    .icon-btn svg { width: 22px; height: 22px; }
+    #appBack { color: var(--accent); }
+    .title-wrap { flex: 1; min-width: 0; padding: 0 4px; }
+    .title-wrap h1 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .model-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; margin-top: 1px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .model-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: 0 0 auto; }
+    .model-chip .dot.on { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .model-chip .dot.busy { background: #f5b942; animation: blink 1s infinite; }
+    .model-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    @keyframes blink { 50% { opacity: .35; } }
+
+    /* Messaggi */
+    .chat { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .thread { max-width: 780px; margin: 0 auto; padding: 12px 14px 20px; display: flex; flex-direction: column; gap: 14px; }
+    .msg { display: flex; flex-direction: column; gap: 6px; animation: in .2s ease both; }
+    @keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .msg.user { align-items: flex-end; }
+    .msg.user .bubble { max-width: 86%; padding: 10px 14px; border-radius: 20px 20px 6px 20px; background: var(--accent); color: var(--accent-ink); white-space: pre-wrap; word-break: break-word; }
+    .msg.model .bubble { max-width: 100%; padding: 2px 2px; word-break: break-word; }
+    .attach-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 86%; }
+    .attach-row img { width: 96px; height: 96px; object-fit: cover; border-radius: 14px; display: block; }
+    .att-chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 12px; background: var(--card-2); font-size: 12.5px; font-weight: 700; max-width: 240px; }
+    .att-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .att-chip svg { width: 16px; height: 16px; color: var(--accent); }
+    .msg-tools { display: flex; gap: 2px; margin-left: -6px; }
+    .msg-tools button { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 6px; border-radius: 8px; display: grid; place-items: center; }
+    .msg-tools button svg { width: 17px; height: 17px; }
+    .msg-tools .meta { color: var(--muted); font-size: 11.5px; align-self: center; padding-left: 4px; }
+    .typing { display: inline-flex; gap: 4px; padding: 10px 2px; }
+    .typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); animation: bounce 1.2s infinite; }
+    .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+    @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-5px); opacity: 1; } }
+    .err-msg { color: var(--danger); font-weight: 700; font-size: 13.5px; }
+
+    /* Testo formattato delle risposte */
+    .md > :first-child { margin-top: 0; } .md > :last-child { margin-bottom: 0; }
+    .md p { margin: 0 0 10px; }
+    .md h1, .md h2, .md h3 { margin: 14px 0 8px; line-height: 1.3; } .md h1 { font-size: 19px; } .md h2 { font-size: 17px; } .md h3 { font-size: 15.5px; }
+    .md ul, .md ol { margin: 0 0 10px; padding-left: 22px; } .md li { margin: 3px 0; }
+    .md code { font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--card-2); padding: 1px 5px; border-radius: 6px; }
+    .md pre { position: relative; margin: 0 0 10px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--card) 88%, transparent); border: 1px solid var(--line); overflow-x: auto; }
+    .md pre code { background: none; padding: 0; font-size: 12.5px; line-height: 1.5; }
+    .md table { border-collapse: collapse; margin: 0 0 10px; font-size: 13.5px; display: block; overflow-x: auto; }
+    .md th, .md td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; }
+    .md th { background: var(--card-2); }
+    .md blockquote { margin: 0 0 10px; padding: 2px 12px; border-left: 3px solid var(--accent); color: var(--muted); }
+    .md a { color: var(--accent); }
+    .md hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+
+    /* Schermata iniziale */
+    .welcome { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 34px 10px 10px; }
+    .welcome img { width: 68px; height: 68px; border-radius: 18px; box-shadow: 0 10px 28px rgba(0,0,0,.35); }
+    .welcome h2 { margin: 6px 0 0; font-size: 22px; font-weight: 900; letter-spacing: -.4px; }
+    .welcome h2 span { color: var(--accent); }
+    .welcome p { margin: 0; color: var(--muted); font-size: 13.5px; max-width: 420px; }
+    .suggest { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 520px; margin-top: 14px; }
+    .suggest button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, .12); background: color-mix(in srgb, var(--card) 78%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); cursor: pointer; text-align: left; }
+    html.light .suggest button { border-color: var(--line); }
+    .suggest button svg { color: var(--accent); width: 20px; height: 20px; }
+    .suggest b { font-size: 13px; } .suggest span { color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+    .notice { margin: 14px auto 0; max-width: 520px; padding: 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); background: color-mix(in srgb, color-mix(in srgb, var(--accent) 10%, var(--card)) 82%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 13.5px; text-align: left; }
+    .notice b { display: block; margin-bottom: 4px; }
+
+    /* Barra di scrittura */
+    .composer { flex: 0 0 auto; padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)); background: transparent; }
+    .composer-inner { max-width: 780px; margin: 0 auto; border-radius: 26px; background: color-mix(in srgb, var(--card) 82%, transparent); border: 1px solid rgba(255, 255, 255, .14); padding: 6px; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+    html.light .composer-inner { border-color: var(--line); }
+    .pending { display: flex; gap: 8px; overflow-x: auto; padding: 4px 4px 8px; }
+    .pending .pv { position: relative; flex: 0 0 auto; }
+    .pending img { width: 58px; height: 58px; object-fit: cover; border-radius: 12px; display: block; }
+    .pending .x { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--text); color: var(--bg); display: grid; place-items: center; cursor: pointer; }
+    .pending .x svg { width: 12px; height: 12px; }
+    .row { display: flex; align-items: flex-end; gap: 4px; }
+    textarea#input { flex: 1; min-width: 0; resize: none; border: 0; outline: none; background: none; padding: 10px 6px; max-height: 160px; font-size: 16px; line-height: 1.4; }
+    .round { width: 42px; height: 42px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: none; color: var(--text); flex: 0 0 auto; }
+    .round svg { width: 22px; height: 22px; }
+    .round.send { background: var(--accent); color: var(--accent-ink); }
+    .round.send:disabled { background: var(--card-2); color: var(--muted); cursor: default; }
+    .round.stop { background: var(--text); color: var(--bg); }
+    .round.rec { background: var(--danger); color: #fff; animation: blink 1.2s infinite; }
+    .hint { max-width: 780px; margin: 6px auto 0; text-align: center; color: var(--muted); font-size: 11px; }
+
+    /* Menu degli allegati */
+    .menu { position: fixed; z-index: 30; left: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); min-width: 230px; padding: 6px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 16px 40px rgba(0,0,0,.45); animation: in .15s ease both; }
+    .menu button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 0; border-radius: 12px; background: none; cursor: pointer; text-align: left; font-weight: 700; font-size: 14px; }
+    .menu button:hover { background: var(--card-2); }
+    .menu button svg { color: var(--accent); }
+    .menu button small { display: block; color: var(--muted); font-weight: 600; font-size: 11.5px; }
+    .menu button:disabled { opacity: .45; }
+
+    /* Menu laterale delle chat */
+    .scrim { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .25s; }
+    .scrim.open { opacity: 1; pointer-events: auto; }
+    .drawer { position: fixed; z-index: 41; top: 0; bottom: 0; left: 0; width: min(86vw, 330px); display: flex; flex-direction: column; background: var(--bg); border-right: 1px solid var(--line); transform: translateX(-102%); transition: transform .28s cubic-bezier(.2,.8,.2,1); padding-top: env(safe-area-inset-top, 0px); }
+    .drawer.open { transform: none; box-shadow: 20px 0 60px rgba(0,0,0,.4); }
+    .drawer-head { display: flex; align-items: center; gap: 10px; padding: 14px 14px 8px; }
+    .drawer-head img { width: 34px; height: 34px; border-radius: 10px; }
+    .drawer-head b { flex: 1; font-size: 18px; font-weight: 900; letter-spacing: -.3px; } .drawer-head b span { color: var(--accent); }
+    .drawer .new { margin: 6px 12px 10px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 999px; border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 800; cursor: pointer; }
+    .drawer .search { margin: 0 12px 8px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); outline: none; font-size: 15px; }
+    .chats { flex: 1; overflow-y: auto; padding: 4px 8px; }
+    .chats .group { margin: 12px 8px 4px; font-size: 11px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; color: var(--muted); }
+    .chat-item { display: flex; align-items: center; gap: 6px; padding: 10px 10px; border-radius: 12px; cursor: pointer; }
+    .chat-item.active { background: var(--card-2); }
+    .chat-item b { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chat-item .del { width: 30px; height: 30px; border-radius: 50%; border: 0; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; opacity: .8; }
+    .chat-item .del svg { width: 15px; height: 15px; }
+    .chats .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 24px 10px; }
+    .drawer-foot { border-top: 1px solid var(--line); padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px)); }
+    .drawer-foot button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 10px; border: 0; border-radius: 12px; background: none; cursor: pointer; font-weight: 700; font-size: 14px; text-align: left; }
+    .drawer-foot button svg { color: var(--accent); }
+
+    /* Fogli dal basso (modelli, impostazioni) */
+    .sheet-wrap { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.5); animation: fade .2s ease both; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    .sheet { width: min(100%, 620px); max-height: 88vh; overflow-y: auto; border-radius: 24px 24px 0 0; background: var(--bg); padding: 10px 16px calc(20px + env(safe-area-inset-bottom, 0px)); animation: up .28s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes up { from { transform: translateY(100%); } to { transform: none; } }
+    .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--card-2); margin: 0 auto 12px; }
+    .sheet h2 { margin: 0 0 4px; font-size: 19px; font-weight: 900; }
+    .sheet .sub { color: var(--muted); font-size: 12.5px; margin: 0 0 14px; }
+    .model { padding: 14px; border-radius: 18px; background: var(--card); border: 2px solid var(--line); margin-bottom: 10px; }
+    .model.sel { border-color: var(--accent); }
+    .model-top { display: flex; align-items: flex-start; gap: 12px; }
+    .model-top .txt { flex: 1; min-width: 0; }
+    .model-top b { display: block; font-size: 15px; }
+    .model-top .desc { color: var(--muted); font-size: 12.5px; line-height: 1.4; margin-top: 2px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .tag { padding: 3px 8px; border-radius: 99px; background: var(--card-2); font-size: 11px; font-weight: 800; color: var(--muted); }
+    .tag.ok { background: color-mix(in srgb, var(--accent) 18%, var(--card-2)); color: var(--accent); }
+    .tag.warn { background: rgba(245, 185, 66, .16); color: #f5b942; }
+    .model .actions { display: flex; gap: 8px; margin-top: 12px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-2); cursor: pointer; font-weight: 700; font-size: 13.5px; }
+    .btn.primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+    /* Pulsanti per eliminare: rossi (pieni nella conferma, tenui altrove) */
+    .btn.danger { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, var(--card-2)); border-color: color-mix(in srgb, var(--danger) 30%, transparent); }
+    .btn.primary.danger { background: var(--danger); border-color: transparent; color: #fff; }
+    .btn.grow { flex: 1; }
+    .progress { height: 8px; border-radius: 99px; background: var(--card-2); overflow: hidden; margin-top: 12px; }
+    .progress i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .4s; }
+    .note { color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .label { display: flex; justify-content: space-between; margin: 14px 2px 7px; font-size: 12px; font-weight: 800; letter-spacing: .4px; color: var(--muted); }
+    .label b { color: var(--text); }
+    .field { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); outline: none; font-size: 15px; }
+    textarea.field { min-height: 110px; resize: vertical; }
+    input[type=range] { width: 100%; accent-color: var(--accent); }
+    .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--card-2); }
+    .seg button { border: 0; padding: 9px 4px; border-radius: 10px; background: none; color: var(--muted); font-weight: 700; font-size: 13px; cursor: pointer; }
+    .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+
+    .modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.6); }
+    .modal-card { width: min(100%, 380px); padding: 20px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0,0,0,.5); }
+    .modal-card h2 { margin: 0 0 6px; font-size: 18px; }
+    .modal-card p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); opacity: 0; z-index: 70; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 700; transition: all .25s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Animazione di apertura: un fumetto si riempie di "pensieri" */
+    #splash { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: radial-gradient(80% 60% at 50% 40%, color-mix(in srgb, var(--accent) 20%, var(--bg)), var(--bg) 70%); transition: opacity .35s ease; }
+    #splash.out { opacity: 0; pointer-events: none; }
+    .sp-bubble { position: relative; display: flex; gap: 8px; padding: 18px 22px; border-radius: 26px 26px 26px 8px; background: var(--card); box-shadow: 0 14px 34px rgba(0,0,0,.4); animation: pop .4s ease both; }
+    .sp-bubble i { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); animation: bounce 1s .3s infinite; }
+    .sp-bubble i:nth-child(2) { animation-delay: .45s; } .sp-bubble i:nth-child(3) { animation-delay: .6s; }
+    .sp-name { font-size: 26px; font-weight: 900; letter-spacing: -.5px; animation: in .5s .4s ease both; }
+    .sp-name span { color: var(--accent); }
+    @keyframes pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .sp-bubble, .sp-bubble i, .sp-name { animation: none; } }
+</style>
+</head>
+<body>
+<header class="topbar" id="topbar">
+    <button type="button" class="icon-btn" id="appBack" aria-label="Indietro"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button type="button" class="icon-btn" id="menuBtn" aria-label="Chat"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+    <div class="title-wrap">
+        <h1 id="chatTitle">Gemma.AI</h1>
+        <button type="button" class="model-chip" id="modelChip"><i class="dot" id="modelDot"></i><span id="modelName">Scegli un modello</span><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div>
+    <button type="button" class="icon-btn" id="newBtn" aria-label="Nuova chat"><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+</header>
+
+<main class="chat" id="chat">
+    <div class="thread" id="thread"></div>
+</main>
+
+<footer class="composer">
+    <div class="composer-inner">
+        <div class="pending" id="pending" hidden></div>
+        <div class="row">
+            <button type="button" class="round" id="attachBtn" aria-label="Allega"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+            <textarea id="input" rows="1" placeholder="Scrivi un messaggio…" enterkeyhint="send"></textarea>
+            <button type="button" class="round" id="micBtn" aria-label="Registra un audio"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></button>
+            <button type="button" class="round send" id="sendBtn" aria-label="Invia" disabled><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+        </div>
+    </div>
+    <p class="hint" id="hint" data-t="hint">Gira sul tuo telefono: le risposte possono contenere errori.</p>
+</footer>
+
+<div class="menu" id="attachMenu" hidden>
+    <button type="button" data-att="image"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg><div><span data-t="attImage">Foto</span><small data-t="attImageD">Fai domande su un'immagine</small></div></button>
+    <button type="button" data-att="audio"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><div><span data-t="attAudio">File audio</span><small data-t="attAudioD">Trascrivi o riassumi (fino a 30 s)</small></div></button>
+    <button type="button" data-att="file"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><div><span data-t="attFile">Documento di testo o CSV</span><small data-t="attFileD">TXT, CSV, MD, JSON</small></div></button>
+</div>
+<input type="file" id="imgInput" accept="image/*" multiple hidden>
+<input type="file" id="audInput" accept="audio/*,video/*,.opus,.ogg,.m4a,.aac,.mp3,.wav" hidden>
+<input type="file" id="txtInput" accept=".txt,.csv,.tsv,.md,.json,.xml,.html,.log,text/*" hidden>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Chat">
+    <div class="drawer-head"><img src="gemma-icon.svg" alt=""><b>Gemma<span>.AI</span></b></div>
+    <button type="button" class="new" id="drawerNew"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-t="newChat">Nuova chat</span></button>
+    <input class="search" id="search" type="search" placeholder="Cerca nelle chat" autocomplete="off">
+    <div class="chats" id="chats"></div>
+    <div class="drawer-foot">
+        <button type="button" id="openModels"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg><span data-t="models">Modelli</span></button>
+        <button type="button" id="openSettings"><svg class="i" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span data-t="settings">Impostazioni</span></button>
+    </div>
+</aside>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true">
+    <div class="modal-card"><h2 id="modalTitle"></h2><p id="modalText"></p>
+        <div class="modal-actions"><button type="button" class="btn" id="modalNo"></button><button type="button" class="btn primary" id="modalYes"></button></div>
+    </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div id="splash" aria-hidden="true">
+    <div class="sp-bubble"><i></i><i></i><i></i></div>
+    <div class="sp-name">Gemma<span>.AI</span></div>
+</div>
+<script>
+    (function () {
+        var sp = document.getElementById('splash');
+        var fast = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        setTimeout(function () { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 400); }, fast ? 120 : 1200);
+    })();
+</script>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------------------
+// Tema, colore principale e lingua: quelli scelti nelle Impostazioni di Koda.
+// ---------------------------------------------------------------------------
+const store = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+const LANG = store('koda-lang') === 'en' ? 'en' : 'it';
+document.documentElement.lang = LANG;
+const T = (it, en) => (LANG === 'en' ? en : it);
+const applyTheme = () => document.documentElement.classList.toggle('light', store('koda-theme') === 'light');
+const applyAccent = () => {
+    const color = store('koda-accent-color') || '#1DB954';
+    const full = color.replace('#', '').replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3');
+    const [r, g, b] = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16) / 255);
+    document.documentElement.style.setProperty('--accent', color);
+    document.documentElement.style.setProperty('--accent-ink', (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.55 ? '#0b0b0b' : '#ffffff');
+};
+applyTheme(); applyAccent();
+window.addEventListener('storage', e => {
+    if (e.key === 'koda-theme') applyTheme();
+    if (e.key === 'koda-accent-color') applyAccent();
+    if (e.key === 'koda-lang') location.reload();
+});
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.type === 'koda-theme') applyTheme(); });
+const EN = {
+    hint: 'Runs on your phone: answers may contain mistakes.', attImage: 'Photo', attImageD: 'Ask questions about an image', attAudio: 'Audio file',
+    attAudioD: 'Transcribe or summarize (up to 30 s)', attFile: 'Text or CSV document', attFileD: 'TXT, CSV, MD, JSON', newChat: 'New chat', models: 'Models', settings: 'Settings'
+};
+if (LANG === 'en') {
+    document.querySelectorAll('[data-t]').forEach(el => { if (EN[el.dataset.t]) el.textContent = EN[el.dataset.t]; });
+    document.getElementById('input').placeholder = 'Write a message…';
+    document.getElementById('search').placeholder = 'Search chats';
+}
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let toastTimer = null;
+function toast(msg, ms = 2800) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms); }
+function askModal(title, text, yes, danger = false, no = T('Annulla', 'Cancel')) {
+    return new Promise(resolve => {
+        $('modalTitle').textContent = title; $('modalText').textContent = text;
+        $('modalYes').textContent = yes; $('modalNo').textContent = no;
+        $('modalYes').classList.toggle('danger', danger);
+        $('modal').hidden = false;
+        const done = v => { $('modal').hidden = true; $('modalYes').onclick = $('modalNo').onclick = null; resolve(v); };
+        $('modalYes').onclick = () => done(true); $('modalNo').onclick = () => done(false);
+    });
+}
+const fmtGB = b => `${(b / 1073741824).toFixed(1).replace('.', LANG === 'en' ? '.' : ',')} GB`;
+async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); toast(T('Copiato', 'Copied')); }
+    catch (e) {
+        try { const clip = window.median?.clipboard || window.parent?.median?.clipboard; if (!clip) throw e; clip.set({ data: text }); }
+        catch (_) { toast(T('Copia non riuscita', 'Copy failed')); }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Ponte con il motore nell'app Android (LiteRT-LM)
+// ---------------------------------------------------------------------------
+const NATIVE = window.KodaApp?.llm || null;
+const MODEL_INFO = {
+    'gemma-4-e2b': { desc: T('Il più equilibrato: risponde bene e capisce foto e audio.', 'The most balanced: answers well and understands photos and audio.') },
+    'gemma-4-e4b': { desc: T('Il più capace, ma più lento: per telefoni con molta memoria.', 'The most capable, but slower: for phones with plenty of memory.') },
+    'qwen2.5-1.5b': { desc: T('Solo testo, il più leggero.', 'Text only, the lightest.') }
+};
+const st = { models: [], ramGb: 0, freeBytes: 0, loaded: null, backend: null, loading: null, convFor: null, generating: false, supported: true };
+const waiters = [];   // promesse in attesa di un evento
+function waitFor(evs, timeout = 0) {
+    return new Promise((resolve, reject) => {
+        const w = { evs, resolve, reject };
+        waiters.push(w);
+        if (timeout) setTimeout(() => { const i = waiters.indexOf(w); if (i >= 0) { waiters.splice(i, 1); reject(new Error('timeout')); } }, timeout);
+    });
+}
+function call(op, o = {}) { NATIVE?.call(op, o); }
+NATIVE?.on(d => {
+    if (!d || d.kind !== 'llm') return;
+    switch (d.ev) {
+        case 'status':
+            Object.assign(st, { models: d.models || [], ramGb: d.ramGb || 0, freeBytes: d.freeBytes || 0, loaded: d.loaded, backend: d.backend, supported: d.supported !== false });
+            if (!d.loaded && st.convFor) st.convFor = null;
+            renderModelChip(); if (sheetOpen === 'models') renderModels();
+            break;
+        case 'loading': st.loading = d.id; renderModelChip(); break;
+        case 'loaded': st.loading = null; st.loaded = d.id; st.backend = d.backend; renderModelChip(); break;
+        case 'token': onToken(d.text || ''); break;
+        case 'done': onDone(!!d.stopped); break;
+        case 'error': onNativeError(d); break;
+    }
+    for (const w of waiters.slice()) if (w.evs.includes(d.ev)) { waiters.splice(waiters.indexOf(w), 1); d.ev === 'error' ? w.reject(Object.assign(new Error(d.code || 'error'), { data: d })) : w.resolve(d); }
+});
+const prefs = (() => { try { return JSON.parse(store('gemma-prefs') || '{}'); } catch (e) { return {}; } })();
+const savePrefs = () => { try { localStorage.setItem('gemma-prefs', JSON.stringify(prefs)); } catch (e) { /* noop */ } };
+prefs.system ??= T('Sei Gemma, un assistente utile e preciso. Rispondi nella lingua dell\'utente, in modo chiaro e conciso.', 'You are Gemma, a helpful and precise assistant. Answer in the user\'s language, clearly and concisely.');
+prefs.temperature ??= null;     // null = valore consigliato del modello
+prefs.backend ??= 'gpu';
+const selectedModel = () => st.models.find(m => m.id === prefs.model) || null;
+const readyModels = () => st.models.filter(m => m.state === 'ready');
+
+function renderModelChip() {
+    const m = selectedModel();
+    const dot = $('modelDot');
+    dot.className = 'dot' + (st.loading ? ' busy' : st.loaded && st.loaded === prefs.model ? ' on' : '');
+    $('modelName').textContent = !NATIVE ? T('Solo nell\'app Android', 'Android app only')
+        : st.loading ? T('Avvio del modello…', 'Starting the model…')
+        : m ? (m.name + (m.state !== 'ready' ? T(' · da scaricare', ' · to download') : st.loaded === m.id ? ` · ${st.backend === 'gpu' ? 'GPU' : 'CPU'}` : ''))
+        : T('Scegli un modello', 'Choose a model');
+    updateComposer();
+}
+
+// ---------------------------------------------------------------------------
+// Chat salvate (sul telefono)
+// ---------------------------------------------------------------------------
+const CKEY = 'gemma-chats';
+let chats = (() => { try { return JSON.parse(store(CKEY) || '[]'); } catch (e) { return []; } })();
+let current = null;   // chat aperta
+function saveChats() {
+    chats.sort((a, b) => b.updated - a.updated);
+    for (let n = chats.length; n > 0; n--) {
+        try { localStorage.setItem(CKEY, JSON.stringify(chats.slice(0, n))); if (n < chats.length) chats = chats.slice(0, n); return; }
+        catch (e) { /* spazio pieno: si tolgono le chat più vecchie */ }
+    }
+}
+function newChat() {
+    current = { id: Date.now(), title: '', created: Date.now(), updated: Date.now(), messages: [] };
+    st.convFor = null;
+    renderThread(); renderChats(); closeDrawer();
+    $('chatTitle').textContent = 'Gemma.AI';
+    $('input').focus();
+}
+function openChat(id) {
+    const c = chats.find(x => x.id === id); if (!c) return;
+    if (st.generating) { toast(T('Attendi la fine della risposta', 'Wait for the answer to finish')); return; }
+    current = c; st.convFor = null;
+    $('chatTitle').textContent = c.title || 'Gemma.AI';
+    renderThread(); renderChats(); closeDrawer();
+}
+function persistCurrent() {
+    if (!current || !current.messages.length) return;
+    current.updated = Date.now();
+    if (!current.title) {
+        const first = current.messages.find(m => m.role === 'user');
+        current.title = (first?.text || T('Chat con allegati', 'Chat with attachments')).replace(/\s+/g, ' ').trim().slice(0, 48);
+        $('chatTitle').textContent = current.title;
+    }
+    if (!chats.includes(current)) chats.unshift(current);
+    saveChats(); renderChats();
+}
+function renderChats() {
+    const q = $('search').value.trim().toLowerCase();
+    const list = chats.filter(c => !q || c.title.toLowerCase().includes(q) || c.messages.some(m => (m.text || '').toLowerCase().includes(q)));
+    if (!list.length) { $('chats').innerHTML = `<div class="empty">${chats.length ? T('Nessun risultato', 'No results') : T('Le tue chat compariranno qui.', 'Your chats will appear here.')}</div>`; return; }
+    const day = 86400000, now = new Date(); now.setHours(0, 0, 0, 0);
+    const groupOf = t => t >= now.getTime() ? T('Oggi', 'Today') : t >= now.getTime() - day ? T('Ieri', 'Yesterday') : t >= now.getTime() - 7 * day ? T('Ultimi 7 giorni', 'Last 7 days') : T('Meno recenti', 'Older');
+    let html = '', last = '';
+    for (const c of list) {
+        const g = groupOf(c.updated);
+        if (g !== last) { html += `<div class="group">${g}</div>`; last = g; }
+        html += `<div class="chat-item${current && c.id === current.id ? ' active' : ''}" data-id="${c.id}"><b>${esc(c.title || 'Chat')}</b><button type="button" class="del" data-del="${c.id}" aria-label="${T('Elimina', 'Delete')}"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></div>`;
+    }
+    $('chats').innerHTML = html;
+}
+$('chats').addEventListener('click', async e => {
+    const del = e.target.closest('[data-del]');
+    if (del) {
+        e.stopPropagation();
+        const c = chats.find(x => String(x.id) === del.dataset.del);
+        if (!c || !(await askModal(T('Eliminare la chat?', 'Delete the chat?'), c.title, T('Elimina', 'Delete'), true))) return;
+        chats = chats.filter(x => x !== c); saveChats();
+        if (current === c) newChat(); else renderChats();
+        return;
+    }
+    const it = e.target.closest('.chat-item'); if (it) openChat(+it.dataset.id);
+});
+$('search').addEventListener('input', renderChats);
+
+// Menu laterale
+const openDrawer = () => { $('drawer').classList.add('open'); $('scrim').classList.add('open'); renderChats(); history.pushState({ gDrawer: true }, ''); };
+function closeDrawer(fromHistory = false) {
+    if (!$('drawer').classList.contains('open')) return;
+    $('drawer').classList.remove('open'); $('scrim').classList.remove('open');
+    if (!fromHistory && history.state?.gDrawer) history.back();
+}
+$('menuBtn').addEventListener('click', openDrawer);
+$('scrim').addEventListener('click', () => closeDrawer());
+$('drawerNew').addEventListener('click', newChat);
+$('newBtn').addEventListener('click', () => { if (!st.generating) newChat(); });
+
+// ---------------------------------------------------------------------------
+// Testo formattato (Markdown essenziale, sicuro: si parte sempre da testo "escaped")
+// ---------------------------------------------------------------------------
+function inline(s) {
+    return s.replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+}
+function markdown(src) {
+    const lines = esc(src).split('\n'), out = [];
+    let i = 0;
+    while (i < lines.length) {
+        const l = lines[i];
+        if (/^```/.test(l)) {
+            const buf = []; i++;
+            while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+            i++; out.push(`<pre><code>${buf.join('\n')}</code></pre>`); continue;
+        }
+        if (/^\s*\|.*\|\s*$/.test(l) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {
+            const row = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => inline(c.trim()));
+            const head = row(l); i += 2; const body = [];
+            while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) body.push(row(lines[i++]));
+            out.push(`<table><thead><tr>${head.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+            continue;
+        }
+        const h = l.match(/^(#{1,3})\s+(.*)$/);
+        if (h) { out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); i++; continue; }
+        if (/^\s*([-*+]|\d+[.)])\s+/.test(l)) {
+            const ordered = /^\s*\d+[.)]/.test(l), items = [];
+            while (i < lines.length && /^\s*([-*+]|\d+[.)])\s+/.test(lines[i])) items.push(inline(lines[i++].replace(/^\s*([-*+]|\d+[.)])\s+/, '')));
+            out.push(`<${ordered ? 'ol' : 'ul'}>${items.map(x => `<li>${x}</li>`).join('')}</${ordered ? 'ol' : 'ul'}>`);
+            continue;
+        }
+        if (/^&gt;\s?/.test(l)) { const q = []; while (i < lines.length && /^&gt;\s?/.test(lines[i])) q.push(inline(lines[i++].replace(/^&gt;\s?/, ''))); out.push(`<blockquote>${q.join('<br>')}</blockquote>`); continue; }
+        if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) { out.push('<hr>'); i++; continue; }
+        if (!l.trim()) { i++; continue; }
+        const p = [];
+        while (i < lines.length && lines[i].trim() && !/^(```|#{1,3}\s|\s*([-*+]|\d+[.)])\s+|&gt;)/.test(lines[i])) p.push(inline(lines[i++]));
+        out.push(`<p>${p.join('<br>')}</p>`);
+    }
+    return out.join('');
+}
+
+// ---------------------------------------------------------------------------
+// Conversazione: messaggi a schermo
+// ---------------------------------------------------------------------------
+const ICON = {
+    copy: '<svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',
+    redo: '<svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5"/></svg>',
+    share: '<svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
+    audio: '<svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+    file: '<svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>',
+    x: '<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+};
+function attachHtml(atts = [], removable = false) {
+    return atts.map((a, i) => {
+        const x = removable ? `<button type="button" class="x" data-rm="${i}" aria-label="${T('Togli', 'Remove')}">${ICON.x}</button>` : '';
+        if (a.kind === 'image') return `<div class="pv"><img src="${a.thumb}" alt="">${x}</div>`;
+        const label = a.kind === 'audio' ? `${T('Audio', 'Audio')} · ${Math.round(a.seconds)} s` : `${esc(a.name)}${a.truncated ? T(' · ridotto', ' · trimmed') : ''}`;
+        return `<div class="pv"><span class="att-chip">${a.kind === 'audio' ? ICON.audio : ICON.file}<span>${label}</span></span>${x}</div>`;
+    }).join('');
+}
+function welcomeHtml() {
+    const needModel = NATIVE && !readyModels().length;
+    return `<div class="welcome"><img src="gemma-icon.svg" alt=""><h2>Gemma<span>.AI</span></h2>
+        <p>${T('Un assistente che gira interamente sul tuo telefono: niente internet, niente server. Puoi allegare foto, audio e file CSV.', 'An assistant that runs entirely on your phone: no internet, no servers. You can attach photos, audio and CSV files.')}</p>
+        ${!NATIVE ? `<div class="notice"><b>${T('Funziona nell\'app Android di Koda', 'Works in the Koda Android app')}</b>${T('Il modello gira sul telefono grazie al motore dell\'app: aprila dall\'app Koda (versione 1.5 o successiva).', 'The model runs on the phone thanks to the app\'s engine: open it from the Koda app (version 1.5 or later).')}</div>` : ''}
+        ${NATIVE && !st.supported ? `<div class="notice"><b>${T('Telefono non compatibile', 'Phone not supported')}</b>${T('Il motore dei modelli funziona solo sui telefoni a 64 bit.', 'The model engine only works on 64-bit phones.')}</div>` : ''}
+        ${needModel && st.supported ? `<div class="notice"><b>${T('Scarica un modello per iniziare', 'Download a model to start')}</b>${T('Tocca il nome del modello in alto oppure "Modelli" nel menu. Serve una sola volta, meglio con il Wi-Fi.', 'Tap the model name at the top or "Models" in the menu. You only need to do it once, preferably on Wi-Fi.')}<div style="margin-top:10px"><button type="button" class="btn primary" data-open-models>${T('Scegli un modello', 'Choose a model')}</button></div></div>` : ''}
+        <div class="suggest">
+            <button type="button" data-suggest="${T('Spiegami in parole semplici come funziona ', 'Explain in simple words how ')}"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg><b>${T('Spiegami…', 'Explain…')}</b><span>${T('Concetti difficili, in parole semplici', 'Hard concepts, in simple words')}</span></button>
+            <button type="button" data-suggest="${T('Scrivi un\'email cortese per ', 'Write a polite email to ')}"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><b>${T('Scrivi un\'email', 'Write an email')}</b><span>${T('Bozze pronte da inviare', 'Drafts ready to send')}</span></button>
+            <button type="button" data-attach="image"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg><b>${T('Descrivi una foto', 'Describe a photo')}</b><span>${T('Testi, oggetti, scontrini', 'Text, objects, receipts')}</span></button>
+            <button type="button" data-attach="file"><svg class="i" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18"/></svg><b>${T('Analizza un CSV', 'Analyze a CSV')}</b><span>${T('Totali, tendenze, riassunti', 'Totals, trends, summaries')}</span></button>
+        </div></div>`;
+}
+function msgHtml(m, i) {
+    if (m.role === 'user') {
+        return `<div class="msg user" data-i="${i}">${m.attachments?.length ? `<div class="attach-row">${attachHtml(m.attachments)}</div>` : ''}${m.text ? `<div class="bubble">${esc(m.text)}</div>` : ''}</div>`;
+    }
+    const body = m.error ? `<div class="err-msg">${esc(m.error)}</div>` : m.text ? markdown(m.text) : '<div class="typing"><i></i><i></i><i></i></div>';
+    const tools = m.text && !m.streaming ? `<div class="msg-tools"><button type="button" data-copy="${i}" aria-label="${T('Copia', 'Copy')}">${ICON.copy}</button><button type="button" data-share="${i}" aria-label="${T('Condividi', 'Share')}">${ICON.share}</button>${i === current.messages.length - 1 ? `<button type="button" data-redo="${i}" aria-label="${T('Rigenera', 'Regenerate')}">${ICON.redo}</button>` : ''}${m.meta ? `<span class="meta">${esc(m.meta)}</span>` : ''}</div>` : '';
+    return `<div class="msg model" data-i="${i}"><div class="bubble md">${body}</div>${tools}</div>`;
+}
+function renderThread() {
+    const t = $('thread');
+    t.innerHTML = current.messages.length ? current.messages.map(msgHtml).join('') : welcomeHtml();
+    scrollBottom(true);
+}
+function updateLast() {
+    const i = current.messages.length - 1, el = $('thread').querySelector(`.msg[data-i="${i}"]`);
+    if (el) el.outerHTML = msgHtml(current.messages[i], i); else renderThread();
+    scrollBottom();
+}
+let stick = true;
+$('chat').addEventListener('scroll', () => {
+    const c = $('chat');
+    stick = c.scrollHeight - c.scrollTop - c.clientHeight < 80;
+    $('topbar').classList.toggle('scrolled', c.scrollTop > 4);
+});
+function scrollBottom(force = false) { if (force || stick) requestAnimationFrame(() => { $('chat').scrollTop = $('chat').scrollHeight; }); }
+$('thread').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.copy !== undefined) copyText(current.messages[+b.dataset.copy].text);
+    else if (b.dataset.share !== undefined) { const text = current.messages[+b.dataset.share].text; (navigator.share ? navigator.share({ text }).catch(() => {}) : copyText(text)); }
+    else if (b.dataset.redo !== undefined) regenerate();
+    else if (b.dataset.suggest !== undefined) { $('input').value = b.dataset.suggest; autoGrow(); updateComposer(); $('input').focus(); }
+    else if (b.dataset.attach) pickAttachment(b.dataset.attach);
+    else if (b.dataset.openModels !== undefined) openModels();
+});
+
+// ---------------------------------------------------------------------------
+// Allegati: foto, audio (16 kHz mono, max 30 s, come Gallery), testi e CSV
+// ---------------------------------------------------------------------------
+let pending = [];
+const MAX_IMAGES = 3, MAX_AUDIO_S = 30, MAX_FILE_CHARS = 6000;
+function renderPending() {
+    $('pending').hidden = !pending.length;
+    $('pending').innerHTML = attachHtml(pending, true);
+    updateComposer();
+}
+$('pending').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { pending.splice(+b.dataset.rm, 1); renderPending(); } });
+function modelCaps() { const m = selectedModel(); return { image: !!m?.image, audio: !!m?.audio }; }
+function pickAttachment(kind) {
+    closeMenu();
+    const caps = modelCaps();
+    if (kind === 'image' && prefs.model && !caps.image) { toast(T('Questo modello non vede le immagini: scegli Gemma 4', 'This model cannot see images: choose Gemma 4')); return; }
+    if (kind === 'audio' && prefs.model && !caps.audio) { toast(T('Questo modello non ascolta l\'audio: scegli Gemma 4', 'This model cannot hear audio: choose Gemma 4')); return; }
+    ({ image: 'imgInput', audio: 'audInput', file: 'txtInput' })[kind] && $(({ image: 'imgInput', audio: 'audInput', file: 'txtInput' })[kind]).click();
+}
+const loadImg = url => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
+async function imageToJpeg(file, max) {
+    const url = URL.createObjectURL(file);
+    try {
+        const im = await loadImg(url);
+        const s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * s)); c.height = Math.max(1, Math.round(im.naturalHeight * s));
+        const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(im, 0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', max > 400 ? 0.88 : 0.7);
+    } finally { URL.revokeObjectURL(url); }
+}
+$('imgInput').addEventListener('change', async e => {
+    const files = [...e.target.files]; e.target.value = '';
+    for (const f of files) {
+        if (pending.filter(a => a.kind === 'image').length >= MAX_IMAGES) { toast(T(`Al massimo ${MAX_IMAGES} foto per messaggio`, `At most ${MAX_IMAGES} photos per message`)); break; }
+        try { pending.push({ kind: 'image', data: await imageToJpeg(f, 1024), thumb: await imageToJpeg(f, 240) }); }
+        catch (err) { toast(T('Immagine non leggibile', 'Unreadable image')); }
+    }
+    renderPending();
+});
+// Audio → WAV 16 kHz mono 16 bit (il formato che il modello si aspetta)
+async function audioToWav(blob) {
+    const buf = await blob.arrayBuffer();
+    const ctx = new AudioContext(); let decoded;
+    try { decoded = await ctx.decodeAudioData(buf); } finally { ctx.close(); }
+    const SR = 16000, secs = Math.min(decoded.duration, MAX_AUDIO_S);
+    const off = new OfflineAudioContext(1, Math.ceil(secs * SR), SR);
+    const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start();
+    const pcm = (await off.startRendering()).getChannelData(0);
+    const out = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+    const wr = (o, s) => [...s].forEach((ch, k) => out.setUint8(o + k, ch.charCodeAt(0)));
+    wr(0, 'RIFF'); out.setUint32(4, 36 + pcm.length * 2, true); wr(8, 'WAVE'); wr(12, 'fmt '); out.setUint32(16, 16, true);
+    out.setUint16(20, 1, true); out.setUint16(22, 1, true); out.setUint32(24, SR, true); out.setUint32(28, SR * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
+    wr(36, 'data'); out.setUint32(40, pcm.length * 2, true);
+    for (let k = 0; k < pcm.length; k++) out.setInt16(44 + k * 2, Math.max(-1, Math.min(1, pcm[k])) * 0x7FFF, true);
+    const bytes = new Uint8Array(out.buffer); let s = '';
+    for (let k = 0; k < bytes.length; k += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(k, k + 0x8000));
+    return { data: btoa(s), seconds: secs, cut: decoded.duration > MAX_AUDIO_S + 0.5 };
+}
+async function addAudio(blob) {
+    if (pending.some(a => a.kind === 'audio')) { toast(T('Un solo audio per messaggio', 'One audio per message')); return; }
+    try {
+        const a = await audioToWav(blob);
+        pending.push({ kind: 'audio', data: a.data, seconds: a.seconds });
+        if (a.cut) toast(T('Gemma ascolta al massimo 30 secondi: ho tenuto l\'inizio. Per audio lunghi usa Scriba.AI.', 'Gemma listens to at most 30 seconds: I kept the beginning. For long audio use Scriba.AI.'), 5000);
+        renderPending();
+    } catch (e) { toast(T('Audio non leggibile', 'Unreadable audio')); }
+}
+$('audInput').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) addAudio(f); });
+$('txtInput').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    let text = await f.text();
+    const truncated = text.length > MAX_FILE_CHARS;
+    if (truncated) {
+        // Per i CSV si tengono intestazione e prime righe intere
+        const cut = text.lastIndexOf('\n', MAX_FILE_CHARS);
+        text = text.slice(0, cut > MAX_FILE_CHARS * 0.6 ? cut : MAX_FILE_CHARS);
+        toast(T('File lungo: Gemma ne legge solo l\'inizio (circa 6.000 caratteri).', 'Long file: Gemma reads only the beginning (about 6,000 characters).'), 5000);
+    }
+    pending.push({ kind: 'file', name: f.name, text, truncated });
+    renderPending();
+});
+
+// Registrazione dal microfono (massimo 30 secondi)
+let rec = null, recChunks = [], recTimer = null, recStart = 0;
+async function toggleRecord() {
+    if (rec) { rec.stop(); return; }
+    if (prefs.model && !modelCaps().audio) { toast(T('Questo modello non ascolta l\'audio: scegli Gemma 4', 'This model cannot hear audio: choose Gemma 4')); return; }
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { micDenied(); return; }
+    recChunks = [];
+    rec = new MediaRecorder(stream);
+    rec.ondataavailable = ev => { if (ev.data.size) recChunks.push(ev.data); };
+    rec.onstop = () => {
+        stream.getTracks().forEach(t => t.stop()); clearTimeout(recTimer);
+        $('micBtn').classList.remove('rec');
+        const blob = new Blob(recChunks, { type: rec.mimeType || 'audio/webm' }); rec = null;
+        if (blob.size) addAudio(blob);
+    };
+    rec.start(); recStart = Date.now(); $('micBtn').classList.add('rec');
+    toast(T('Registro… tocca di nuovo per fermare (max 30 s)', 'Recording… tap again to stop (max 30 s)'));
+    recTimer = setTimeout(() => rec?.stop(), MAX_AUDIO_S * 1000);
+}
+async function micDenied() {
+    const canOpen = typeof window.KodaApp?.openSettings === 'function';
+    if (canOpen && await askModal(T('Microfono non consentito', 'Microphone not allowed'), T('Per registrare, consenti il microfono a Koda nelle impostazioni del telefono (Autorizzazioni).', 'To record, allow the microphone for Koda in the phone settings (Permissions).'), T('Apri impostazioni', 'Open settings'))) window.KodaApp.openSettings();
+    else if (!canOpen) toast(T('Microfono non consentito', 'Microphone not allowed'));
+}
+$('micBtn').addEventListener('click', toggleRecord);
+
+// Menu "+"
+function closeMenu() { $('attachMenu').hidden = true; }
+$('attachBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    const caps = modelCaps(), m = selectedModel();
+    $('attachMenu').querySelector('[data-att="image"]').disabled = !!m && !caps.image;
+    $('attachMenu').querySelector('[data-att="audio"]').disabled = !!m && !caps.audio;
+    $('attachMenu').hidden = !$('attachMenu').hidden;
+});
+$('attachMenu').addEventListener('click', e => { const b = e.target.closest('[data-att]'); if (b && !b.disabled) pickAttachment(b.dataset.att); });
+document.addEventListener('click', e => { if (!e.target.closest('#attachMenu')) closeMenu(); });
+
+// ---------------------------------------------------------------------------
+// Invio e risposta
+// ---------------------------------------------------------------------------
+const input = $('input');
+function autoGrow() { input.style.height = 'auto'; input.style.height = Math.min(160, input.scrollHeight) + 'px'; }
+input.addEventListener('input', () => { autoGrow(); updateComposer(); });
+input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); sendMessage(); } });
+function updateComposer() {
+    const b = $('sendBtn');
+    if (st.generating) {
+        b.className = 'round stop'; b.disabled = false; b.setAttribute('aria-label', T('Interrompi', 'Stop'));
+        b.innerHTML = '<svg class="i" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>';
+    } else {
+        b.className = 'round send'; b.setAttribute('aria-label', T('Invia', 'Send'));
+        b.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+        b.disabled = !(input.value.trim() || pending.length);
+    }
+}
+$('sendBtn').addEventListener('click', () => { if (st.generating) call('stop'); else sendMessage(); });
+
+// Prompt da inviare: testo dell'utente + contenuto dei file allegati
+function promptText(m) {
+    const files = (m.attachments || []).filter(a => a.kind === 'file');
+    let t = m.text || '';
+    for (const f of files) t += `\n\n${T('File allegato', 'Attached file')}: ${f.name}${f.truncated ? T(' (solo l\'inizio)', ' (beginning only)') : ''}\n\`\`\`\n${f.text}\n\`\`\``;
+    if (!t.trim() && (m.attachments || []).some(a => a.kind === 'audio')) t = T('Trascrivi questo audio.', 'Transcribe this audio.');
+    if (!t.trim() && (m.attachments || []).some(a => a.kind === 'image')) t = T('Descrivi questa immagine.', 'Describe this image.');
+    return t.trim();
+}
+// Cronologia per il modello: solo testo, le ultime parti che stanno nel contesto (~4.000 token)
+function historyFor(messages) {
+    const out = []; let chars = 0;
+    for (let i = messages.length - 1; i >= 0; i--) {
+        const m = messages[i]; if (m.error) continue;
+        let text = m.role === 'user' ? promptText(m) : m.text;
+        if (m.role === 'user' && m.attachments?.some(a => a.kind !== 'file')) text = `${text}\n${T('[allegato non più disponibile: foto o audio]', '[attachment no longer available: photo or audio]')}`;
+        if (!text) continue;
+        chars += text.length; if (chars > 7000) break;
+        out.unshift({ role: m.role, text });
+    }
+    return out;
+}
+async function ensureReady() {
+    if (!NATIVE) { toast(T('Gemma.AI funziona nell\'app Android di Koda', 'Gemma.AI works in the Koda Android app'), 4000); return false; }
+    const m = selectedModel();
+    if (!m || m.state !== 'ready') { openModels(); toast(T('Scegli e scarica un modello', 'Choose and download a model')); return false; }
+    if (st.loaded !== m.id) {
+        st.loading = m.id; renderModelChip();
+        call('load', { id: m.id, backend: prefs.backend });
+        try { await waitFor(['loaded', 'error'], 240000); }
+        catch (e) { st.loading = null; renderModelChip(); toast(T('Il modello non è partito: prova "CPU" nelle impostazioni o un modello più leggero', 'The model did not start: try "CPU" in settings or a lighter model'), 6000); return false; }
+    }
+    return true;
+}
+async function ensureConversation(history) {
+    if (st.convFor === current.id) return true;
+    call('reset', { system: prefs.system, history, temperature: prefs.temperature ?? undefined });
+    try { await waitFor(['ready', 'error'], 60000); st.convFor = current.id; return true; }
+    catch (e) { toast(T('Non riesco ad aprire la conversazione', 'Cannot open the conversation')); return false; }
+}
+let answer = null, t0 = 0, firstTokenAt = 0;
+async function sendMessage(regen = false) {
+    if (st.generating) return;
+    let userMsg;
+    if (!regen) {
+        const text = input.value.trim();
+        if (!text && !pending.length) return;
+        userMsg = { role: 'user', text, attachments: pending.map(a => a.kind === 'image' ? { kind: 'image', thumb: a.thumb } : a.kind === 'audio' ? { kind: 'audio', seconds: a.seconds } : a), at: Date.now() };
+        var media = pending.filter(a => a.kind !== 'file');
+        current.messages.push(userMsg);
+        input.value = ''; autoGrow(); pending = []; renderPending();
+    } else {
+        userMsg = current.messages[current.messages.length - 1];
+        var media = [];
+    }
+    answer = { role: 'model', text: '', streaming: true, at: Date.now() };
+    current.messages.push(answer);
+    persistCurrent(); renderThread(); stick = true;
+    st.generating = true; updateComposer();
+    if (!(await ensureReady())) { return failAnswer(T('Modello non disponibile.', 'Model not available.')); }
+    // La conversazione nativa ricorda già i messaggi precedenti; se va ricreata, le si passa la cronologia
+    const before = current.messages.slice(0, -2);
+    if (st.convFor !== current.id && !(await ensureConversation(historyFor(before)))) return failAnswer(T('Errore nella conversazione.', 'Conversation error.'));
+    t0 = performance.now(); firstTokenAt = 0;
+    call('send', { text: promptText(userMsg), images: media.filter(a => a.kind === 'image').map(a => a.data), audio: media.find(a => a.kind === 'audio')?.data || '' });
+}
+function failAnswer(text) {
+    if (answer) { answer.streaming = false; answer.error = text; }
+    st.generating = false; updateComposer(); updateLast(); persistCurrent();
+}
+function onToken(tok) {
+    if (!answer) return;
+    if (!firstTokenAt) firstTokenAt = performance.now();
+    // Il motore può mandare pezzi nuovi oppure il testo completo fin qui: si gestiscono entrambi
+    if (answer.text && tok.startsWith(answer.text)) answer.text = tok; else answer.text += tok;
+    updateLast();
+}
+function onDone(stopped) {
+    if (!answer) return;
+    answer.streaming = false;
+    const secs = (performance.now() - (firstTokenAt || t0)) / 1000, words = answer.text.split(/\s+/).filter(Boolean).length;
+    answer.meta = stopped ? T('Interrotta', 'Stopped') : secs > 0.5 && words > 3 ? `${Math.round(words / secs * 10) / 10} ${T('parole/s', 'words/s')}` : '';
+    if (!answer.text) answer.error = stopped ? T('Risposta interrotta.', 'Answer stopped.') : T('Nessuna risposta.', 'No answer.');
+    answer = null; st.generating = false;
+    updateComposer(); renderThread(); persistCurrent();
+}
+function onNativeError(d) {
+    if (d.code === 'space') {
+        toast(T(`Spazio insufficiente: servono ${fmtGB(d.needBytes)}, liberi ${fmtGB(d.freeBytes)}`, `Not enough space: ${fmtGB(d.needBytes)} needed, ${fmtGB(d.freeBytes)} free`), 6000);
+        return;
+    }
+    if (d.code === 'generate' && answer) {
+        st.convFor = null;
+        failAnswer(T('Il modello si è fermato: forse la conversazione è troppo lunga. Prova a iniziare una nuova chat.', 'The model stopped: the conversation may be too long. Try starting a new chat.'));
+    }
+}
+async function regenerate() {
+    if (st.generating) return;
+    const last = current.messages[current.messages.length - 1];
+    if (last?.role !== 'model') return;
+    current.messages.pop();
+    st.convFor = null;      // la conversazione nativa contiene ancora la risposta tolta: si ricrea
+    sendMessage(true);
+}
+
+// ---------------------------------------------------------------------------
+// Fogli: modelli e impostazioni
+// ---------------------------------------------------------------------------
+let sheetOpen = null;
+function openSheet(kind, html) {
+    closeSheet(true); closeDrawer();
+    sheetOpen = kind;
+    const w = document.createElement('div'); w.className = 'sheet-wrap'; w.id = 'sheet';
+    w.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
+    w.addEventListener('click', e => { if (e.target === w) closeSheet(); });
+    document.body.appendChild(w);
+    history.pushState({ gSheet: kind }, '');
+    return w;
+}
+function closeSheet(silent = false, fromHistory = false) {
+    const w = $('sheet'); if (!w) return;
+    w.remove(); const was = sheetOpen; sheetOpen = null;
+    if (!fromHistory && !silent && history.state?.gSheet === was) history.back();
+}
+function openModels() {
+    openSheet('models', '<div id="modelsBody"></div>');
+    renderModels(); call('status');
+}
+function renderModels() {
+    const body = $('modelsBody'); if (!body) return;
+    if (!NATIVE) { body.innerHTML = `<h2>${T('Modelli', 'Models')}</h2><p class="sub">${T('I modelli si scaricano e girano nell\'app Android di Koda (versione 1.5 o successiva).', 'Models are downloaded and run in the Koda Android app (version 1.5 or later).')}</p>`; return; }
+    const ram = st.ramGb;
+    body.innerHTML = `<h2>${T('Modelli', 'Models')}</h2>
+        <p class="sub">${T(`Memoria del telefono: ${ram ? Math.round(ram) + ' GB' : '—'} · spazio libero: ${fmtGB(st.freeBytes)}. I modelli si scaricano da Hugging Face una volta sola e restano sul telefono.`, `Phone memory: ${ram ? Math.round(ram) + ' GB' : '—'} · free space: ${fmtGB(st.freeBytes)}. Models are downloaded from Hugging Face only once and stay on the phone.`)}</p>
+        ${st.models.map(m => {
+            const sel = prefs.model === m.id, low = ram && ram + 0.6 < m.minRamGb;
+            const tags = [`<span class="tag">${fmtGB(m.bytes)}</span>`, m.image ? `<span class="tag">${T('Foto', 'Photos')}</span>` : '', m.audio ? `<span class="tag">${T('Audio', 'Audio')}</span>` : '',
+                `<span class="tag${low ? ' warn' : ''}">${T('RAM consigliata', 'Recommended RAM')} ${m.minRamGb} GB</span>`,
+                m.state === 'ready' ? `<span class="tag ok">${T('Sul telefono', 'On the phone')}</span>` : '', st.loaded === m.id ? `<span class="tag ok">${T('In uso', 'In use')} · ${st.backend === 'gpu' ? 'GPU' : 'CPU'}</span>` : ''].join('');
+            let actions = '';
+            if (m.state === 'ready') actions = `${sel ? `<button type="button" class="btn grow" disabled>${T('Selezionato', 'Selected')}</button>` : `<button type="button" class="btn primary grow" data-use="${m.id}">${T('Usa questo', 'Use this')}</button>`}<button type="button" class="btn danger" data-delete="${m.id}">${T('Elimina', 'Delete')}</button>`;
+            else if (m.state === 'downloading' || m.state === 'paused') actions = `<button type="button" class="btn grow" data-cancel="${m.id}">${T('Annulla download', 'Cancel download')}</button>`;
+            else actions = `<button type="button" class="btn primary grow" data-download="${m.id}">${T('Scarica', 'Download')} · ${fmtGB(m.bytes)}</button>`;
+            const prog = m.state === 'downloading' || m.state === 'paused' ? `<div class="progress"><i style="width:${Math.round((m.done || 0) / m.bytes * 100)}%"></i></div><p class="note" style="margin:6px 0 0">${m.state === 'paused' ? T('In pausa (in attesa di rete o Wi-Fi)', 'Paused (waiting for network or Wi-Fi)') : `${fmtGB(m.done || 0)} / ${fmtGB(m.bytes)} · ${T('continua anche se chiudi l\'app', 'continues even if you close the app')}`}</p>` : '';
+            return `<div class="model${sel ? ' sel' : ''}"><div class="model-top"><div class="txt"><b>${esc(m.name)}</b><div class="desc">${esc(MODEL_INFO[m.id]?.desc || '')}</div><div class="tags">${tags}</div></div></div>${prog}<div class="actions">${actions}</div></div>`;
+        }).join('') || `<p class="note">${T('Carico l\'elenco…', 'Loading the list…')}</p>`}
+        <p class="note">${T('I modelli Gemma 4 sono di Google (licenza Apache 2.0); Qwen2.5 è di Alibaba (Apache 2.0). Sono gli stessi di Google AI Edge Gallery.', 'Gemma 4 models are by Google (Apache 2.0 license); Qwen2.5 is by Alibaba (Apache 2.0). They are the same as in Google AI Edge Gallery.')}</p>`;
+}
+document.addEventListener('click', async e => {
+    const b = e.target.closest('#modelsBody [data-download], #modelsBody [data-use], #modelsBody [data-delete], #modelsBody [data-cancel]'); if (!b) return;
+    const m = st.models.find(x => x.id === (b.dataset.download || b.dataset.use || b.dataset.delete || b.dataset.cancel)); if (!m) return;
+    if (b.dataset.download) {
+        const low = st.ramGb && st.ramGb + 0.6 < m.minRamGb;
+        const ok = await askModal(T(`Scaricare ${m.name}?`, `Download ${m.name}?`),
+            T(`Sono ${fmtGB(m.bytes)}: meglio con il Wi-Fi. Il download continua anche se chiudi l'app.`, `It is ${fmtGB(m.bytes)}: better on Wi-Fi. The download continues even if you close the app.`) + (low ? T(` Attenzione: questo modello consiglia ${m.minRamGb} GB di memoria, il tuo telefono ne ha ${Math.round(st.ramGb)}: potrebbe essere lento o non partire.`, ` Warning: this model recommends ${m.minRamGb} GB of memory, your phone has ${Math.round(st.ramGb)}: it may be slow or not start.`) : ''),
+            T('Scarica', 'Download'));
+        if (!ok) return;
+        if (!prefs.model) { prefs.model = m.id; savePrefs(); }
+        call('download', { id: m.id });
+    } else if (b.dataset.use) { prefs.model = m.id; savePrefs(); st.convFor = null; renderModels(); renderModelChip(); if (st.loaded && st.loaded !== m.id) call('unload'); toast(T(`Ora usi ${m.name}`, `Now using ${m.name}`)); }
+    else if (b.dataset.cancel) call('cancel', { id: m.id });
+    else if (b.dataset.delete) {
+        if (!(await askModal(T(`Eliminare ${m.name}?`, `Delete ${m.name}?`), T(`Libererai ${fmtGB(m.bytes)}. Le chat restano.`, `You will free ${fmtGB(m.bytes)}. Chats are kept.`), T('Elimina', 'Delete'), true))) return;
+        if (prefs.model === m.id) { prefs.model = null; savePrefs(); }
+        st.convFor = null; call('delete', { id: m.id });
+    }
+});
+$('modelChip').addEventListener('click', openModels);
+$('openModels').addEventListener('click', openModels);
+
+function openSettingsSheet() {
+    const m = selectedModel();
+    openSheet('settings', `<h2>${T('Impostazioni', 'Settings')}</h2><p class="sub">${T('Valgono per le nuove risposte.', 'They apply to new answers.')}</p>
+        <span class="label">${T('Istruzioni per l\'assistente', 'Instructions for the assistant')}</span>
+        <textarea class="field" id="sysField">${esc(prefs.system)}</textarea>
+        <span class="label"><span>${T('Creatività', 'Creativity')}</span><b id="tempVal"></b></span>
+        <input type="range" id="tempField" min="0" max="1.5" step="0.1">
+        <p class="note" style="margin:4px 2px 0">${T('Bassa: risposte più precise e ripetibili. Alta: più varie e fantasiose.', 'Low: more precise, repeatable answers. High: more varied and imaginative.')}</p>
+        <span class="label">${T('Processore', 'Processor')}</span>
+        <div class="seg" id="backendSeg"><button type="button" data-v="gpu" aria-pressed="${prefs.backend !== 'cpu'}">${T('Scheda grafica (GPU)', 'Graphics (GPU)')}</button><button type="button" data-v="cpu" aria-pressed="${prefs.backend === 'cpu'}">CPU</button></div>
+        <p class="note" style="margin:6px 2px 0">${T('La GPU di solito è più veloce; se il modello non parte o si blocca, prova la CPU.', 'The GPU is usually faster; if the model does not start or hangs, try the CPU.')}</p>
+        <div style="display:flex;gap:8px;margin-top:16px"><button type="button" class="btn grow" id="resetSettings">${T('Valori consigliati', 'Recommended values')}</button><button type="button" class="btn primary grow" id="saveSettings">${T('Salva', 'Save')}</button></div>
+        <button type="button" class="btn danger" id="clearAll" style="width:100%;margin-top:10px">${T('Elimina tutte le chat', 'Delete all chats')}</button>`);
+    const def = m?.id?.startsWith('qwen') ? 0.7 : 1.0;
+    const setTemp = v => { $('tempField').value = v; $('tempVal').textContent = String(v).replace('.', LANG === 'en' ? '.' : ','); };
+    setTemp(prefs.temperature ?? def);
+    $('tempField').addEventListener('input', e => setTemp(+e.target.value));
+    $('backendSeg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; $('backendSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+    $('resetSettings').addEventListener('click', () => { $('sysField').value = T('Sei Gemma, un assistente utile e preciso. Rispondi nella lingua dell\'utente, in modo chiaro e conciso.', 'You are Gemma, a helpful and precise assistant. Answer in the user\'s language, clearly and concisely.'); setTemp(def); });
+    $('saveSettings').addEventListener('click', () => {
+        const backend = $('backendSeg').querySelector('[aria-pressed="true"]').dataset.v;
+        const changedBackend = backend !== prefs.backend;
+        prefs.system = $('sysField').value.trim(); prefs.temperature = +$('tempField').value === def ? null : +$('tempField').value; prefs.backend = backend;
+        savePrefs(); st.convFor = null;
+        if (changedBackend && st.loaded) call('unload');
+        closeSheet(); toast(T('Impostazioni salvate', 'Settings saved'));
+    });
+    $('clearAll').addEventListener('click', async () => {
+        if (!(await askModal(T('Eliminare tutte le chat?', 'Delete all chats?'), T('Non si possono recuperare.', 'They cannot be recovered.'), T('Elimina', 'Delete'), true))) return;
+        chats = []; saveChats(); closeSheet(); newChat();
+    });
+}
+$('openSettings').addEventListener('click', openSettingsSheet);
+
+// ---------------------------------------------------------------------------
+// Navigazione: indietro (anche quello del telefono) e chiusura
+// ---------------------------------------------------------------------------
+const IN_KODA = window.parent !== window;
+window.addEventListener('popstate', e => {
+    const s = e.state || {};
+    if (!$('modal').hidden) { $('modalNo').click(); return; }
+    if ($('sheet') && !s.gSheet) { closeSheet(false, true); return; }
+    if ($('drawer').classList.contains('open') && !s.gDrawer) { closeDrawer(true); return; }
+});
+$('appBack').addEventListener('click', async () => {
+    if (st.generating && !(await askModal(T('Uscire da Gemma.AI?', 'Leave Gemma.AI?'), T('La risposta in corso verrà interrotta.', 'The answer in progress will be stopped.'), T('Esci', 'Leave'), true))) return;
+    try { window.parent.postMessage({ type: 'koda-close-app', depth: 0 }, location.origin); } catch (e) { /* noop */ }
+});
+// Chiudendo l'app si libera la memoria occupata dal modello
+window.addEventListener('pagehide', () => { if (st.generating) call('stop'); call('unload'); });
+
+// Avvio
+$('appBack').hidden = !IN_KODA;
+if (!IN_KODA) $('menuBtn').style.marginLeft = '4px';
+newChat();
+if (NATIVE) { call('status'); setTimeout(() => { if (!prefs.model) { const r = readyModels()[0]; if (r) { prefs.model = r.id; savePrefs(); } } renderModelChip(); renderThread(); }, 600); }
+renderModelChip();
+window.__gemma = { st, prefs, get chats() { return chats; }, get current() { return current; }, markdown, onToken, onDone, renderThread, openModels, renderModels };
+</script>
+</body>
+</html>

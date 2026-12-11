@@ -33,9 +33,23 @@ object NativeBridge {
           if (window.__kodaBridge) return;
           window.__kodaBridge = true;
           var post = function (msg) { window.$OBJECT_NAME.postMessage(JSON.stringify(msg)); };
+          // Risposte dell'app (es. Gemma.AI): arrivano solo alla pagina che ha mandato il comando
+          var listeners = [];
+          window.$OBJECT_NAME.addEventListener('message', function (ev) {
+            var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+            listeners.forEach(function (fn) { try { fn(d); } catch (e) {} });
+          });
           window.KodaApp = {
             platform: 'android',
             version: '${BuildConfig.VERSION_NAME}',
+            // Apre le impostazioni Android di Koda (permessi negati in modo permanente)
+            openSettings: function () { post({ type: 'openSettings' }); },
+            // Modelli linguistici sul telefono (LiteRT-LM)
+            llm: {
+              available: true,
+              call: function (op, o) { o = o || {}; o.type = 'llm'; o.op = op; post(o); },
+              on: function (fn) { listeners.push(fn); }
+            },
             saveFile: function (o) {
               o = o || {};
               post({
@@ -94,10 +108,10 @@ object NativeBridge {
 
         val origins = setOf(AppConfig.SITE_ORIGIN)
         WebViewCompat.addWebMessageListener(webView, OBJECT_NAME, origins) {
-                _: WebView, message: WebMessageCompat, sourceOrigin: Uri, _: Boolean, _: JavaScriptReplyProxy ->
+                _: WebView, message: WebMessageCompat, sourceOrigin: Uri, _: Boolean, reply: JavaScriptReplyProxy ->
             // Consente sia il frame principale sia gli iframe same-origin (mini-app in apps/).
             if (sourceOrigin.toString() == AppConfig.SITE_ORIGIN) {
-                handle(context, message.data, onSaveFile)
+                handle(context, message.data, reply, onSaveFile)
             }
         }
         WebViewCompat.addDocumentStartJavaScript(webView, SHIM_JS, origins)
@@ -107,10 +121,13 @@ object NativeBridge {
     private fun handle(
         context: Context,
         raw: String?,
+        reply: JavaScriptReplyProxy,
         onSaveFile: (filename: String, mimeType: String, content: ByteArray) -> Unit,
     ) {
         val msg = runCatching { JSONObject(raw ?: return) }.getOrNull() ?: return
         when (msg.optString("type")) {
+            "llm" -> LlmBridge.handle(context, msg, reply)
+            "openSettings" -> openAppSettings(context)
             "share" -> share(context, msg.optString("text"), msg.optString("url"), msg.optString("title"))
             "copy" -> copy(context, msg.optString("text"))
             "accent" -> saveAccent(context, msg.optString("color"))
@@ -178,6 +195,13 @@ object NativeBridge {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(Intent.createChooser(send, context.getString(R.string.share_chooser_title)))
+    }
+
+    /** Impostazioni Android di Koda: da lì si riattivano posizione e microfono negati per sempre. */
+    fun openAppSettings(context: Context) {
+        val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(intent) }
     }
 
     private fun copy(context: Context, text: String) {

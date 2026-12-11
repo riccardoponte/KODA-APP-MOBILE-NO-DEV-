@@ -26,8 +26,8 @@ android {
         minSdk = 24 // richiesto dalla protezione automatica di Play
         targetSdk = 36
         // Ogni nuova pubblicazione su Play: aumenta versionCode di 1 (l'ultima Median era 5).
-        versionCode = 8
-        versionName = "1.4"
+        versionCode = 9
+        versionName = "1.5"
         manifestPlaceholders["appLabel"] = "Koda"
     }
 
@@ -65,6 +65,14 @@ android {
     buildFeatures {
         buildConfig = true
     }
+
+    // LiteRT-LM porta la stessa libreria nativa da più dipendenze: se ne tiene una
+    packaging {
+        jniLibs {
+            pickFirsts.add("**/liblitertlm_jni.so")
+            useLegacyPackaging = false
+        }
+    }
 }
 
 kotlin {
@@ -79,4 +87,8 @@ dependencies {
     implementation("androidx.webkit:webkit:1.14.0")
     implementation("androidx.browser:browser:1.9.0")
     implementation("androidx.core:core-splashscreen:1.0.1")
+    // Gemma.AI: modelli linguistici sul telefono (stesso motore di Google AI Edge Gallery)
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.1")
+    // LiteRT-LM porta una versione vecchia di androidx.fragment: si usa una recente (Activity Result API)
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
 }

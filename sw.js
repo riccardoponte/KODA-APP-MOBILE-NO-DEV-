@@ -7,7 +7,7 @@
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v143';
+const CACHE_VERSION = 'koda-v144';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 // Librerie, font e modelli OCR locali (cartella vendor/): cambiano solo quando si aggiorna una libreria.
@@ -40,6 +40,8 @@ const APP_SHELL = [
     './apps/scriba-icon.svg',
     './apps/scriba-worker.js',
     './apps/scriba-models.js',
+    './apps/gemma.html',
+    './apps/gemma-icon.svg',
     './apps/qradar-icon.svg',
     './apps/allenamento-icon.svg',
     './apps/allenamento/index.html',
@@ -202,6 +204,7 @@ self.addEventListener('fetch', (event) => {
             '/apps/scriba.html',
             '/apps/scriba-worker.js',
             '/apps/scriba-models.js',
+            '/apps/gemma.html',
             '/manifest.json'
         ].some(path => url.pathname.endsWith(path)) ||
         url.pathname.includes('/apps/allenamento/')

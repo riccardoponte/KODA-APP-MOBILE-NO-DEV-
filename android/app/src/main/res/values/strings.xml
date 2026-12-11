@@ -7,4 +7,11 @@
     <string name="file_chooser_title">Scegli un file</string>
     <string name="file_saved">File salvato</string>
     <string name="file_save_error">Impossibile salvare il file</string>
+    <string name="llm_download_desc">Modello di intelligenza artificiale per Koda</string>
+    <string name="perm_title">Permesso disattivato</string>
+    <string name="perm_location">Koda non può usare la posizione perché il permesso è stato negato. Puoi attivarlo nelle impostazioni dell\'app, alla voce Autorizzazioni.</string>
+    <string name="perm_mic">Koda non può usare il microfono perché il permesso è stato negato. Puoi attivarlo nelle impostazioni dell\'app, alla voce Autorizzazioni.</string>
+    <string name="perm_camera">Koda non può usare la fotocamera perché il permesso è stato negato. Puoi attivarlo nelle impostazioni dell\'app, alla voce Autorizzazioni.</string>
+    <string name="perm_open">Apri impostazioni</string>
+    <string name="perm_cancel">Non ora</string>
 </resources>

@@ -640,6 +640,14 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
                     icon: '<img src="apps/scriba-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
                 }
                 ,{
+                    id: 'gemma',
+                    url: 'apps/gemma.html',
+                    iconUrl: 'apps/gemma-icon.svg',
+                    name: { it: 'Gemma.AI', en: 'Gemma.AI' },
+                    background: 'transparent',
+                    icon: '<img src="apps/gemma-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
+                }
+                ,{
                     id: 'allenamento',
                     url: 'apps/allenamento/index.html',
                     iconUrl: 'apps/allenamento-icon.svg',
