@@ -6,8 +6,7 @@
 <title>Gemma.AI · Koda</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="gemma-icon.svg" type="image/svg+xml">
-<!-- App "Gemma.AI" di Koda: chat con modelli linguistici che girano sul telefono (LiteRT-LM, lo stesso
-     motore di Google AI Edge Gallery). Il motore è nell'app Android di Koda: questa pagina gli parla
+<!-- App "Gemma.AI" di Koda: chat con modelli linguistici che girano sul telefono (motore LiteRT-LM). Il motore è nell'app Android di Koda: questa pagina gli parla
      tramite window.KodaApp.llm. Testo, foto, audio e file restano sul dispositivo. -->
 <style>
     :root {
@@ -229,7 +228,13 @@
     .modal-card h2 { margin: 0 0 6px; font-size: 18px; }
     .modal-card p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
     .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); opacity: 0; z-index: 70; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 700; transition: all .25s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
+    .toast { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 10px); opacity: 0; z-index: 70;
+        display: flex; align-items: center; gap: 8px; width: max-content; max-width: min(320px, calc(100% - 48px)); padding: 9px 14px; border-radius: 999px;
+        background: color-mix(in srgb, var(--card) 88%, transparent); color: var(--text); border: 1px solid rgba(255, 255, 255, .1);
+        backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+        font-size: 13px; font-weight: 600; line-height: 1.35; transition: opacity .2s, transform .2s; pointer-events: none; }
+    .toast::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: 0 0 auto; }
+    html.light .toast { border-color: var(--line); }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
     /* Animazione di apertura: un fumetto si riempie di "pensieri" */
@@ -375,7 +380,7 @@ const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let toastTimer = null;
-function toast(msg, ms = 2800) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms); }
+function toast(msg, ms = 2200) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms); }
 function askModal(title, text, yes, danger = false, no = T('Annulla', 'Cancel'), inputValue = null) {
     return new Promise(resolve => {
         $('modalTitle').textContent = title; $('modalText').textContent = text;
@@ -475,13 +480,13 @@ function newChat() {
 }
 // Chat in incognito: non viene salvata nella cronologia
 $('incognitoBtn').addEventListener('click', () => {
-    if (st.generating) { toast(T('Attendi la fine della risposta', 'Wait for the answer to finish')); return; }
+    if (st.generating) { toast(T('Attendi la risposta', 'Wait for the answer')); return; }
     incognito = !incognito; newChat(); showTab('chat');
-    toast(incognito ? T('Chat in incognito: non verrà salvata', 'Incognito chat: it will not be saved') : T('Chat normale', 'Regular chat'));
+    
 });
 function openChat(id) {
     const c = chats.find(x => x.id === id); if (!c) return;
-    if (st.generating) { toast(T('Attendi la fine della risposta', 'Wait for the answer to finish')); return; }
+    if (st.generating) { toast(T('Attendi la risposta', 'Wait for the answer')); return; }
     current = c; st.convFor = null; incognito = false; $('incognitoBtn').setAttribute('aria-pressed', 'false');
     $('chatTitle').textContent = c.title || 'Gemma.AI';
     renderThread(); renderChats(); closeDrawer();
@@ -703,8 +708,8 @@ function modelCaps() { const m = selectedModel(); return { image: !!m?.image, au
 function pickAttachment(kind) {
     closeMenu();
     const caps = modelCaps();
-    if (kind === 'image' && prefs.model && !caps.image) { toast(T('Questo modello non vede le immagini: scegli Gemma 4', 'This model cannot see images: choose Gemma 4')); return; }
-    if (kind === 'audio' && prefs.model && !caps.audio) { toast(T('Questo modello non ascolta l\'audio: scegli Gemma 4', 'This model cannot hear audio: choose Gemma 4')); return; }
+    if (kind === 'image' && prefs.model && !caps.image) { toast(T('Foto solo con Gemma 4', 'Photos need Gemma 4')); return; }
+    if (kind === 'audio' && prefs.model && !caps.audio) { toast(T('Audio solo con Gemma 4', 'Audio needs Gemma 4')); return; }
     ({ image: 'imgInput', audio: 'audInput', file: 'txtInput' })[kind] && $(({ image: 'imgInput', audio: 'audInput', file: 'txtInput' })[kind]).click();
 }
 const loadImg = url => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
@@ -721,7 +726,7 @@ async function imageToJpeg(file, max) {
 $('imgInput').addEventListener('change', async e => {
     const files = [...e.target.files]; e.target.value = '';
     for (const f of files) {
-        if (pending.filter(a => a.kind === 'image').length >= MAX_IMAGES) { toast(T(`Al massimo ${MAX_IMAGES} foto per messaggio`, `At most ${MAX_IMAGES} photos per message`)); break; }
+        if (pending.filter(a => a.kind === 'image').length >= MAX_IMAGES) { toast(T(`Massimo ${MAX_IMAGES} foto`, `Up to ${MAX_IMAGES} photos`)); break; }
         try { pending.push({ kind: 'image', data: await imageToJpeg(f, 1024), thumb: await imageToJpeg(f, 240) }); }
         catch (err) { toast(T('Immagine non leggibile', 'Unreadable image')); }
     }
@@ -747,11 +752,11 @@ async function audioToWav(blob) {
     return { data: btoa(s), seconds: secs, cut: decoded.duration > MAX_AUDIO_S + 0.5 };
 }
 async function addAudio(blob) {
-    if (pending.some(a => a.kind === 'audio')) { toast(T('Un solo audio per messaggio', 'One audio per message')); return; }
+    if (pending.some(a => a.kind === 'audio')) { toast(T('Un audio per volta', 'One audio at a time')); return; }
     try {
         const a = await audioToWav(blob);
         pending.push({ kind: 'audio', data: a.data, seconds: a.seconds });
-        if (a.cut) toast(T('Gemma ascolta al massimo 30 secondi: ho tenuto l\'inizio. Per audio lunghi usa Scriba.AI.', 'Gemma listens to at most 30 seconds: I kept the beginning. For long audio use Scriba.AI.'), 5000);
+        if (a.cut) toast(T('Audio ridotto ai primi 30 s', 'Audio trimmed to 30 s'));
         renderPending();
     } catch (e) { toast(T('Audio non leggibile', 'Unreadable audio')); }
 }
@@ -775,14 +780,14 @@ async function addPdf(f) {
     text = text.trim();
     if (text.replace(/\s/g, '').length >= 80) {
         const truncated = text.length > MAX_FILE_CHARS || pagesRead < pdf.numPages;
-        if (truncated) { text = text.slice(0, MAX_FILE_CHARS); toast(T(`PDF lungo: Gemma legge le prime pagine (circa 6.000 caratteri su ${pdf.numPages} pagine).`, `Long PDF: Gemma reads the first pages (about 6,000 characters of ${pdf.numPages} pages).`), 5000); }
+        if (truncated) { text = text.slice(0, MAX_FILE_CHARS); toast(T('PDF lungo: leggo le prime pagine', 'Long PDF: reading the first pages')); }
         pending.push({ kind: 'file', name: f.name, text, truncated });
         renderPending(); return;
     }
     // Nessun testo: è una scansione
-    if (!modelCaps().image && prefs.model) { toast(T('Questo PDF è una scansione: per leggerlo serve Gemma 4, che vede le immagini', 'This PDF is a scan: reading it needs Gemma 4, which can see images'), 5000); return; }
+    if (!modelCaps().image && prefs.model) { toast(T('PDF scansionato: serve Gemma 4', 'Scanned PDF: needs Gemma 4')); return; }
     const room = MAX_IMAGES - pending.filter(a => a.kind === 'image').length;
-    if (room <= 0) { toast(T(`Al massimo ${MAX_IMAGES} immagini per messaggio`, `At most ${MAX_IMAGES} images per message`)); return; }
+    if (room <= 0) { toast(T(`Massimo ${MAX_IMAGES} immagini`, `Up to ${MAX_IMAGES} images`)); return; }
     for (let n = 1; n <= Math.min(pdf.numPages, room); n++) {
         const page = await pdf.getPage(n), vp0 = page.getViewport({ scale: 1 });
         const render = async max => {
@@ -794,7 +799,7 @@ async function addPdf(f) {
         };
         pending.push({ kind: 'image', data: await render(1024), thumb: await render(240) });
     }
-    toast(T(`PDF senza testo: mando a Gemma ${Math.min(pdf.numPages, room)} pagine come immagini`, `PDF without text: sending ${Math.min(pdf.numPages, room)} pages to Gemma as images`), 4500);
+    toast(T('PDF letto come immagini', 'PDF read as images'));
     renderPending();
 }
 $('txtInput').addEventListener('change', async e => {
@@ -806,7 +811,7 @@ $('txtInput').addEventListener('change', async e => {
         // Per i CSV si tengono intestazione e prime righe intere
         const cut = text.lastIndexOf('\n', MAX_FILE_CHARS);
         text = text.slice(0, cut > MAX_FILE_CHARS * 0.6 ? cut : MAX_FILE_CHARS);
-        toast(T('File lungo: Gemma ne legge solo l\'inizio (circa 6.000 caratteri).', 'Long file: Gemma reads only the beginning (about 6,000 characters).'), 5000);
+        toast(T('File lungo: leggo l\'inizio', 'Long file: reading the start'));
     }
     pending.push({ kind: 'file', name: f.name, text, truncated });
     renderPending();
@@ -816,7 +821,7 @@ $('txtInput').addEventListener('change', async e => {
 let rec = null, recChunks = [], recTimer = null, recStart = 0;
 async function toggleRecord() {
     if (rec) { rec.stop(); return; }
-    if (prefs.model && !modelCaps().audio) { toast(T('Questo modello non ascolta l\'audio: scegli Gemma 4', 'This model cannot hear audio: choose Gemma 4')); return; }
+    if (prefs.model && !modelCaps().audio) { toast(T('Audio solo con Gemma 4', 'Audio needs Gemma 4')); return; }
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
     catch (e) { micDenied(); return; }
@@ -830,7 +835,7 @@ async function toggleRecord() {
         if (blob.size) addAudio(blob);
     };
     rec.start(); recStart = Date.now(); $('micBtn').classList.add('rec');
-    toast(T('Registro… tocca di nuovo per fermare (max 30 s)', 'Recording… tap again to stop (max 30 s)'));
+    toast(T('Registro… (max 30 s)', 'Recording… (max 30 s)'));
     recTimer = setTimeout(() => rec?.stop(), MAX_AUDIO_S * 1000);
 }
 async function micDenied() {
@@ -895,14 +900,14 @@ function historyFor(messages) {
     return out;
 }
 async function ensureReady() {
-    if (!NATIVE) { toast(T('Gemma.AI funziona nell\'app Android di Koda', 'Gemma.AI works in the Koda Android app'), 4000); return false; }
+    if (!NATIVE) { toast(T('Apri Gemma.AI dall\'app Koda', 'Open Gemma.AI from the Koda app')); return false; }
     const m = selectedModel();
-    if (!m || m.state !== 'ready') { openModels(); toast(T('Scegli e scarica un modello', 'Choose and download a model')); return false; }
+    if (!m || m.state !== 'ready') { openModels(); toast(T('Scarica un modello', 'Download a model')); return false; }
     if (st.loaded !== m.id) {
         st.loading = m.id; renderModelChip();
         call('load', { id: m.id, backend: prefs.backend });
         try { await waitFor(['loaded', 'error'], 240000); }
-        catch (e) { st.loading = null; renderModelChip(); toast(T('Il modello non è partito: prova "CPU" nelle impostazioni o un modello più leggero', 'The model did not start: try "CPU" in settings or a lighter model'), 6000); return false; }
+        catch (e) { st.loading = null; renderModelChip(); toast(T('Avvio non riuscito: prova la CPU', 'Start failed: try the CPU'), 3500); return false; }
     }
     return true;
 }
@@ -910,7 +915,7 @@ async function ensureConversation(history) {
     if (st.convFor === current.id) return true;
     call('reset', { system: prefs.system, history, temperature: prefs.temperature ?? undefined });
     try { await waitFor(['ready', 'error'], 60000); st.convFor = current.id; return true; }
-    catch (e) { toast(T('Non riesco ad aprire la conversazione', 'Cannot open the conversation')); return false; }
+    catch (e) { toast(T('Conversazione non avviata', 'Conversation not started')); return false; }
 }
 let answer = null, t0 = 0, firstTokenAt = 0;
 async function sendMessage(regen = false) {
@@ -960,7 +965,7 @@ function onDone(stopped) {
 }
 function onNativeError(d) {
     if (d.code === 'space') {
-        toast(T(`Spazio insufficiente: servono ${fmtGB(d.needBytes)}, liberi ${fmtGB(d.freeBytes)}`, `Not enough space: ${fmtGB(d.needBytes)} needed, ${fmtGB(d.freeBytes)} free`), 6000);
+        toast(T(`Spazio insufficiente: servono ${fmtGB(d.needBytes)}`, `Not enough space: ${fmtGB(d.needBytes)} needed`), 3500);
         return;
     }
     if (d.code === 'generate' && answer) {
@@ -1015,7 +1020,7 @@ function renderModels() {
             const prog = m.state === 'downloading' || m.state === 'paused' ? `<div class="progress"><i style="width:${Math.round((m.done || 0) / m.bytes * 100)}%"></i></div><p class="note" style="margin:6px 0 0">${m.state === 'paused' ? T('In pausa (in attesa di rete o Wi-Fi)', 'Paused (waiting for network or Wi-Fi)') : `${fmtGB(m.done || 0)} / ${fmtGB(m.bytes)} · ${T('continua anche se chiudi l\'app', 'continues even if you close the app')}`}</p>` : '';
             return `<div class="model${sel ? ' sel' : ''}"><div class="model-top"><div class="txt"><b>${esc(m.name)}</b><div class="desc">${esc(MODEL_INFO[m.id]?.desc || '')}</div><div class="tags">${tags}</div></div></div>${prog}<div class="actions">${actions}</div></div>`;
         }).join('') || `<p class="note">${T('Carico l\'elenco…', 'Loading the list…')}</p>`}
-        <p class="note">${T('I modelli Gemma 4 sono di Google (licenza Apache 2.0); Qwen2.5 è di Alibaba (Apache 2.0). Sono gli stessi di Google AI Edge Gallery.', 'Gemma 4 models are by Google (Apache 2.0 license); Qwen2.5 is by Alibaba (Apache 2.0). They are the same as in Google AI Edge Gallery.')}</p>`;
+        <p class="note">${T('I modelli Gemma 4 sono di Google (licenza Apache 2.0); Qwen2.5 è di Alibaba (Apache 2.0).', 'Gemma 4 models are by Google (Apache 2.0 license); Qwen2.5 is by Alibaba (Apache 2.0).')}</p>`;
 }
 document.addEventListener('click', async e => {
     const b = e.target.closest('#modelsBody [data-download], #modelsBody [data-use], #modelsBody [data-delete], #modelsBody [data-cancel]'); if (!b) return;
@@ -1066,7 +1071,7 @@ function renderPrefs() {
             <button type="button" class="btn" id="resetSys" style="width:100%;margin-top:16px">${T('Ripristina il testo consigliato', 'Restore the recommended text')}</button>`;
         let t = null;
         $('sysField').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { prefs.system = e.target.value.trim(); savePrefs(); st.convFor = null; }, 400); });
-        $('resetSys').addEventListener('click', () => { prefs.system = DEFAULT_SYSTEM; savePrefs(); st.convFor = null; $('sysField').value = DEFAULT_SYSTEM; toast(T('Testo consigliato ripristinato', 'Recommended text restored')); });
+        $('resetSys').addEventListener('click', () => { prefs.system = DEFAULT_SYSTEM; savePrefs(); st.convFor = null; $('sysField').value = DEFAULT_SYSTEM; toast(T('Ripristinato', 'Restored')); });
         return;
     }
     if (settingsPage === 'processor') {
@@ -1078,7 +1083,7 @@ function renderPrefs() {
             $('backendSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
             prefs.backend = b.dataset.v; savePrefs(); st.convFor = null;
             if (st.loaded) call('unload');      // si riavvia con il nuovo processore al prossimo messaggio
-            toast(b.dataset.v === 'cpu' ? T('Userò la CPU', 'I will use the CPU') : T('Userò la scheda grafica', 'I will use the GPU'));
+            
         });
         return;
     }
@@ -1114,7 +1119,7 @@ function renderPrefs() {
         body.innerHTML = `${sub(T('Informazioni', 'About'))}
             <div class="group"><div class="srow" style="cursor:default"><span class="lbl">Gemma.AI</span><span class="val">Koda ${esc(window.KodaApp?.version || 'web')}</span></div>
             <div class="srow" style="cursor:default"><span class="lbl">${T('Motore', 'Engine')}</span><span class="val">LiteRT-LM</span></div></div>
-            <p class="note">${T('I modelli girano interamente sul telefono: le chat, le foto, gli audio e i documenti non lasciano il dispositivo. Gemma 4 è di Google (licenza Apache 2.0), Qwen2.5 di Alibaba (Apache 2.0). Sono gli stessi modelli di Google AI Edge Gallery. Le risposte possono contenere errori.', 'Models run entirely on the phone: chats, photos, audio and documents never leave the device. Gemma 4 is by Google (Apache 2.0 license), Qwen2.5 by Alibaba (Apache 2.0). They are the same models as in Google AI Edge Gallery. Answers may contain mistakes.')}</p>`;
+            <p class="note">${T('I modelli girano interamente sul telefono: le chat, le foto, gli audio e i documenti non lasciano il dispositivo. Gemma 4 è di Google (licenza Apache 2.0), Qwen2.5 di Alibaba (Apache 2.0). Le risposte possono contenere errori.', 'Models run entirely on the phone: chats, photos, audio and documents never leave the device. Gemma 4 is by Google (Apache 2.0 license), Qwen2.5 by Alibaba (Apache 2.0). Answers may contain mistakes.')}</p>`;
         return;
     }
     // Pagina principale
@@ -1152,7 +1157,7 @@ $('prefsBody').addEventListener('click', async e => {
     const sp = b.dataset.sp;
     if (sp === 'models' || sp === 'history') { showTab(sp); return; }
     if (sp === 'clear') {
-        if (!chats.length) { toast(T('Non ci sono chat da eliminare', 'There are no chats to delete')); return; }
+        if (!chats.length) { toast(T('Nessuna chat', 'No chats')); return; }
         if (!(await askModal(T('Eliminare tutte le chat?', 'Delete all chats?'), T('Non si possono recuperare.', 'They cannot be recovered.'), T('Elimina', 'Delete'), true))) return;
         chats = []; saveChats(); newChat(); renderPrefs(); toast(T('Chat eliminate', 'Chats deleted'));
         return;
