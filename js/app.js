@@ -656,11 +656,45 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
                     icon: '<img src="apps/allenamento-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
                 }
             ];
+            // Lavoro in corso nella mini-app (conversione Doc2MD, trascrizione Scriba.AI):
+            // chiudendo l'app la pagina non si distrugge, resta nascosta e finisce il lavoro.
+            const kodaAppFrame = () => document.querySelector('#koda-app-window iframe');
+            const kodaAppIsBusy = () => {
+                const frame = kodaAppFrame();
+                if (!frame) return false;
+                try { return typeof frame.contentWindow?.kodaBusy === 'function' && !!frame.contentWindow.kodaBusy(); } catch (error) { return false; }
+            };
+            // Pastiglia dei lavori in corso, visibile anche con la mini-app chiusa
+            const kodaJobChip = (text, keep = false, onTap = null) => {
+                let chip = document.getElementById('koda-job-chip');
+                if (!chip) {
+                    chip = document.createElement('div');
+                    chip.id = 'koda-job-chip';
+                    chip.style.cssText = 'position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:9000;display:block;padding:9px 15px;border-radius:999px;background:var(--Koda-accent, #4c8dff);color:#fff;font:600 12.5px/1.3 system-ui,-apple-system,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100% - 24px);text-align:center;';
+                    document.body.appendChild(chip);
+                }
+                chip.textContent = text;
+                chip.style.pointerEvents = onTap ? 'auto' : 'none';
+                chip.style.cursor = onTap ? 'pointer' : 'default';
+                chip.onclick = onTap ? () => { hideKodaJobChip(); onTap(); } : null;
+                clearTimeout(chip._hide);
+                if (!keep) chip._hide = setTimeout(() => chip.remove(), 2600);
+                return chip;
+            };
+            const hideKodaJobChip = () => document.getElementById('koda-job-chip')?.remove();
             const closeKodaApp = (fromHistory = false, iframeDepth = 0) => {
                 const windowEl = document.getElementById('koda-app-window');
                 if (!windowEl) return;
-                windowEl.classList.remove('is-open');
-                setTimeout(() => windowEl.remove(), 260);
+                if (kodaAppIsBusy()) {
+                    // Continua a lavorare in background: niente animazione di chiusura, si nasconde soltanto
+                    windowEl.classList.remove('is-open');
+                    windowEl.style.display = 'none';
+                    windowEl.dataset.parked = '1';
+                    kodaJobChip(currentLanguage === 'it' ? 'Lavoro in corso: continua in background…' : 'Working: it goes on in the background…', true);
+                } else {
+                    windowEl.classList.remove('is-open');
+                    setTimeout(() => windowEl.remove(), 260);
+                }
                 if (!fromHistory && history.state?.kodaApp) {
                     const steps = Math.max(1, Number(iframeDepth || 0) + 1);
                     ignoreNextPopstate = true;
@@ -671,13 +705,35 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
             };
             const openKodaApp = (appId, sourceEl) => {
                 const app = KODA_MINI_APPS.find(item => item.id === appId);
-                if (!app || document.getElementById('koda-app-window')) return;
+                if (!app) return;
+                let openWindow = document.getElementById('koda-app-window');
+                if (openWindow) {
+                    // Una mini-app chiusa ma ancora al lavoro: se è la stessa si riapre (con i risultati),
+                    // se è un'altra si aspetta la fine del lavoro
+                    if (openWindow.dataset.parked === '1' && openWindow.dataset.appId === appId) {
+                        openWindow.style.display = '';
+                        delete openWindow.dataset.parked;
+                        delete openWindow.dataset.jobDone;
+                        hideKodaJobChip();
+                        requestAnimationFrame(() => requestAnimationFrame(() => openWindow.classList.add('is-open')));
+                        if (window.triggerHaptic) window.triggerHaptic('light');
+                        return;
+                    }
+                    if (openWindow.dataset.parked === '1' && openWindow.dataset.jobDone === '1') {
+                        openWindow.remove(); hideKodaJobChip(); openWindow = null;
+                    } else if (openWindow.dataset.parked === '1') {
+                        kodaJobChip(currentLanguage === 'it' ? 'Attendi: un lavoro è ancora in corso' : 'Wait: a job is still running');
+                        return;
+                    }
+                    if (openWindow) return;
+                }
                 const it = currentLanguage === 'it';
                 const windowEl = document.createElement('div');
                 windowEl.id = 'koda-app-window';
                 windowEl.setAttribute('role', 'dialog');
                 windowEl.setAttribute('aria-modal', 'true');
                 windowEl.setAttribute('aria-label', app.name[it ? 'it' : 'en']);
+                windowEl.dataset.appId = app.id;
                 // L'app "esce" dall'icona toccata.
                 const rect = sourceEl?.getBoundingClientRect?.();
                 if (rect) windowEl.style.transformOrigin = `${rect.left + rect.width / 2}px ${rect.top + rect.height / 2}px`;
@@ -692,7 +748,26 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
             };
             window.openKodaApp = openKodaApp;
             window.addEventListener('message', event => {
-                if (event.origin === location.origin && event.data?.type === 'koda-close-app') {
+                if (event.origin !== location.origin) return;
+                // Avanzamento e fine di un lavoro che continua con la mini-app nascosta
+                if (event.data?.type === 'koda-app-progress') { kodaJobChip(event.data.text || 'Lavoro in corso…', true); return; }
+                if (event.data?.type === 'koda-app-done') {
+                    const parked = document.getElementById('koda-app-window');
+                    if (parked?.dataset.parked === '1') {
+                        // I risultati restano: la mini-app si riapre con dentro il lavoro finito
+                        parked.dataset.jobDone = '1';
+                        const parkedId = parked.dataset.appId;
+                        kodaJobChip((event.data.text || 'Fatto') + (currentLanguage === 'it' ? ' · tocca per aprire' : ' · tap to open'), true, () => openKodaApp(parkedId));
+                        setTimeout(() => {
+                            const still = document.getElementById('koda-app-window');
+                            if (still?.dataset.parked === '1' && still.dataset.jobDone === '1') { still.remove(); hideKodaJobChip(); }
+                        }, 10 * 60 * 1000);
+                    } else {
+                        kodaJobChip(event.data.text || 'Fatto');
+                    }
+                    return;
+                }
+                if (event.data?.type === 'koda-close-app') {
                     closeKodaApp(false, event.data.depth || 0);
                     // La mini-app chiede di tornare alla schermata delle app (es. icona "casa" di Gemma.AI)
                     if (event.data.goApps) setTimeout(() => {

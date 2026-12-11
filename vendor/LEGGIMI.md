@@ -13,12 +13,12 @@ sono copiati qui e pubblicati insieme al sito. Restano esterni solo i contenuti
 | `pdf-lib/` | pdf-lib | 1.17.1 | MIT | CraftPDF |
 | `pdfjs/` | PDF.js (pdfjs-dist) | 4.10.38 | Apache-2.0 | CraftPDF, Doc2MD |
 | `onnxruntime-web/` | ONNX Runtime Web (solo WASM) | 1.20.1 | MIT | Doc2MD (OCR) |
-| `ppocr-v5/` | Modelli PaddleOCR v5 (ogkalu/ppocr-v5-onnx) | — | Apache-2.0 | Doc2MD (OCR) |
+| `ppocr-v6/` | Modelli PaddleOCR PP-OCRv6 small (det + rec, dizionario da 18.708 caratteri) | — | Apache-2.0 | Doc2MD (OCR) |
 | `qrcode-generator/` | qrcode-generator | 1.4.4 | MIT | QRadar |
 | `zxing/` | ZXing (@zxing/library) | 0.21.3 | Apache-2.0 | QRadar |
 | `imagetracerjs/` | ImageTracer | 1.2.6 | Unlicense (pubblico dominio) | FrameLab (vettoriale SVG) |
 | `realesrgan/` | Real-ESRGAN realesr-general-x4v3 (convertito in ONNX) | 0.2.5.0 | BSD-3-Clause | FrameLab (Migliora con l'AI) |
-| `transformers/` | Transformers.js (con ONNX Runtime Web JSEP) | 3.8.1 | Apache-2.0 | Scriba.AI (il modello, Whisper small italiano di Litus AI, Apache-2.0, si scarica da Hugging Face al primo uso) |
+| `transformers/` | Transformers.js (con ONNX Runtime Web JSEP) | 3.8.1 | Apache-2.0 | Scriba.AI (il modello, Whisper large-v3-turbo di OpenAI, Apache-2.0, si scarica da Hugging Face al primo uso) |
 
 ## Aggiornare una libreria
 

@@ -18,7 +18,7 @@ Koda AI è una progressive web app (PWA) statica per scoprire, confrontare e sal
   - **CraftPDF** (`apps/craftpdf.html`): unisce PDF e foto, riordina le pagine, aggiunge firma e filigrana, con storico dei PDF creati.
   - **FrameLab** (`apps/framelab.html`): ridimensiona e converte immagini (con ingrandimento AI Real-ESRGAN), le trasforma in SVG, crea icone e favicon, codifica in Base64 ed estrae i fotogrammi dai video (ZIP o PDF).
   - **QRadar** (`apps/qradar.html`): legge QR e codici a barre dalla fotocamera o da una foto (con ricerca dei prodotti su Open Food Facts) e crea QR code personalizzati.
-  - **Scriba.AI** (`apps/scriba.html`): registra o carica audio e video e li trascrive con Whisper (small italiano oppure large-v3-turbo, a scelta nelle impostazioni); testo modificabile con i tempi, esportazione TXT e sottotitoli SRT.
+  - **Scriba.AI** (`apps/scriba.html`): registra o carica audio e video e li trascrive con Whisper large-v3-turbo; testo modificabile con i tempi, esportazione TXT e sottotitoli SRT.
   - **Gemma.AI** (`apps/gemma.html`): chat con modelli linguistici che girano sul telefono (Gemma 4 E2B/E4B, Qwen2.5 1.5B) tramite LiteRT-LM nell'app Android; legge foto, audio fino a 30 secondi, PDF, CSV e testi. Ha cronologia, chat in incognito e impostazioni proprie.
   - **Allen.AI** (`apps/allenamento/`): schede di allenamento, timer di recupero, storico con grafici e diario alimentare con scanner di codici a barre.
 - **Impostazioni** (ingranaggio in alto a destra): profilo, lingua, tema, aspetto, barra di navigazione, tutorial e privacy, ognuna nella sua schermata.
@@ -89,7 +89,7 @@ I record di notizie legacy i cui campi `title` e `content` sono stringhe continu
 
 Preferenze, libreria, cronologia e chat restano sul dispositivo. File, foto, audio e documenti elaborati dalle mini-app non vengono mai caricati su un server. Librerie, font e modelli piccoli sono ospitati insieme all'app (`vendor/`), senza CDN esterni.
 
-Le uniche richieste di rete servono per la shell dell'app, il catalogo Firestore e i video. I modelli più grandi si scaricano una sola volta da Hugging Face, la fonte ufficiale, e restano sul telefono: i modelli di Scriba.AI (Whisper small italiano di Litus AI e Whisper large-v3-turbo di OpenAI, Apache-2.0) e i modelli di Gemma.AI (Gemma 4 di Google e Qwen2.5 di Alibaba, Apache-2.0). Da Hugging Face passa solo il modello, mai i dati dell'utente.
+Le uniche richieste di rete servono per la shell dell'app, il catalogo Firestore e i video. I modelli più grandi si scaricano una sola volta da Hugging Face, la fonte ufficiale, e restano sul telefono: il modello di Scriba.AI (Whisper large-v3-turbo di OpenAI, Apache-2.0) e i modelli di Gemma.AI (Gemma 4 di Google e Qwen2.5 di Alibaba, Apache-2.0). Da Hugging Face passa solo il modello, mai i dati dell'utente.
 
 ## Distribuzione
 
@@ -115,7 +115,7 @@ Koda AI is a static progressive web app (PWA) to discover, compare and save arti
   - **CraftPDF** (`apps/craftpdf.html`): merges PDFs and photos, reorders pages, adds signature and watermark, with a history of created PDFs.
   - **FrameLab** (`apps/framelab.html`): resizes and converts images (with Real-ESRGAN AI upscaling), turns them into SVG, creates icons and favicons, encodes Base64 and extracts frames from videos (ZIP or PDF).
   - **QRadar** (`apps/qradar.html`): reads QR codes and barcodes from the camera or a photo (with product lookup on Open Food Facts) and creates custom QR codes.
-  - **Scriba.AI** (`apps/scriba.html`): records or uploads audio and video and transcribes them with Whisper (Italian small or large-v3-turbo, you choose in the settings); editable text with timestamps, TXT and SRT subtitle export.
+  - **Scriba.AI** (`apps/scriba.html`): records or uploads audio and video and transcribes them with Whisper large-v3-turbo,; editable text with timestamps, TXT and SRT subtitle export.
   - **Gemma.AI** (`apps/gemma.html`): chat with language models running on the phone (Gemma 4 E2B/E4B, Qwen2.5 1.5B) through LiteRT-LM in the Android app; reads photos, audio up to 30 seconds, PDF, CSV and text. It has history, incognito chats and its own settings.
   - **Allen.AI** (`apps/allenamento/`): training plans, rest timer, history with charts and a food diary with barcode scanner.
 - **Settings** (gear at the top right): profile, language, theme, appearance, navigation bar, tutorial and privacy, each on its own screen.
@@ -186,7 +186,7 @@ Legacy news records whose `title` and `content` are strings remain supported.
 
 Preferences, library, history and chats stay on the device. Files, photos, audio and documents processed by the mini-apps are never uploaded to any server. Libraries, fonts and small models are hosted with the app (`vendor/`), with no external CDN.
 
-The only network requests are for the app shell, the Firestore catalog and videos. Larger models are downloaded once from Hugging Face, the official source, and stay on the phone: the Scriba.AI models (Litus AI's Italian Whisper small and OpenAI's Whisper large-v3-turbo, Apache-2.0) and the Gemma.AI models (Google's Gemma 4 and Alibaba's Qwen2.5, Apache-2.0). Only the model comes from Hugging Face, never the user's data.
+The only network requests are for the app shell, the Firestore catalog and videos. Larger models are downloaded once from Hugging Face, the official source, and stay on the phone: the Scriba.AI model (OpenAI's Whisper large-v3-turbo, Apache-2.0) and the Gemma.AI models (Google's Gemma 4 and Alibaba's Qwen2.5, Apache-2.0). Only the model comes from Hugging Face, never the user's data.
 
 ## Deployment
 

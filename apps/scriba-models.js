@@ -5,20 +5,9 @@
 export const MODEL_CACHE = 'scriba-models-v1';
 const VENDOR = new URL('../vendor/', import.meta.url).href;
 
-// Due modelli, scaricati solo quando servono (Apache-2.0):
-// - Whisper small addestrato sull'italiano da Litus AI (veloce, 406 MB)
-// - Whisper large-v3-turbo di OpenAI (più preciso, multilingua, 759 MB)
+// Un solo modello (Apache-2.0): Whisper large-v3-turbo di OpenAI, 759 MB in int4.
 // Sono file ONNX di onnx-community: girano nel browser, quindi anche su iPhone.
 export const MODELS = [
-    {
-        key: 'whisper-small-ita',
-        name: 'Whisper small italiano',
-        id: 'onnx-community/whisper-small-ita-ONNX',
-        prefix: 'https://huggingface.co/onnx-community/whisper-small-ita-ONNX/',
-        mb: 406,
-        dtype: { encoder_model: 'q8', decoder_model_merged: 'q8' },
-        files: ['resolve/main/onnx/encoder_model_quantized.onnx', 'resolve/main/onnx/decoder_model_merged_quantized.onnx']
-    },
     {
         key: 'whisper-large-v3-turbo',
         name: 'Whisper large-v3-turbo',

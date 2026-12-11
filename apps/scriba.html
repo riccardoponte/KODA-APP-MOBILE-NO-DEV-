@@ -135,7 +135,8 @@
     .empty { text-align: center; padding: 30px 20px; border-radius: 18px; border: 1px dashed var(--line); color: var(--muted); }
     .empty svg { width: 44px; height: 44px; color: var(--accent); opacity: .85; }
 
-    .modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.6); }
+    /* Sopra il foglio delle impostazioni: eliminare un modello deve restare possibile */
+    .modal { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.6); }
     .modal-card { width: min(100%, 380px); padding: 20px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0,0,0,.5); }
     .modal-card h2 { margin: 0 0 6px; font-size: 18px; }
     .modal-card p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
@@ -400,7 +401,6 @@ const LANGS = [
 const prefs = (() => { try { return JSON.parse(store('scriba-prefs') || '{}'); } catch (e) { return {}; } })();
 const savePrefs = () => { try { localStorage.setItem('scriba-prefs', JSON.stringify(prefs)); } catch (e) { /* noop */ } };
 prefs.lang ||= LANG === 'en' ? 'english' : 'italian';
-prefs.model ||= 'whisper-small-ita';
 if (prefs.times === undefined) prefs.times = true;
 $('langSel').innerHTML = LANGS.map(([v, it, en]) => `<option value="${v}"${v === prefs.lang ? ' selected' : ''}>${T(it, en)}</option>`).join('');
 $('langSel').addEventListener('change', e => { prefs.lang = e.target.value; savePrefs(); });
@@ -411,17 +411,14 @@ $('langSel').addEventListener('change', e => { prefs.lang = e.target.value; save
 const MODEL_CACHE = 'scriba-models-v1';
 const VENDOR = new URL('../vendor/', location.href).href;
 const ENGINE_URL = VENDOR + 'transformers/ort-wasm-simd-threaded.jsep.wasm';
-// Due modelli ONNX (Apache-2.0). Girano nel browser con WebAssembly: funzionano identici
-// nell'app Android e aprendo Scriba dal link, anche su iPhone.
+// Un solo modello (Apache-2.0): Whisper large-v3-turbo, lo stesso del computer, in versione ONNX.
+// Gira nel browser con WebAssembly: funziona identico nell'app Android e aprendo Scriba dal link, anche su iPhone.
 const MODEL_LIST = [
-    { key: 'whisper-small-ita', name: T('Whisper small italiano', 'Italian small Whisper'),
-      desc: T('Veloce e leggero. Addestrato su riunioni e telefonate in italiano (Litus AI)', 'Fast and light. Trained on Italian meetings and calls (Litus AI)'), mb: 406,
-      prefix: 'https://huggingface.co/onnx-community/whisper-small-ita-ONNX/', main: ['resolve/main/onnx/encoder_model_quantized.onnx', 'resolve/main/onnx/decoder_model_merged_quantized.onnx'] },
-    { key: 'whisper-large-v3-turbo', name: T('Whisper large-v3-turbo', 'Whisper large-v3-turbo'),
-      desc: T('Lo stesso modello del computer: più preciso e multilingua, ma lento e pesante. Serve un telefono con molta memoria', 'The same model as on the desktop: more accurate and multilingual, but slow and heavy. It needs a phone with a lot of memory'), mb: 759,
+    { key: 'whisper-large-v3-turbo', name: 'Whisper large-v3-turbo',
+      desc: T('Il modello del computer, adattato al browser: preciso e multilingua. È pesante (759 MB) e serve un telefono con molta memoria', 'The desktop model, fitted to the browser: accurate and multilingual. It is heavy (759 MB) and needs a phone with a lot of memory'), mb: 759,
       prefix: 'https://huggingface.co/onnx-community/whisper-large-v3-turbo/', main: ['resolve/main/onnx/encoder_model_q4.onnx', 'resolve/main/onnx/decoder_model_merged_q4.onnx'] }
 ];
-if (!MODEL_LIST.some(m => m.key === prefs.model)) prefs.model = 'whisper-small-ita';
+prefs.model = 'whisper-large-v3-turbo';
 const modelState = {};   // key -> 'ok' | 'missing' | 'downloading'
 let dlWorker = null, dlKey = null;
 const openModelCache = () => caches.open(MODEL_CACHE);
@@ -631,7 +628,12 @@ $('micBtn').addEventListener('click', () => { if (working) return; recording ? s
 // ---------------------------------------------------------------------------
 // Trascrizione (Whisper in un worker)
 // ---------------------------------------------------------------------------
-let worker = null, job = 0, segments = [], openId = null;
+let worker = null, job = 0, segments = [], openId = null, ticker = 0, chunkStart = 0, lastPost = 0;
+// Koda chiude la mini-app solo quando il lavoro è finito: così la trascrizione continua
+window.kodaBusy = () => working || !!dlKey;
+const notifyParent = (type, text) => {
+    try { if (parent !== window) parent.postMessage({ type, text }, location.origin); } catch (error) { /* fuori da Koda */ }
+};
 async function transcribe() {
     if (!current.blob || working) return;
     working = true; keepAwake(true);
@@ -645,6 +647,12 @@ async function transcribe() {
     catch (e) { finishWork(); toast(T('Non riesco a leggere l\'audio di questo file', 'Cannot read the audio of this file')); $('audioBox').hidden = false; $('recBox').hidden = false; $('progBox').hidden = true; return; }
     current.duration = audio.length / SR;
     if (!worker) worker = new Worker('scriba-worker.js', { type: 'module' });
+    chunkStart = 0;
+    clearInterval(ticker);
+    ticker = setInterval(() => {
+        if ($('progBox').hidden) { clearInterval(ticker); return; }
+        if (chunkStart) $('progPct').textContent = T(`Sto ascoltando… ${Math.round((Date.now() - chunkStart) / 1000)} s`, `Listening… ${Math.round((Date.now() - chunkStart) / 1000)} s`);
+    }, 1000);
     const haveModel = modelState[prefs.model] === 'ok';
     $('progText').textContent = haveModel ? T('Carico il modello dal telefono…', 'Loading the model from the phone…') : T('Scarico il modello (solo la prima volta)…', 'Downloading the model (first time only)…');
     if (!haveModel) navigator.storage?.persist?.().catch(() => {});
@@ -659,7 +667,15 @@ async function transcribe() {
             } else if (m.stage === 'progress') {
                 bar.classList.toggle('indet', m.done === 0);
                 bar.firstElementChild.style.width = `${Math.round(m.done / m.total * 100)}%`;
-                $('progPct').textContent = m.total > 1 ? `${m.done}/${m.total}` : '';
+                chunkStart = m.done === 0 ? (chunkStart || Date.now()) : 0;
+                const pct = Math.round(m.done / m.total * 100);
+                $('progPct').textContent = `${pct}%`;
+                if (Date.now() - lastPost > 900) {
+                    lastPost = Date.now();
+                    const tail = m.segments.length ? m.segments[m.segments.length - 1].text.slice(-90) : '';
+                    notifyParent('koda-app-progress', T(`${pct}% · ${fmtClock(m.done / m.total * current.duration)} di ${fmtClock(current.duration)}${tail ? ' · ' + tail : ''}`,
+                        `${pct}% · ${fmtClock(m.done / m.total * current.duration)} of ${fmtClock(current.duration)}${tail ? ' · ' + tail : ''}`));
+                }
                 const left = m.done ? Math.round(m.elapsed / m.done * (m.total - m.done) / 1000) : 0;
                 $('progText').textContent = m.done === 0 ? T('Ascolto e trascrivo…', 'Listening and transcribing…')
                     : T(`Trascritto ${fmtClock(Math.min(current.duration, m.done / m.total * current.duration))} di ${fmtClock(current.duration)}${left > 3 ? ` · manca circa ${fmtClock(left)}` : ''}`,
@@ -686,12 +702,13 @@ async function transcribe() {
         toast(T('Non ho sentito parole in questo audio', 'No speech found in this audio'));
         return;
     }
+    notifyParent('koda-app-done', T('Trascrizione finita', 'Transcription finished'));
     const item = { id: Date.now(), title: current.name || T('Trascrizione', 'Transcription'), date: Date.now(), duration: current.duration, lang: prefs.lang, model: prefs.model, segments };
     upsert(item); openId = item.id;
     showResult(item, true);
     toast(T(`Fatto in ${fmtClock((performance.now() - t0) / 1000)}`, `Done in ${fmtClock((performance.now() - t0) / 1000)}`));
 }
-function finishWork() { working = false; keepAwake(false); }
+function finishWork() { working = false; keepAwake(false); clearInterval(ticker); chunkStart = 0; }
 $('goBtn').addEventListener('click', transcribe);
 $('stopBtn').addEventListener('click', () => {
     if (worker) { worker.terminate(); worker = null; }

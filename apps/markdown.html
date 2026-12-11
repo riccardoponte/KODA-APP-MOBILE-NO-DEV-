@@ -404,16 +404,11 @@ document.getElementById('sheetClose').setAttribute('aria-label', TEXT.close);
 // ---------------------------------------------------------------------------
 const PDFJS_URL = new URL('../vendor/pdfjs/pdf.min.mjs', location.href).href;
 const PDFJS_WORKER_URL = new URL('../vendor/pdfjs/pdf.worker.min.mjs', location.href).href;
-// PaddleOCR v5 (PP-OCRv5 Mobile ONNX — rilevamento DBNet + riconoscimento Latino 32 lingue, incl. italiano e inglese)
+// PaddleOCR PP-OCRv6 small (ONNX — rilevamento DBNet + riconoscimento con dizionario unificato, incl. italiano e inglese)
 const ORT_WASM_BASE = new URL('../vendor/onnxruntime-web/', location.href).href;
 const ORT_WASM_URL = ORT_WASM_BASE + 'ort.wasm.min.js';
 const OCR_CACHE_NAME = 'koda-ocr-models-v2';
-const OCR_MODEL_BASE = new URL('../vendor/ppocr-v5/', location.href).href;
-const OCR_DET_URL = OCR_MODEL_BASE + 'ch_PP-OCRv5_mobile_det.onnx';
-const OCR_REC_URL = OCR_MODEL_BASE + 'latin_PP-OCRv5_rec_mobile_infer.onnx';
-const OCR_DICT_URL = OCR_MODEL_BASE + 'ppocrv5_latin_dict.txt';
 // PP-OCRv6 small: i modelli della versione desktop di MarkItDown (dizionario unificato di 18.708 caratteri).
-// Sono i più precisi; se non si caricano si torna a PP-OCRv5.
 const OCR_V6_BASE = new URL('../vendor/ppocr-v6/', location.href).href;
 const OCR_V6_DET_URL = OCR_V6_BASE + 'det.onnx';
 const OCR_V6_REC_URL = OCR_V6_BASE + 'rec.onnx';
@@ -510,19 +505,13 @@ const getOcrEngine = (onStatus) => ocrEnginePromise ||= (async () => {
     window.ort.env.wasm.simd = true;
     window.ort.env.logLevel = 'error';
 
-    // Prima PP-OCRv6 small (quello dell'app desktop): soglie di DBNet come nel suo det.yml
-    const v6 = { maskThresh: 0.2, boxScore: 0.45, unclipRatio: 1.4, detMaxSide: OCR_DET_MAX_SIDE };
-    try {
-        return await createOcrEngine({ det: OCR_V6_DET_URL, rec: OCR_V6_REC_URL, dict: OCR_V6_DICT_URL }, v6, onStatus);
-    } catch (error) {
-        console.warn('[Doc2MD] PP-OCRv6 non disponibile, uso PP-OCRv5:', error);
-    }
-    const v5 = { maskThresh: 0.3, boxScore: 0.5, unclipRatio: 1.6, detMaxSide: 1280 };
-    return createOcrEngine({ det: OCR_DET_URL, rec: OCR_REC_URL, dict: OCR_DICT_URL }, v5, onStatus);
+    // PP-OCRv6 small (quello dell'app desktop): soglie di DBNet come nel suo det.yml
+    const params = { maskThresh: 0.2, boxScore: 0.45, unclipRatio: 1.4, detMaxSide: OCR_DET_MAX_SIDE };
+    return createOcrEngine({ det: OCR_V6_DET_URL, rec: OCR_V6_REC_URL, dict: OCR_V6_DICT_URL }, params, onStatus);
 })().catch(error => { ocrEnginePromise = null; throw error; });
 
 // Carica l'immagine a colori su un canvas (gestendo EXIF e trasparenze).
-// A differenza di Tesseract, PP-OCRv5 lavora direttamente su immagini a colori (anche in tema scuro).
+// A differenza di Tesseract, PP-OCRv6 lavora direttamente su immagini a colori (anche in tema scuro).
 async function sourceToCanvas(source) {
     let bitmap;
     if (source instanceof HTMLCanvasElement) {
@@ -547,7 +536,7 @@ async function sourceToCanvas(source) {
     return canvas;
 }
 
-// Fase 1: rilevamento righe di testo con DBNet (PP-OCRv5 Mobile Det)
+// Fase 1: rilevamento righe di testo con DBNet (PP-OCRv6 small det)
 async function detectTextBoxes(engine, srcCanvas) {
     const W = srcCanvas.width; const H = srcCanvas.height;
     const longSide = Math.max(W, H);
@@ -657,7 +646,7 @@ async function detectTextBoxes(engine, srcCanvas) {
     return kept;
 }
 
-// Fase 2: riconoscimento di una singola riga/riquadro con PP-OCRv5 Latin Mobile Rec
+// Fase 2: riconoscimento di una singola riga/riquadro con PP-OCRv6 small rec
 async function recognizeTextBox(engine, srcCanvas, box, cropCanvas) {
     const isVertical = box.h > box.w * 1.8 && box.h > 40;
     const cropW = isVertical ? box.h : box.w;
@@ -1384,6 +1373,12 @@ function renderMarkdown(md) {
 const items = [];
 let seq = 0;
 let running = false;
+// La mini-app può continuare a convertire anche quando Koda la chiude: Koda la nasconde
+// e mostra l'avanzamento. La pagina chiede di restare chiusa finché c'è lavoro.
+window.kodaBusy = () => running;
+const notifyParent = (type, text) => {
+    try { if (parent !== window) parent.postMessage({ type, text }, location.origin); } catch (error) { /* fuori da Koda */ }
+};
 const list = document.getElementById('list');
 const toast = message => {
     const el = document.getElementById('toast');
@@ -1494,14 +1489,18 @@ function render() {
 async function processQueue() {
     if (running) return;
     running = true;
+    const pending = items.filter(i => i.state === 'queued').length;
+    let finished = 0;
     try {
         for (const item of items) {
             if (item.state !== 'queued') continue;
             item.state = 'busy'; item.progress = ''; render();
+            notifyParent('koda-app-progress', `${item.file.name} · ${finished + 1}/${pending}`);
             let lastRender = 0;
             try {
                 const result = await convertDocumentToMarkdown(item.file, message => {
                     item.progress = message;
+                    notifyParent('koda-app-progress', `${finished + 1}/${pending} · ${item.file.name} · ${message}`);
                     const now = Date.now();
                     // Aggiorna solo il testo di stato: ricostruire la scheda la farebbe lampeggiare
                     if (now - lastRender > 250) {
@@ -1518,11 +1517,13 @@ async function processQueue() {
                 item.state = 'error';
                 item.error = error?.message && error.message.length < 80 ? error.message : (LANG === 'it' ? 'file non leggibile' : 'unreadable file');
             }
+            finished++;
             render();
         }
     } finally {
         running = false;
         render();
+        notifyParent('koda-app-done', LANG === 'it' ? 'Conversione finita' : 'Conversion finished');
     }
 }
 
