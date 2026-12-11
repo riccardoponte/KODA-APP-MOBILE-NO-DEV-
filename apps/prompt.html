@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Prompt.AI · Koda</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="prompt-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../vendor/fonts/montserrat.css">
+<!-- App "Prompt.AI" di Koda (ottimizzatore di prompt): trasforma una richiesta grezza in un prompt strutturato (7 punti, compatto o per immagini)
+     usando i modelli di Gemma.AI che girano sul telefono (motore LiteRT-LM dell'app Android, window.KodaApp.llm).
+     Contiene anche una libreria di prompt pronti e i prompt salvati. Nulla lascia il dispositivo. -->
+<style>
+    :root {
+        --bg: #121212; --card: #1c1c1e; --card-2: #2a2a2d; --text: #f2f2f2; --muted: #a1a1a6;
+        --line: rgba(255, 255, 255, .09); --accent: #1DB954; --accent-ink: #04140a; --danger: #ef6b6b; color-scheme: dark;
+    }
+    html.light { --bg: #f5f5f7; --card: #ffffff; --card-2: #ececef; --text: #1c1c1e; --muted: #6e6e73; --line: rgba(0, 0, 0, .08); color-scheme: light; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; height: 100%; }
+    html { background: var(--bg); }
+    body::before { content: ''; position: fixed; inset: -6%; z-index: -1; pointer-events: none;
+        background: radial-gradient(120% 80% at 50% 40%, rgba(18, 18, 18, .55), rgba(10, 10, 10, .9) 75%), url('../images/sfondo-koda.webp') center / cover no-repeat;
+        filter: blur(3px) saturate(1.08); animation: kenburns 40s ease-in-out infinite; }
+    html.light body::before { background-image: radial-gradient(120% 80% at 50% 40%, rgba(245, 245, 247, .55), rgba(245, 245, 247, .88) 75%), url('../images/sfondo-koda.webp'); }
+    @keyframes kenburns { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08) translate(-1%, 1%); } }
+    @media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
+    body { background: transparent; color: var(--text); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; display: flex; flex-direction: column; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    svg.i { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .mont, h1, h2, .sp-name { font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    /* Barra in alto */
+    .topbar { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 12px; }
+    .rbtn { width: 46px; height: 46px; flex: 0 0 auto; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .1); display: grid; place-items: center; cursor: pointer; color: var(--text);
+        background: color-mix(in srgb, var(--card) 72%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+    html.light .rbtn { border-color: var(--line); }
+    .rbtn svg { width: 22px; height: 22px; }
+    .top-mid { flex: 1; min-width: 0; display: flex; justify-content: center; }
+    .model-chip { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 8px 13px; border-radius: 999px; border: 0; cursor: pointer;
+        background: color-mix(in srgb, var(--card) 60%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: var(--text); font-size: 12.5px; font-weight: 700; }
+    .model-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: 0 0 auto; }
+    .model-chip .dot.on { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .model-chip .dot.busy { background: #f5b942; animation: blink 1s infinite; }
+    .model-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    @keyframes blink { 50% { opacity: .35; } }
+    .top-spacer { width: 46px; flex: 0 0 auto; }
+
+    /* Riquadro centrale */
+    .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 30px 30px 0 0; overflow: hidden;
+        background: color-mix(in srgb, var(--bg) 62%, transparent); border: 1px solid rgba(255, 255, 255, .08); border-bottom: 0;
+        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+    html.light .panel { border-color: var(--line); }
+    .view { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; animation: in .2s ease both; }
+    @keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .pad { max-width: 680px; width: 100%; margin: 0 auto; padding: 22px 16px 28px; }
+    h1 { margin: 0 0 4px; font-size: 26px; font-weight: 900; letter-spacing: -.6px; line-height: 1.15; }
+    h1 span { color: var(--accent); }
+    .lead { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+    h2 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -.2px; }
+
+    /* Campo della richiesta */
+    .box { border-radius: 22px; background: color-mix(in srgb, var(--card) 85%, transparent); border: 1px solid var(--line); padding: 4px; }
+    .box textarea { width: 100%; min-height: 128px; max-height: 40vh; resize: none; border: 0; outline: 0; background: none; padding: 14px 14px 6px; font-size: 15.5px; line-height: 1.5; }
+    .box textarea::placeholder { color: var(--muted); }
+    .box-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px 8px 14px; color: var(--muted); font-size: 12px; }
+    .ghost-btn { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 6px 8px; border-radius: 10px; font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; }
+    .ghost-btn svg { width: 16px; height: 16px; }
+
+    .opt-label { margin: 16px 2px 8px; font-size: 12px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+    .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+    .seg button { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--line);
+        background: color-mix(in srgb, var(--card) 70%, transparent); cursor: pointer; text-align: left; }
+    .seg button b { font-size: 13.5px; }
+    .seg button small { color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+    .seg button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+    .seg.small button { flex: 0 0 auto; padding: 8px 14px; border-radius: 999px; }
+
+    .go { width: 100%; margin-top: 18px; display: flex; align-items: center; justify-content: center; gap: 9px; padding: 15px; border: 0; border-radius: 999px; cursor: pointer;
+        background: var(--accent); color: var(--accent-ink); font-size: 16px; font-weight: 800; box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 30%, transparent); transition: transform .15s; }
+    .go:active { transform: scale(.98); }
+    .go:disabled { opacity: .5; box-shadow: none; }
+    .go.stop { background: var(--card-2); color: var(--text); box-shadow: none; }
+    .go svg { width: 20px; height: 20px; }
+
+    /* Risultato */
+    .result { margin-top: 20px; border-radius: 22px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); background: color-mix(in srgb, var(--card) 88%, transparent); overflow: hidden; animation: in .25s ease both; }
+    .result-head { display: flex; align-items: center; gap: 8px; padding: 13px 16px; border-bottom: 1px solid var(--line); }
+    .result-head svg { color: var(--accent); }
+    .result-head .meta { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 600; }
+    .result-body { padding: 14px 16px 6px; font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; word-wrap: break-word; }
+    .result-body .sec { display: block; margin: 12px 0 3px; font-weight: 800; font-size: 12.5px; letter-spacing: .5px; color: var(--accent); }
+    .result-body .sec:first-child { margin-top: 0; }
+    .result-body .ph { background: color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 5px; padding: 0 3px; }
+    .caret { display: inline-block; width: 8px; height: 16px; margin-left: 2px; vertical-align: -3px; background: var(--accent); border-radius: 2px; animation: blink 1s infinite; }
+    .thinking { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13.5px; padding: 4px 0 10px; }
+    .thinking i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: bounce 1.2s infinite; }
+    .thinking i:nth-child(2) { animation-delay: .15s; } .thinking i:nth-child(3) { animation-delay: .3s; }
+    @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-5px); opacity: 1; } }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 14px; }
+    .chip-btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-2); cursor: pointer; font-size: 13px; font-weight: 700; }
+    .chip-btn svg { width: 16px; height: 16px; }
+    .chip-btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+    .note { margin: 12px 2px 0; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--card) 70%, transparent); border: 1px solid var(--line); color: var(--muted); font-size: 13px; display: flex; gap: 10px; align-items: flex-start; }
+    .note svg { color: var(--accent); margin-top: 1px; }
+    .note b { color: var(--text); }
+    .note button { margin-top: 8px; }
+
+    /* Libreria */
+    .search { display: flex; align-items: center; gap: 8px; padding: 0 14px; height: 46px; border-radius: 999px; background: color-mix(in srgb, var(--card) 85%, transparent); border: 1px solid var(--line); margin-bottom: 12px; }
+    .search svg { color: var(--muted); }
+    .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 15px; }
+    .cats { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 14px; padding: 0 16px; }
+    .cats::-webkit-scrollbar { display: none; }
+    .cats button { flex: 0 0 auto; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 70%, transparent); cursor: pointer; font-size: 13px; font-weight: 700; }
+    .cats button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: transparent; }
+    .cards { display: grid; gap: 10px; }
+    .card { border-radius: 20px; border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 85%, transparent); padding: 14px 15px 10px; animation: in .2s ease both; }
+    .card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .tag { font-size: 10.5px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: var(--accent); }
+    .card h3 { margin: 0 0 6px; font-size: 15.5px; font-weight: 800; }
+    .card p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+    .card.open p { -webkit-line-clamp: unset; color: var(--text); }
+    .card-actions { display: flex; gap: 4px; margin: 8px -6px 0; }
+    .card-actions button { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 7px 8px; border-radius: 10px; font-size: 12.5px; font-weight: 700; }
+    .card-actions button svg { width: 16px; height: 16px; }
+    .card-actions button.acc { color: var(--accent); }
+    .card-actions .grow { flex: 1; }
+    .empty { text-align: center; color: var(--muted); padding: 40px 20px; font-size: 14px; }
+    .empty svg { width: 42px; height: 42px; color: var(--accent); opacity: .8; margin-bottom: 8px; }
+
+    /* Schede in basso */
+    .tabs { flex: 0 0 auto; display: flex; justify-content: space-around; gap: 4px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+        background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+    .tabs button { flex: 1; max-width: 110px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 0; border-radius: 22px; background: none; color: var(--muted); cursor: pointer; font-size: 10.5px; font-weight: 700; }
+    .tabs button svg { width: 24px; height: 24px; }
+    .tabs button.active { background: var(--card-2); color: var(--text); }
+    .tabs button.active svg { color: var(--accent); }
+
+    /* Finestra di conferma e avvisi */
+    .modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, .55); animation: fade .15s ease both; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    .modal-card { width: min(100%, 380px); padding: 20px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0, 0, 0, .5); }
+    .modal-card h2 { margin: 0 0 6px; font-size: 18px; }
+    .modal-card p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+    .modal-card input { width: 100%; margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card-2); outline: 0; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn { padding: 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-2); cursor: pointer; font-weight: 800; }
+    .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+    .btn.danger { background: var(--danger); color: #fff; border-color: transparent; }
+    .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 10px); opacity: 0; z-index: 70;
+        display: flex; align-items: center; gap: 8px; width: max-content; max-width: min(320px, calc(100% - 48px)); padding: 9px 14px; border-radius: 999px;
+        background: color-mix(in srgb, var(--card) 88%, transparent); color: var(--text); border: 1px solid rgba(255, 255, 255, .1);
+        backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+        font-size: 13px; font-weight: 600; line-height: 1.35; transition: opacity .2s, transform .2s; pointer-events: none; }
+    .toast::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: 0 0 auto; }
+    html.light .toast { border-color: var(--line); }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Animazione di apertura: il riquadro del prompt si disegna, la scintilla lo "ottimizza" */
+    #splash { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+        background: radial-gradient(80% 60% at 50% 40%, color-mix(in srgb, var(--accent) 20%, var(--bg)), var(--bg) 70%); transition: opacity .35s ease; }
+    #splash.out { opacity: 0; pointer-events: none; }
+    .sp-logo { width: 112px; height: 112px; overflow: visible; }
+    .sp-box { fill: none; stroke: var(--text); stroke-width: 3.2; stroke-linejoin: round; stroke-dasharray: 200; stroke-dashoffset: 200; animation: draw .8s .1s ease forwards; }
+    .sp-line { fill: var(--text); transform-box: fill-box; transform-origin: left center; transform: scaleX(0); animation: grow .45s ease forwards; }
+    .sp-line.l1 { animation-delay: .55s; } .sp-line.l2 { animation-delay: .7s; }
+    .sp-s { fill: var(--accent); transform-box: fill-box; transform-origin: center; transform: scale(0) rotate(-120deg); animation: spark .7s .85s cubic-bezier(.2, 1.4, .4, 1) forwards; filter: drop-shadow(0 0 8px var(--accent)); }
+    .sp-name { font-size: 26px; font-weight: 900; letter-spacing: -.5px; animation: in .5s .9s ease both; }
+    .sp-name span { color: var(--accent); }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes grow { to { transform: scaleX(1); } }
+    @keyframes spark { to { transform: scale(1) rotate(0); } }
+    @media (prefers-reduced-motion: reduce) { .sp-box, .sp-line, .sp-s, .sp-name { animation: none; stroke-dashoffset: 0; transform: none; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+    <button type="button" class="rbtn" id="appBack" aria-label="Torna alle app di Koda"><svg class="i" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></button>
+    <div class="top-mid"><button type="button" class="model-chip" id="modelChip"><span class="dot" id="modelDot"></span><span id="modelName"></span></button></div>
+    <div class="top-spacer"></div>
+</header>
+
+<main class="panel">
+    <!-- Ottimizza -->
+    <section class="view" id="view-optimize">
+        <div class="pad">
+            <h1 class="mont" id="optTitle">Prompt<span>.AI</span></h1>
+            <p class="lead" id="optLead">Scrivi cosa vuoi ottenere: Gemma lo trasforma in un prompt chiaro e completo, pronto per qualsiasi AI.</p>
+            <div class="box">
+                <textarea id="input" maxlength="4000" placeholder="Es. scrivi una lettera di Babbo Natale per mio figlio"></textarea>
+                <div class="box-foot"><span id="count">0 / 4000</span><button type="button" class="ghost-btn" id="clearBtn" hidden><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span id="clearLabel">Cancella</span></button></div>
+            </div>
+            <div class="opt-label" id="styleLabel">Tipo di prompt</div>
+            <div class="seg" id="styleSeg"></div>
+            <div class="opt-label" id="langLabel">Lingua del prompt</div>
+            <div class="seg small" id="langSeg"></div>
+            <button type="button" class="go" id="goBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/></svg><span id="goLabel">Ottimizza</span></button>
+            <div id="engineNote"></div>
+            <div id="result"></div>
+        </div>
+    </section>
+
+    <!-- Libreria -->
+    <section class="view" id="view-library" hidden>
+        <div class="pad">
+            <h1 class="mont" id="libTitle">Libreria</h1>
+            <p class="lead" id="libLead">Prompt pronti da completare: copiali, salvali o fai migliorare a Gemma.</p>
+            <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="libSearch" type="search" placeholder="Cerca un prompt"></label>
+            <div class="cats" id="cats"></div>
+            <div class="cards" id="libCards"></div>
+        </div>
+    </section>
+
+    <!-- Salvati -->
+    <section class="view" id="view-saved" hidden>
+        <div class="pad">
+            <h1 class="mont" id="savedTitle">I miei prompt</h1>
+            <p class="lead" id="savedLead">I prompt che hai ottimizzato o salvato dalla libreria. Restano solo su questo dispositivo.</p>
+            <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="savedSearch" type="search" placeholder="Cerca nei tuoi prompt"></label>
+            <div class="cards" id="savedCards"></div>
+        </div>
+    </section>
+</main>
+
+<nav class="tabs" role="tablist">
+    <button type="button" class="active" data-tab="optimize"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/><path d="M19 17l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span id="tabOpt">Ottimizza</span></button>
+    <button type="button" data-tab="library"><svg class="i" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span id="tabLib">Libreria</span></button>
+    <button type="button" data-tab="saved"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span id="tabSaved">Salvati</span></button>
+</nav>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true">
+    <div class="modal-card"><h2 id="modalTitle"></h2><p id="modalText"></p><input id="modalInput" hidden>
+        <div class="modal-actions"><button type="button" class="btn" id="modalNo"></button><button type="button" class="btn primary" id="modalYes"></button></div>
+    </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div id="splash" aria-hidden="true">
+    <svg class="sp-logo" viewBox="0 0 64 64">
+        <path class="sp-box" d="M40 21.5H11.5v26h41V35"/>
+        <rect class="sp-line l1" x="20" y="29" width="17" height="4.5" rx="2.25"/>
+        <rect class="sp-line l2" x="20" y="37" width="11" height="4.5" rx="2.25"/>
+        <path class="sp-s" d="M48 7l2.8 6.9L57.5 16.6l-6.7 2.8L48 26l-2.8-6.6L38.5 16.6l6.7-2.7z"/>
+    </svg>
+    <div class="sp-name">Prompt<span>.AI</span></div>
+</div>
+<script>
+    (function () {
+        var sp = document.getElementById('splash');
+        var fast = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        setTimeout(function () { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 400); }, fast ? 120 : 1650);
+    })();
+</script>
+<script src="prompt-library.js"></script>
+<script>
+"use strict";
+// ---------------------------------------------------------------------------
+// Tema, colore e lingua: quelli di Koda (e il colore scelto in Gemma.AI, se c'è)
+// ---------------------------------------------------------------------------
+const store = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+const LANG = store('koda-lang') === 'en' ? 'en' : 'it';
+document.documentElement.lang = LANG;
+const T = (it, en) => (LANG === 'en' ? en : it);
+const gemmaPrefs = () => { try { return JSON.parse(store('gemma-prefs') || '{}'); } catch (e) { return {}; } };
+const applyTheme = () => document.documentElement.classList.toggle('light', store('koda-theme') === 'light');
+const applyAccent = () => {
+    const color = gemmaPrefs().accent || store('koda-accent-color') || '#1DB954';
+    const full = color.replace('#', '').replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3');
+    const [r, g, b] = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16) / 255);
+    document.documentElement.style.setProperty('--accent', color);
+    document.documentElement.style.setProperty('--accent-ink', (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.55 ? '#0b0b0b' : '#ffffff');
+};
+applyTheme(); applyAccent();
+window.addEventListener('storage', e => {
+    if (e.key === 'koda-theme') applyTheme();
+    if (e.key === 'koda-accent-color' || e.key === 'gemma-prefs') applyAccent();
+    if (e.key === 'koda-lang') location.reload();
+});
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.type === 'koda-theme') applyTheme(); });
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+let toastTimer = null;
+function toast(msg, ms = 2200) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms); }
+function askModal(title, text, yes, danger = false, inputValue = null) {
+    return new Promise(resolve => {
+        $('modalTitle').textContent = title; $('modalText').textContent = text; $('modalText').hidden = !text;
+        $('modalInput').hidden = inputValue === null;
+        if (inputValue !== null) { $('modalInput').value = inputValue; setTimeout(() => { $('modalInput').focus(); $('modalInput').select(); }, 50); }
+        $('modalYes').textContent = yes; $('modalNo').textContent = T('Annulla', 'Cancel');
+        $('modalYes').className = 'btn ' + (danger ? 'danger' : 'primary');
+        $('modal').hidden = false;
+        const done = v => { $('modal').hidden = true; $('modalYes').onclick = $('modalNo').onclick = null; resolve(v && inputValue !== null ? $('modalInput').value : v); };
+        $('modalYes').onclick = () => done(true); $('modalNo').onclick = () => done(false);
+    });
+}
+async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); toast(T('Prompt copiato', 'Prompt copied')); }
+    catch (e) {
+        try { const clip = window.median?.clipboard || window.parent?.median?.clipboard; if (!clip) throw e; clip.set({ data: text }); toast(T('Prompt copiato', 'Prompt copied')); }
+        catch (_) { toast(T('Copia non riuscita', 'Copy failed')); }
+    }
+}
+function shareText(text) { if (navigator.share) navigator.share({ text }).catch(() => {}); else copyText(text); }
+
+// Testi dell'interfaccia in inglese
+if (LANG === 'en') {
+    const en = {
+        optLead: 'Describe what you want: Gemma turns it into a clear, complete prompt, ready for any AI.', clearLabel: 'Clear', styleLabel: 'Prompt type', langLabel: 'Prompt language',
+        goLabel: 'Optimize', libTitle: 'Library', libLead: 'Ready-made prompts to fill in: copy them, save them or let Gemma improve them.', savedTitle: 'My prompts',
+        savedLead: 'Prompts you optimized or saved from the library. They stay on this device only.', tabOpt: 'Optimize', tabLib: 'Library', tabSaved: 'Saved'
+    };
+    for (const [id, text] of Object.entries(en)) $(id).textContent = text;
+    $('input').placeholder = 'E.g. write a letter from Santa Claus to my son';
+    $('libSearch').placeholder = 'Search prompts'; $('savedSearch').placeholder = 'Search your prompts';
+    $('appBack').setAttribute('aria-label', 'Back to Koda apps');
+}
+
+// ---------------------------------------------------------------------------
+// Regole dell'ottimizzatore (le stesse del Prompt Optimizer storico di Koda) e stili di prompt
+// ---------------------------------------------------------------------------
+const SECTIONS = {
+    it: ['RUOLO', 'PUBBLICO', 'TIPO DI CONTENUTO', 'OBIETTIVO', 'TONO', 'VINCOLI', 'RIFERIMENTI'],
+    en: ['ROLE', 'AUDIENCE', 'CONTENT TYPE', 'OBJECTIVE', 'TONE', 'CONSTRAINTS', 'REFERENCES']
+};
+const RULES = {
+    structured: {
+        it: `Sei un esperto ingegnere di prompt. Analizza la richiesta dell'utente e ottimizzala secondo questi 7 parametri:
+
+1. RUOLO: identifica e migliora il ruolo/persona necessario
+2. PUBBLICO: definisci chiaramente il pubblico target
+3. TIPO DI CONTENUTO: specifica il tipo e il formato del contenuto
+4. OBIETTIVO: chiarisci l'obiettivo specifico e il risultato desiderato
+5. TONO: stabilisci il tono e lo stile appropriati
+6. VINCOLI: aggiungi vincoli e linee guida necessari
+7. RIFERIMENTI: includi contesto o esempi rilevanti
+
+Trasforma la richiesta grezza in un prompt altamente ottimizzato e professionale che genererà risultati superiori.
+Restituisci SOLO il prompt ottimizzato: nessuna spiegazione, introduzione o commento finale. Non fare domande e non svolgere il compito richiesto: scrivi solo il prompt.
+Usa esattamente questi titoli, ognuno su una riga: "1. RUOLO", "2. PUBBLICO", "3. TIPO DI CONTENUTO", "4. OBIETTIVO", "5. TONO", "6. VINCOLI", "7. RIFERIMENTI". Sotto ogni titolo scrivi un paragrafo di 1-3 frasi rivolte all'AI che eseguirà il prompt ("Agisci come…", "Redigi…", "Adotta un tono…").
+Non inventare nomi, date, numeri o fatti che l'utente non ha dato: dove servono usa un segnaposto tra parentesi quadre, per esempio [Nome del destinatario]. Non usare grassetto, asterischi o simboli markdown.`,
+        en: `You are an expert prompt engineer. Analyze the user's request and optimize it using these 7 parameters:
+
+1. ROLE: identify and improve the required role/persona
+2. AUDIENCE: clearly define the target audience
+3. CONTENT TYPE: specify the type and format of the content
+4. OBJECTIVE: clarify the specific goal and desired result
+5. TONE: set the appropriate tone and style
+6. CONSTRAINTS: add the necessary constraints and guidelines
+7. REFERENCES: include relevant context or examples
+
+Turn the raw request into a highly optimized, professional prompt that will produce superior results.
+Return ONLY the optimized prompt: no explanation, introduction or closing comment. Do not ask questions and do not perform the task: write only the prompt.
+Use exactly these headings, each on its own line: "1. ROLE", "2. AUDIENCE", "3. CONTENT TYPE", "4. OBJECTIVE", "5. TONE", "6. CONSTRAINTS", "7. REFERENCES". Under each heading write a paragraph of 1-3 sentences addressed to the AI that will run the prompt ("Act as…", "Write…", "Use a … tone").
+Do not invent names, dates, numbers or facts the user did not give: use a placeholder in square brackets where needed, for example [Recipient name]. Do not use bold, asterisks or markdown symbols.`
+    },
+    compact: {
+        it: `Sei un esperto ingegnere di prompt. Riscrivi la richiesta dell'utente come un unico prompt chiaro, completo e pronto da incollare in un assistente AI, in 1 o 2 paragrafi (massimo 120 parole).
+Il prompt deve indicare: il ruolo che l'AI deve assumere, il compito preciso, il contesto e il pubblico, il formato e la lunghezza del risultato, il tono e i vincoli principali.
+Restituisci SOLO il prompt: niente titoli, elenchi, spiegazioni o commenti. Non svolgere il compito. Dove mancano dati usa segnaposto tra parentesi quadre, per esempio [Argomento]. Non usare simboli markdown.`,
+        en: `You are an expert prompt engineer. Rewrite the user's request as a single clear, complete prompt ready to paste into an AI assistant, in 1 or 2 paragraphs (at most 120 words).
+The prompt must state: the role the AI should take, the precise task, the context and audience, the format and length of the result, the tone and the main constraints.
+Return ONLY the prompt: no headings, lists, explanations or comments. Do not perform the task. Use placeholders in square brackets for missing details, for example [Topic]. Do not use markdown symbols.`
+    },
+    image: {
+        it: `Sei un esperto di prompt per generatori di immagini (Midjourney, DALL·E, Stable Diffusion, Imagen). Trasforma la richiesta dell'utente in un prompt per immagini dettagliato: soggetto principale, azione, ambientazione, stile artistico o fotografico, composizione e inquadratura, luce, palette di colori, atmosfera, dettagli di qualità.
+Scrivi il prompt come un'unica frase descrittiva ricca, con elementi separati da virgole (40-80 parole). Poi, su una nuova riga, scrivi "Negativo:" seguito dagli elementi da evitare.
+Restituisci SOLO il prompt e la riga Negativo: nessuna spiegazione. Non inventare marchi o persone reali.`,
+        en: `You are an expert in prompts for image generators (Midjourney, DALL·E, Stable Diffusion, Imagen). Turn the user's request into a detailed image prompt: main subject, action, setting, artistic or photographic style, composition and framing, lighting, color palette, mood, quality details.
+Write the prompt as a single rich descriptive sentence with comma-separated elements (40-80 words). Then, on a new line, write "Negative:" followed by the elements to avoid.
+Return ONLY the prompt and the Negative line: no explanation. Do not invent real brands or people.`
+    }
+};
+// Esempio (one-shot) per lo stile a 7 punti: mostra il livello di dettaglio atteso
+const EXAMPLE_REQ = 'scrivi una lettera di babbo natale';
+const EXAMPLE_IT = `1. RUOLO
+Agisci come Babbo Natale in persona, il leggendario portatore di doni del Polo Nord, con una voce autentica, premurosa e piena di meraviglia, e con la cura narrativa di un autore esperto di letteratura per l'infanzia.
+
+2. PUBBLICO
+Il destinatario della lettera è [Nome del bambino/a], un bambino/a di [Età] anni che vive con entusiasmo la magia delle feste e attende con emozione la notte della Vigilia.
+
+3. TIPO DI CONTENUTO
+Redigi una lettera personalizzata in formato epistolare tradizionale: intestazione dal Polo Nord, saluto affettuoso, 3-4 paragrafi brevi e coinvolgenti, chiusura calorosa, firma di Babbo Natale e un breve P.S. giocoso.
+
+4. OBIETTIVO
+Creare un ricordo indimenticabile riconoscendo con sincerità i progressi e le buone azioni dell'anno (in particolare [1-2 traguardi o gesti gentili]) e incoraggiandolo con dolcezza a mantenere vivo il suo spirito generoso.
+
+5. TONO
+Adotta un tono caldo, gioioso, rassicurante e incantato, con un pizzico di allegra complicità, calibrato sull'età del destinatario ed evitando sfumature severe o moralistiche.
+
+6. VINCOLI
+Mantieni la lunghezza tra 200 e 300 parole, così che la lettura risulti fluida anche ad alta voce. Non promettere regali specifici e evita formule ripetitive o generiche.
+
+7. RIFERIMENTI
+Intreccia dettagli dell'immaginario del Polo Nord: il profumo dei biscotti di Mamma Natale, il grande libro dei bambini buoni, gli elfi tra fiocchi e carta colorata e le renne pronte al volo. Concludi richiamando la tradizione di lasciare latte, biscotti e qualche carota per le renne.`;
+function buildRequest(text, style, outLang) {
+    const it = LANG === 'it', langName = outLang === 'en' ? (it ? 'inglese' : 'English') : (it ? 'italiano' : 'Italian');
+    if (style === 'structured') {
+        return it
+            ? `ESEMPIO\nRichiesta: "${EXAMPLE_REQ}"\nPrompt ottimizzato:\n${EXAMPLE_IT}\n\nORA TOCCA A TE\nRichiesta: "${text}"\nScrivi solo il prompt ottimizzato per questa richiesta, in ${langName}, nei 7 punti con lo stesso livello di dettaglio dell'esempio${outLang === 'en' ? ' (titoli in inglese: 1. ROLE, 2. AUDIENCE, 3. CONTENT TYPE, 4. OBJECTIVE, 5. TONE, 6. CONSTRAINTS, 7. REFERENCES)' : ''}. Non svolgere il compito e non copiare i contenuti dell'esempio.`
+            : `EXAMPLE (in Italian, for the level of detail)\nRequest: "${EXAMPLE_REQ}"\nOptimized prompt:\n${EXAMPLE_IT}\n\nYOUR TURN\nRequest: "${text}"\nWrite only the optimized prompt for this request, in ${langName}, in the 7 points with the same level of detail as the example${outLang === 'it' ? ' (Italian headings: 1. RUOLO, 2. PUBBLICO, 3. TIPO DI CONTENUTO, 4. OBIETTIVO, 5. TONO, 6. VINCOLI, 7. RIFERIMENTI)' : ''}. Do not perform the task and do not copy the example's content.`;
+    }
+    return it
+        ? `Richiesta: "${text}"\nScrivi il prompt in ${langName}.`
+        : `Request: "${text}"\nWrite the prompt in ${langName}.`;
+}
+// Pulizia del risultato: niente introduzioni ("Ecco il prompt:"), titoli dei 7 punti uniformi, niente saluti finali
+function cleanResult(raw, style, outLang) {
+    let t = String(raw || '').replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/\r/g, '').trim();
+    t = t.replace(/^```[a-z]*\n?|```$/gim, '').trim();
+    t = t.replace(/^(?:ecco|here is|here's)[^\n]{0,80}:\s*\n+/i, '').trim();
+    t = t.replace(/\*\*/g, '').replace(/^#{1,4}\s*/gm, '');
+    if (style === 'structured') {
+        const labels = SECTIONS[outLang === 'en' ? 'en' : 'it'];
+        t = t.split('\n').map(line => {
+            const m = line.match(/^\s*([1-7])\s*[.)]\s*([^:\n]{2,40})(?::\s*(.*))?$/);
+            if (!m) return line;
+            const want = labels[+m[1] - 1], first = m[2].trim().toUpperCase().split(/\s+/)[0];
+            if (!want.startsWith(first.slice(0, 3))) return line;
+            return `${m[1]}. ${want}${m[3] ? `\n${m[3].trim()}` : ''}`;
+        }).join('\n');
+        // Dopo il paragrafo del punto 7 si taglia quello che il modello aggiunge ("Spero ti sia utile!")
+        const last = new RegExp(`(^|\\n)7\\. ${labels[6]}\\n`).exec(t);
+        if (last) {
+            const start = last.index + last[0].length, rest = t.slice(start), cut = rest.search(/\n\s*\n/);
+            if (cut > 0) t = t.slice(0, start + cut);
+        }
+    }
+    return t.replace(/\n{3,}/g, '\n\n').trim();
+}
+// Senza modello (sito web o nessun modello scaricato) si prepara una bozza a 7 punti da completare
+function draftWithoutModel(text, outLang) {
+    const en = outLang === 'en', L = SECTIONS[en ? 'en' : 'it'], req = text.trim().replace(/\s+/g, ' ');
+    const body = en ? [
+        `Act as an expert in [Field] with solid experience in tasks like this one.`,
+        `The result is meant for [Audience: who will read or use it], with [Level of knowledge] knowledge of the topic.`,
+        `Produce [Format: text, list, table, email…] of about [Length], well organized and ready to use.`,
+        `Goal: ${req}. The result must allow [Expected outcome].`,
+        `Use a [Tone: professional, friendly, persuasive…] tone, clear and natural.`,
+        `Do not invent data you do not have: use placeholders in square brackets. Avoid repetitions and generic phrases. [Other constraints]`,
+        `Context and examples to take into account: [Context, sources or examples].`
+    ] : [
+        `Agisci come un esperto di [Ambito] con solida esperienza in compiti come questo.`,
+        `Il risultato è destinato a [Pubblico: chi lo leggerà o userà], con conoscenza [Livello] dell'argomento.`,
+        `Produci [Formato: testo, elenco, tabella, email…] di circa [Lunghezza], ben organizzato e pronto da usare.`,
+        `Obiettivo: ${req}. Il risultato deve permettere di [Risultato atteso].`,
+        `Adotta un tono [Tono: professionale, cordiale, persuasivo…], chiaro e naturale.`,
+        `Non inventare dati che non hai: usa segnaposto tra parentesi quadre. Evita ripetizioni e frasi generiche. [Altri vincoli]`,
+        `Contesto ed esempi da considerare: [Contesto, fonti o esempi].`
+    ];
+    return L.map((h, i) => `${i + 1}. ${h}\n${body[i]}`).join('\n\n');
+}
+
+// ---------------------------------------------------------------------------
+// Motore: lo stesso di Gemma.AI (modelli scaricati lì), nell'app Android di Koda
+// ---------------------------------------------------------------------------
+const NATIVE = window.KodaApp?.llm || null;
+const st = { models: [], loaded: null, loading: null, supported: true, statusSeen: false };
+const waiters = [];
+let turn = 0, activeTurn = 0, collector = null;
+function waitFor(evs, timeout = 0) {
+    return new Promise((resolve, reject) => {
+        const w = { evs, resolve, reject }; waiters.push(w);
+        if (timeout) setTimeout(() => { const i = waiters.indexOf(w); if (i >= 0) { waiters.splice(i, 1); reject(new Error('timeout')); } }, timeout);
+    });
+}
+function call(op, o = {}) { NATIVE?.call(op, o); }
+NATIVE?.on(d => {
+    if (!d || d.kind !== 'llm') return;
+    if (d.gen != null && d.gen !== activeTurn) return;
+    switch (d.ev) {
+        case 'status': Object.assign(st, { models: d.models || [], loaded: d.loaded, supported: d.supported !== false, statusSeen: true }); renderChip(); renderEngineNote(); break;
+        case 'loading': st.loading = d.id; renderChip(); break;
+        case 'loaded': st.loading = null; st.loaded = d.id; renderChip(); break;
+        case 'token': collector?.add(d.text || ''); break;
+        case 'done': collector?.finish(!!d.stopped); break;
+        case 'error': if (collector && (d.code === 'generate' || d.code === 'noconversation')) collector.finish(false, true); break;
+    }
+    for (const w of waiters.slice()) if (w.evs.includes(d.ev)) { waiters.splice(waiters.indexOf(w), 1); d.ev === 'error' ? w.reject(Object.assign(new Error(d.code || 'error'), { data: d })) : w.resolve(d); }
+});
+const readyModels = () => st.models.filter(m => m.state === 'ready');
+// Il modello scelto in Gemma.AI; altrimenti il primo pronto, preferendo Gemma (scrive meglio)
+function pickModel() {
+    const ready = readyModels(), want = gemmaPrefs().model;
+    return ready.find(m => m.id === want) || ready.find(m => /^gemma/.test(m.id)) || ready[0] || null;
+}
+function renderChip() {
+    const m = pickModel();
+    $('modelDot').className = 'dot' + (st.loading ? ' busy' : m && st.loaded === m.id ? ' on' : '');
+    $('modelName').textContent = !NATIVE ? T('Bozza senza AI', 'Draft without AI')
+        : st.loading ? T('Avvio del modello…', 'Starting the model…')
+        : m ? m.name : T('Nessun modello', 'No model');
+}
+async function ensureModel() {
+    const m = pickModel();
+    if (!m) return null;
+    if (st.loaded !== m.id) {
+        st.loading = m.id; renderChip();
+        call('load', { id: m.id, backend: gemmaPrefs().backend || 'gpu' });
+        try { await waitFor(['loaded', 'error'], 240000); }
+        catch (e) { st.loading = null; renderChip(); toast(T('Avvio del modello non riuscito', 'The model did not start'), 3000); return null; }
+    }
+    return m;
+}
+// Apre Gemma.AI (per scaricare un modello o usare il prompt): dentro Koda si chiude questa app e si apre l'altra
+function openGemma(draft = '') {
+    if (draft) { try { localStorage.setItem('gemma-draft', draft); } catch (e) { /* noop */ } }
+    if (!IN_KODA) { location.href = 'gemma.html'; return; }
+    const hs = history.state || {}, depth = hs.pTab ? 1 : 0;
+    // È Koda ad aprire Gemma.AI dopo aver chiuso questa pagina (un timer qui sparirebbe con la pagina)
+    try { window.parent.postMessage({ type: 'koda-close-app', depth, openApp: 'gemma' }, location.origin); } catch (e) { /* noop */ }
+}
+function renderEngineNote() {
+    const box = $('engineNote');
+    if (!NATIVE) {
+        box.innerHTML = `<div class="note"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><div>${T('<b>Qui c\'è solo la bozza.</b> L\'ottimizzazione con l\'AI funziona nell\'app Android di Koda, con un modello di Gemma.AI: sul sito ricevi uno schema a 7 punti da completare.', '<b>Draft only here.</b> AI optimization works in the Koda Android app with a Gemma.AI model: on the website you get a 7-point template to fill in.')}</div></div>`;
+        return;
+    }
+    if (st.statusSeen && !st.supported) { box.innerHTML = `<div class="note"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><div>${T('Questo telefono non può usare i modelli di Gemma.AI: riceverai una bozza a 7 punti da completare.', 'This phone cannot run Gemma.AI models: you will get a 7-point draft to fill in.')}</div></div>`; return; }
+    if (st.statusSeen && !pickModel()) {
+        box.innerHTML = `<div class="note"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><div>${T('<b>Serve un modello di Gemma.AI.</b> Scaricalo una volta in Gemma.AI (consigliato Gemma 4 E2B): Prompt.AI userà lo stesso.', '<b>A Gemma.AI model is needed.</b> Download it once in Gemma.AI (Gemma 4 E2B recommended): Prompt.AI will use the same one.')}<br><button type="button" class="chip-btn primary" id="toGemma">${T('Apri Gemma.AI', 'Open Gemma.AI')}</button></div></div>`;
+        $('toGemma').onclick = () => openGemma();
+        return;
+    }
+    box.innerHTML = '';
+}
+$('modelChip').addEventListener('click', () => { if (NATIVE && !pickModel()) openGemma(); else if (!NATIVE) toast(T('L\'AI funziona nell\'app Android di Koda', 'AI works in the Koda Android app'), 2800); });
+
+// ---------------------------------------------------------------------------
+// Ottimizza
+// ---------------------------------------------------------------------------
+const STYLES = [
+    { id: 'structured', it: ['7 punti', 'Ruolo, pubblico, tono…'], en: ['7 points', 'Role, audience, tone…'] },
+    { id: 'compact', it: ['Compatto', 'Un paragrafo pronto'], en: ['Compact', 'One ready paragraph'] },
+    { id: 'image', it: ['Immagine', 'Per generatori di foto'], en: ['Image', 'For image generators'] }
+];
+const opts = (() => { try { return JSON.parse(store('prompt-optimizer-opts') || '{}'); } catch (e) { return {}; } })();
+opts.style ||= 'structured'; opts.lang ||= LANG;
+const saveOpts = () => { try { localStorage.setItem('prompt-optimizer-opts', JSON.stringify(opts)); } catch (e) { /* noop */ } };
+function renderOptions() {
+    $('styleSeg').innerHTML = STYLES.map(s => { const [t, d] = s[LANG]; return `<button type="button" data-style="${s.id}" aria-pressed="${opts.style === s.id}"><b>${t}</b><small>${d}</small></button>`; }).join('');
+    $('langSeg').innerHTML = [['it', 'Italiano'], ['en', 'English']].map(([id, name]) => `<button type="button" data-lang="${id}" aria-pressed="${opts.lang === id}">${name}</button>`).join('');
+}
+$('styleSeg').addEventListener('click', e => { const b = e.target.closest('[data-style]'); if (!b) return; opts.style = b.dataset.style; saveOpts(); renderOptions(); });
+$('langSeg').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (!b) return; opts.lang = b.dataset.lang; saveOpts(); renderOptions(); });
+const input = $('input');
+function onInput() {
+    $('count').textContent = `${input.value.length} / 4000`;
+    $('clearBtn').hidden = !input.value;
+    $('goBtn').disabled = !input.value.trim() && !busy;
+    try { localStorage.setItem('prompt-optimizer-draft', input.value); } catch (e) { /* noop */ }
+}
+input.addEventListener('input', onInput);
+$('clearBtn').addEventListener('click', () => { input.value = ''; onInput(); input.focus(); });
+
+let busy = false, stopAsked = false, current = null;   // current: { request, style, lang, text, raw, done, ai, savedId, secs }
+function formatResult(text, streaming) {
+    let html = esc(text)
+        .replace(/^([1-7])\. ([A-ZÀ-Ü][A-ZÀ-Ü ]{2,30})$/gm, '<span class="sec">$1. $2</span>')
+        .replace(/^(Negativo|Negative):/gm, '<span class="sec">$1</span>')
+        .replace(/\[([^\]\n]{1,60})\]/g, '<span class="ph">[$1]</span>');
+    html = html.replace(/<\/span>\n/g, '</span>');
+    return html + (streaming ? '<span class="caret"></span>' : '');
+}
+let paintQueued = false;
+function renderResult() {
+    if (paintQueued) return;
+    paintQueued = true;
+    requestAnimationFrame(() => {
+        paintQueued = false;
+        const r = current, box = $('result');
+        if (!r) { box.innerHTML = ''; return; }
+        const head = `<div class="result-head"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/></svg><h2>${r.ai === false ? T('Bozza da completare', 'Draft to fill in') : T('Prompt ottimizzato', 'Optimized prompt')}</h2><span class="meta">${r.done && r.secs ? `${r.secs} s` : ''}</span></div>`;
+        const existing = box.querySelector('.result-body');
+        if (existing && !r.done && box.dataset.mode === 'stream') {   // durante la scrittura si aggiorna solo il testo
+            existing.innerHTML = r.text ? formatResult(r.text, true) : `<div class="thinking"><i></i><i></i><i></i><span>${esc(r.status || '')}</span></div>`;
+            const v = $('view-optimize'); if (v.scrollHeight - v.scrollTop - v.clientHeight < 140) v.scrollTop = v.scrollHeight;
+            return;
+        }
+        box.dataset.mode = r.done ? 'done' : 'stream';
+        const body = `<div class="result-body">${r.text ? formatResult(r.text, !r.done) : `<div class="thinking"><i></i><i></i><i></i><span>${esc(r.status || '')}</span></div>`}</div>`;
+        const actions = r.done && r.text ? `<div class="actions">
+            <button type="button" class="chip-btn primary" data-act="copy"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>${T('Copia', 'Copy')}</button>
+            <button type="button" class="chip-btn" data-act="save"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>${r.savedId ? T('Salvato', 'Saved') : T('Salva', 'Save')}</button>
+            ${NATIVE ? `<button type="button" class="chip-btn" data-act="gemma"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>${T('Usa in Gemma.AI', 'Use in Gemma.AI')}</button>` : ''}
+            <button type="button" class="chip-btn" data-act="share"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>${T('Condividi', 'Share')}</button>
+            ${r.ai !== false ? `<button type="button" class="chip-btn" data-act="again"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5"/></svg>${T('Rigenera', 'Regenerate')}</button>` : ''}
+        </div>` : '';
+        box.innerHTML = `<div class="result">${head}${body}${actions}</div>`;
+        if (!r.done) { const v = $('view-optimize'); v.scrollTop = v.scrollHeight; }
+    });
+}
+$('result').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b || !current?.text) return;
+    const act = b.dataset.act;
+    if (act === 'copy') copyText(current.text);
+    if (act === 'share') shareText(current.text);
+    if (act === 'gemma') openGemma(current.text);
+    if (act === 'again') optimize(current.request);
+    if (act === 'save' && !current.savedId) {
+        current.savedId = addSaved({ title: titleFrom(current.request), text: current.text, original: current.request, style: current.style });
+        toast(T('Salvato nei tuoi prompt', 'Saved to your prompts')); renderResult();
+    }
+});
+function setBusy(on) {
+    busy = on;
+    $('goBtn').classList.toggle('stop', on);
+    $('goLabel').textContent = on ? T('Ferma', 'Stop') : T('Ottimizza', 'Optimize');
+    $('goBtn').querySelector('svg').innerHTML = on ? '<rect x="6" y="6" width="12" height="12" rx="2"/>' : '<path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/>';
+    $('goBtn').disabled = !on && !input.value.trim();
+}
+$('goBtn').addEventListener('click', () => {
+    if (busy) { stopAsked = true; call('stop'); setTimeout(() => collector?.finish(true), 4000); return; }
+    optimize(input.value);
+});
+async function optimize(text) {
+    text = String(text || '').trim();
+    if (!text || busy) return;
+    input.blur();
+    const style = opts.style, outLang = opts.lang, t0 = performance.now();
+    current = { request: text, style, lang: outLang, text: '', done: false, status: T('Preparo il prompt…', 'Preparing the prompt…') };
+    setBusy(true); stopAsked = false; renderResult();
+    // Senza AI: bozza preparata dal codice
+    const noAi = !NATIVE || (st.statusSeen && (!st.supported || !pickModel()));
+    if (noAi) {
+        await new Promise(r => setTimeout(r, 350));
+        Object.assign(current, { text: style === 'image' ? imageDraft(text, outLang) : style === 'compact' ? compactDraft(text, outLang) : draftWithoutModel(text, outLang), done: true, ai: false });
+        setBusy(false); renderResult(); return;
+    }
+    if (!st.statusSeen) { call('status'); try { await waitFor(['status'], 4000); } catch (e) { /* noop */ } }
+    current.status = T('Avvio del modello…', 'Starting the model…'); renderResult();
+    const m = await ensureModel();
+    if (!m) { Object.assign(current, { text: draftWithoutModel(text, outLang), done: true, ai: false }); setBusy(false); renderResult(); renderEngineNote(); return; }
+    if (stopAsked) { current = null; setBusy(false); renderResult(); return; }
+    current.status = T('Gemma sta scrivendo il prompt…', 'Gemma is writing the prompt…'); renderResult();
+    // Ogni ottimizzazione parte da una conversazione nuova: le regole come istruzioni di sistema, temperatura bassa
+    call('reset', { system: RULES[style][LANG], history: [], temperature: style === 'image' ? 0.8 : 0.5 });
+    try { await waitFor(['ready', 'error'], 60000); }
+    catch (e) { Object.assign(current, { text: draftWithoutModel(text, outLang), done: true, ai: false }); setBusy(false); renderResult(); return; }
+    activeTurn = ++turn;
+    const res = await new Promise(resolve => {
+        let raw = '';
+        collector = {
+            add: tok => { raw = raw && tok.startsWith(raw) ? tok : raw + tok; current.raw = raw; current.text = cleanResult(raw, style, outLang); renderResult(); },
+            finish: (stopped, failed) => { collector = null; resolve({ raw, stopped, failed }); }
+        };
+        call('send', { text: buildRequest(text, style, outLang), gen: activeTurn });
+    });
+    current.text = cleanResult(res.raw, style, outLang);
+    if (!current.text) {
+        current.text = res.failed ? '' : draftWithoutModel(text, outLang);
+        if (res.failed) toast(T('Il modello si è fermato: riprova', 'The model stopped: try again'), 3000);
+        current.ai = !res.failed && false;
+    }
+    current.done = true; current.secs = Math.round((performance.now() - t0) / 100) / 10;
+    if (!current.text) current = null;
+    setBusy(false); renderResult();
+}
+function compactDraft(text, outLang) {
+    const req = text.trim().replace(/\s+/g, ' ');
+    return outLang === 'en'
+        ? `Act as an expert in [Field]. Your task: ${req}. The result is for [Audience] and must be [Format and length], with a [Tone] tone. Take into account [Context]. Do not invent facts: use placeholders in square brackets where information is missing.`
+        : `Agisci come un esperto di [Ambito]. Il tuo compito: ${req}. Il risultato è per [Pubblico] e deve essere [Formato e lunghezza], con un tono [Tono]. Tieni conto di [Contesto]. Non inventare fatti: dove mancano informazioni usa segnaposto tra parentesi quadre.`;
+}
+function imageDraft(text, outLang) {
+    const req = text.trim().replace(/\s+/g, ' ');
+    return outLang === 'en'
+        ? `${req}, [Style: photorealistic / illustration / 3D render], [Setting], [Framing: close-up / wide shot], [Lighting] lighting, [Color palette] colors, [Mood] mood, highly detailed, sharp focus\nNegative: blurry, distorted, low quality, extra limbs, text, watermark`
+        : `${req}, [Stile: fotorealistico / illustrazione / 3D], [Ambientazione], [Inquadratura: primo piano / campo largo], luce [Luce], colori [Palette], atmosfera [Atmosfera], molto dettagliato, a fuoco\nNegativo: sfocato, distorto, bassa qualità, arti in più, testo, filigrana`;
+}
+const titleFrom = text => { const t = String(text).replace(/\s+/g, ' ').trim(); return t.length > 48 ? t.slice(0, 46).trimEnd() + '…' : t; };
+
+// ---------------------------------------------------------------------------
+// Libreria e prompt salvati
+// ---------------------------------------------------------------------------
+const CATS = window.PROMPT_CATEGORIES || [], LIB = window.PROMPT_LIBRARY || [];
+let libCat = 'all';
+const libItem = p => ({ id: p.id, cat: p.cat, title: (p[LANG] || p.it).t, text: (p[LANG] || p.it).p });
+const catName = id => (CATS.find(c => c.id === id) || {})[LANG] || '';
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const ICONS = {
+    copy: '<svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',
+    spark: '<svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/></svg>',
+    save: '<svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
+    trash: '<svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+    edit: '<svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+    more: '<svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>'
+};
+function renderCats() {
+    $('cats').innerHTML = [{ id: 'all', it: 'Tutti', en: 'All' }, ...CATS].map(c => `<button type="button" data-cat="${c.id}" aria-pressed="${libCat === c.id}">${c[LANG]}</button>`).join('');
+}
+function renderLibrary() {
+    const q = norm($('libSearch').value.trim());
+    const items = LIB.map(libItem).filter(p => (libCat === 'all' || p.cat === libCat) && (!q || norm(p.title + ' ' + p.text + ' ' + catName(p.cat)).includes(q)));
+    $('libCards').innerHTML = items.length ? items.map(p => `<article class="card" data-id="${p.id}">
+        <div class="card-top"><span class="tag">${esc(catName(p.cat))}</span></div>
+        <h3>${esc(p.title)}</h3><p>${esc(p.text)}</p>
+        <div class="card-actions"><button type="button" data-act="copy">${ICONS.copy}${T('Copia', 'Copy')}</button><button type="button" data-act="save">${ICONS.save}${T('Salva', 'Save')}</button><span class="grow"></span><button type="button" class="acc" data-act="optimize">${ICONS.spark}${T('Migliora', 'Improve')}</button></div>
+    </article>`).join('') : `<div class="empty">${T('Nessun prompt trovato.', 'No prompts found.')}</div>`;
+}
+$('cats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; libCat = b.dataset.cat; renderCats(); renderLibrary(); });
+$('libSearch').addEventListener('input', renderLibrary);
+$('libCards').addEventListener('click', e => {
+    const card = e.target.closest('.card'); if (!card) return;
+    const p = libItem(LIB.find(x => x.id === card.dataset.id));
+    const b = e.target.closest('[data-act]');
+    if (!b) { card.classList.toggle('open'); return; }
+    if (b.dataset.act === 'copy') copyText(p.text);
+    if (b.dataset.act === 'save') { addSaved({ title: p.title, text: p.text, original: '', style: 'library' }); toast(T('Aggiunto ai tuoi prompt', 'Added to your prompts')); }
+    if (b.dataset.act === 'optimize') { input.value = p.text; onInput(); showTab('optimize'); setTimeout(() => optimize(p.text), 150); }
+});
+
+let saved = (() => { try { return JSON.parse(store('prompt-optimizer-saved') || '[]'); } catch (e) { return []; } })();
+const persistSaved = () => { try { localStorage.setItem('prompt-optimizer-saved', JSON.stringify(saved)); } catch (e) { toast(T('Spazio esaurito', 'Storage full')); } };
+function addSaved(item) {
+    const id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    saved.unshift({ id, at: Date.now(), ...item }); persistSaved(); return id;
+}
+function renderSaved() {
+    const q = norm($('savedSearch').value.trim());
+    const items = saved.filter(s => !q || norm(s.title + ' ' + s.text).includes(q));
+    const date = ts => new Date(ts).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'it-IT', { day: 'numeric', month: 'short' });
+    const kind = s => ({ structured: T('7 punti', '7 points'), compact: T('Compatto', 'Compact'), image: T('Immagine', 'Image'), library: T('Dalla libreria', 'From library') })[s.style] || '';
+    $('savedCards').innerHTML = items.length ? items.map(s => `<article class="card" data-id="${s.id}">
+        <div class="card-top"><span class="tag">${esc(kind(s))}</span><span style="margin-left:auto;color:var(--muted);font-size:12px">${date(s.at)}</span></div>
+        <h3>${esc(s.title)}</h3><p>${esc(s.text)}</p>
+        <div class="card-actions"><button type="button" data-act="copy">${ICONS.copy}${T('Copia', 'Copy')}</button><button type="button" data-act="rename">${ICONS.edit}${T('Rinomina', 'Rename')}</button><button type="button" data-act="delete">${ICONS.trash}${T('Elimina', 'Delete')}</button><span class="grow"></span>${s.style === 'library' ? `<button type="button" class="acc" data-act="optimize">${ICONS.spark}${T('Migliora', 'Improve')}</button>` : ''}</div>
+    </article>`).join('') : (q ? `<div class="empty">${T('Nessun prompt trovato.', 'No prompts found.')}</div>`
+        : `<div class="empty">${ICONS.save.replace('class="i"', 'class="i" style="width:42px;height:42px"')}<br>${T('Qui trovi i prompt che salvi.<br>Ottimizzane uno o scegli dalla Libreria.', 'Your saved prompts appear here.<br>Optimize one or pick from the Library.')}</div>`);
+}
+$('savedSearch').addEventListener('input', renderSaved);
+$('savedCards').addEventListener('click', async e => {
+    const card = e.target.closest('.card'); if (!card) return;
+    const s = saved.find(x => x.id === card.dataset.id); if (!s) return;
+    const b = e.target.closest('[data-act]');
+    if (!b) { card.classList.toggle('open'); return; }
+    if (b.dataset.act === 'copy') copyText(s.text);
+    if (b.dataset.act === 'optimize') { input.value = s.text; onInput(); showTab('optimize'); setTimeout(() => optimize(s.text), 150); }
+    if (b.dataset.act === 'rename') {
+        const name = await askModal(T('Rinomina il prompt', 'Rename the prompt'), '', T('Salva', 'Save'), false, s.title);
+        if (typeof name === 'string' && name.trim()) { s.title = name.trim().slice(0, 60); persistSaved(); renderSaved(); }
+    }
+    if (b.dataset.act === 'delete') {
+        if (!(await askModal(T('Eliminare il prompt?', 'Delete the prompt?'), s.title, T('Elimina', 'Delete'), true))) return;
+        saved = saved.filter(x => x !== s); persistSaved(); renderSaved();
+        if (current?.savedId === s.id) { current.savedId = null; renderResult(); }
+    }
+});
+
+// ---------------------------------------------------------------------------
+// Schede, tasto indietro, chiusura
+// ---------------------------------------------------------------------------
+let currentTab = 'optimize';
+function showTab(tab, push = true) {
+    if (tab === currentTab && push) return;
+    currentTab = tab;
+    document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    for (const v of ['optimize', 'library', 'saved']) $('view-' + v).hidden = v !== tab;
+    if (tab === 'library') renderLibrary();
+    if (tab === 'saved') renderSaved();
+    if (push) { if (tab === 'optimize') history.back(); else if (history.state?.pTab) history.replaceState({ pTab: tab }, ''); else history.pushState({ pTab: tab }, ''); }
+}
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
+window.addEventListener('popstate', e => {
+    if (!$('modal').hidden) { $('modalNo').click(); return; }
+    const t = e.state?.pTab || 'optimize';
+    if (t !== currentTab) showTab(t, false);
+});
+const IN_KODA = window.parent !== window;
+$('appBack').addEventListener('click', async () => {
+    if (busy && !(await askModal(T('Uscire da Prompt.AI?', 'Leave Prompt.AI?'), T('Il prompt in preparazione verrà interrotto.', 'The prompt being written will be stopped.'), T('Esci', 'Leave'), true))) return;
+    if (busy) call('stop');
+    if (!IN_KODA) { location.href = '../index.html#apps'; return; }
+    const depth = history.state?.pTab ? 1 : 0;
+    try { window.parent.postMessage({ type: 'koda-close-app', depth, goApps: true }, location.origin); } catch (e) { /* noop */ }
+});
+// Chiudendo l'app si libera la memoria occupata dal modello
+window.addEventListener('pagehide', () => { if (busy) call('stop'); call('unload'); });
+
+// Avvio
+renderOptions(); renderCats(); renderChip(); renderEngineNote();
+input.value = store('prompt-optimizer-draft') || ''; onInput();
+if (NATIVE) call('status');
+window.__prompt = { st, opts, get current() { return current; }, optimize, cleanResult, get saved() { return saved; } };
+</script>
+</body>
+</html>

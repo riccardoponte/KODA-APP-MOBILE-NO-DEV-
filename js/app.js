@@ -652,6 +652,14 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
                     icon: '<img src="apps/gemma-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
                 }
                 ,{
+                    id: 'prompt',
+                    url: 'apps/prompt.html',
+                    iconUrl: 'apps/prompt-icon.svg',
+                    name: { it: 'Prompt.AI', en: 'Prompt.AI' },
+                    background: 'transparent',
+                    icon: '<img src="apps/prompt-icon.svg" alt="" width="62" height="62" style="width:100%;height:100%;display:block;border-radius:inherit;">'
+                }
+                ,{
                     id: 'allenamento',
                     url: 'apps/allenamento/index.html',
                     iconUrl: 'apps/allenamento-icon.svg',
@@ -773,6 +781,9 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
                 }
                 if (event.data?.type === 'koda-close-app') {
                     closeKodaApp(false, event.data.depth || 0);
+                    // La mini-app chiede di aprirne un'altra (es. Prompt.AI → "Usa in Gemma.AI")
+                    const nextApp = KODA_MINI_APPS.some(item => item.id === event.data.openApp) ? event.data.openApp : null;
+                    if (nextApp) setTimeout(() => openKodaApp(nextApp), 320);
                     // La mini-app chiede di tornare alla schermata delle app (es. icona "casa" di Gemma.AI)
                     if (event.data.goApps) setTimeout(() => {
                         if (currentView !== 'apps') document.querySelector('.nav-btn[data-page="apps"]')?.click();

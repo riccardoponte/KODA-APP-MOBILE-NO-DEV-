@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Prompt.AI">
+  <!-- Stile del logo Koda: forme geometriche bianche con tagli obliqui su fondo scuro -->
+  <rect width="64" height="64" rx="15" fill="#0d0d0d"/>
+  <!-- Riquadro del prompt con l'angolo tagliato -->
+  <path fill="#ffffff" fill-rule="evenodd"
+        d="M10 20h30v5H15v19h34V34h5v15H10z"/>
+  <!-- Righe di testo e cursore -->
+  <rect x="20" y="30" width="16" height="4.5" rx="2.25" fill="#ffffff"/>
+  <rect x="20" y="37.5" width="10" height="4.5" rx="2.25" fill="#ffffff" opacity=".7"/>
+  <rect x="33" y="36" width="3" height="7.5" rx="1.2" fill="#ffffff"/>
+  <!-- Scintilla che "ottimizza" -->
+  <path fill="#ffffff" d="M48 9l2.6 6.4L57 18l-6.4 2.6L48 27l-2.6-6.4L39 18l6.4-2.6z"/>
+</svg>
