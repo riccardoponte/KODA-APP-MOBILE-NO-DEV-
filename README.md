@@ -18,7 +18,7 @@ Koda AI è una progressive web app (PWA) statica per scoprire, confrontare e sal
   - **CraftPDF** (`apps/craftpdf.html`): unisce PDF e foto, riordina le pagine, aggiunge firma e filigrana, con storico dei PDF creati.
   - **FrameLab** (`apps/framelab.html`): ridimensiona e converte immagini (con ingrandimento AI Real-ESRGAN), le trasforma in SVG, crea icone e favicon, codifica in Base64 ed estrae i fotogrammi dai video (ZIP o PDF).
   - **QRadar** (`apps/qradar.html`): legge QR e codici a barre dalla fotocamera o da una foto (con ricerca dei prodotti su Open Food Facts) e crea QR code personalizzati.
-  - **Scriba.AI** (`apps/scriba.html`): registra o carica audio e video e li trascrive con il modello di Gemma.AI già scaricato in quell'app, oppure con Whisper small addestrato sull'italiano (la scelta è nelle impostazioni); testo modificabile con i tempi, esportazione TXT e sottotitoli SRT.
+  - **Scriba.AI** (`apps/scriba.html`): registra o carica audio e video e li trascrive con Whisper small addestrato sull'italiano; testo modificabile con i tempi, esportazione TXT e sottotitoli SRT.
   - **Gemma.AI** (`apps/gemma.html`): chat con modelli linguistici che girano sul telefono (Gemma 4 E2B/E4B, Qwen2.5 1.5B) tramite LiteRT-LM nell'app Android; legge foto, audio fino a 30 secondi, PDF, CSV e testi. Ha cronologia, chat in incognito e impostazioni proprie.
   - **Allen.AI** (`apps/allenamento/`): schede di allenamento, timer di recupero, storico con grafici e diario alimentare con scanner di codici a barre.
 - **Impostazioni** (ingranaggio in alto a destra): profilo, lingua, tema, aspetto, barra di navigazione, tutorial e privacy, ognuna nella sua schermata.
@@ -115,7 +115,7 @@ Koda AI is a static progressive web app (PWA) to discover, compare and save arti
   - **CraftPDF** (`apps/craftpdf.html`): merges PDFs and photos, reorders pages, adds signature and watermark, with a history of created PDFs.
   - **FrameLab** (`apps/framelab.html`): resizes and converts images (with Real-ESRGAN AI upscaling), turns them into SVG, creates icons and favicons, encodes Base64 and extracts frames from videos (ZIP or PDF).
   - **QRadar** (`apps/qradar.html`): reads QR codes and barcodes from the camera or a photo (with product lookup on Open Food Facts) and creates custom QR codes.
-  - **Scriba.AI** (`apps/scriba.html`): records or uploads audio and video and transcribes them with the model already downloaded in Gemma.AI, or with Whisper small fine-tuned on Italian (you choose in the settings); editable text with timestamps, TXT and SRT subtitle export.
+  - **Scriba.AI** (`apps/scriba.html`): records or uploads audio and video and transcribes them with Whisper small fine-tuned on Italian; editable text with timestamps, TXT and SRT subtitle export.
   - **Gemma.AI** (`apps/gemma.html`): chat with language models running on the phone (Gemma 4 E2B/E4B, Qwen2.5 1.5B) through LiteRT-LM in the Android app; reads photos, audio up to 30 seconds, PDF, CSV and text. It has history, incognito chats and its own settings.
   - **Allen.AI** (`apps/allenamento/`): training plans, rest timer, history with charts and a food diary with barcode scanner.
 - **Settings** (gear at the top right): profile, language, theme, appearance, navigation bar, tutorial and privacy, each on its own screen.

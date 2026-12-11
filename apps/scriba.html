@@ -6,9 +6,8 @@
 <title>Scriba.AI · Koda</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="scriba-icon.svg" type="image/svg+xml">
-<!-- App "Scriba.AI" di Koda: registra o carica un audio e lo trascrive, sul dispositivo.
-     Si può usare un modello di Gemma.AI (motore LiteRT-LM dell'app Android, ponte window.KodaApp.llm)
-     oppure Whisper, che gira nella pagina. Motore (Transformers.js + ONNX Runtime) e modelli Whisper sono copie locali in vendor/. -->
+<!-- App "Scriba.AI" di Koda: registra o carica un audio e lo trascrive con Whisper, sul dispositivo.
+     Motore (Transformers.js + ONNX Runtime) e modelli sono copie locali in vendor/. -->
 <style>
     :root {
         --bg: #121212; --card: #1c1c1e; --card-2: #2a2a2d; --text: #f2f2f2; --muted: #a1a1a6;
@@ -258,7 +257,7 @@
         <select class="field" id="langSel"></select>
         <span class="label"><span data-t="model">Modello</span><span id="storageInfo"></span></span>
         <div class="models" id="models"></div>
-        <p class="note" style="margin:10px 2px 0" data-t="modelNote">Puoi usare un modello di Gemma.AI già scaricato in quell'app: ascolta l'audio e lo trascrive sul telefono. In alternativa scegli Whisper: si scarica una volta sola da Hugging Face, la fonte ufficiale dei modelli (insieme al motore, 22 MB). Passa solo il modello, mai il tuo audio. Poi resta sul telefono e funziona anche senza internet.</p>
+        <p class="note" style="margin:10px 2px 0" data-t="modelNote">Il modello si scarica una volta sola da Hugging Face, la fonte ufficiale dei modelli (insieme al motore, 22 MB): passa solo il modello, mai il tuo audio. Poi resta sul telefono e funziona anche senza internet. Puoi eliminarlo quando vuoi per liberare spazio.</p>
         <button type="button" class="btn primary block" id="setDone" style="margin-top:16px" data-t="done">Fatto</button>
     </div>
 </div>
@@ -315,7 +314,7 @@ const EN = {
     upload: 'Upload audio or video', audio: 'Audio', transcribe: 'Transcribe', discard: 'Discard', working: 'Transcription', stop: 'Stop', text: 'Text',
     showTimes: 'Show times', editHint: 'Tap a sentence to correct it. Changes are saved automatically.', copy: 'Copy', share: 'Share', saveTxt: 'Save text',
     saveSrt: 'Subtitles', newOne: 'New transcription', settings: 'Settings', language: 'Spoken language', model: 'Model', done: 'Done',
-    modelNote: 'You can use a model already downloaded in Gemma.AI: it listens to the audio and transcribes it on the phone. Or choose Whisper: it is downloaded only once from Hugging Face, the official source of the models (with the engine, 22 MB). Only the model goes through it, never your audio. Then it stays on the phone and also works offline.',
+    modelNote: 'The model is downloaded only once from Hugging Face, the official source of the models (with the engine, 22 MB): only the model goes through it, never your audio. Then it stays on the phone and also works offline. You can delete it at any time to free up space.',
     emptyText: 'Your transcriptions appear here.', archiveNote: 'The text is saved here; the audio is not kept.', tabMain: 'Transcribe', tabArchive: 'Archive'
 };
 if (LANG === 'en') {
@@ -407,49 +406,6 @@ $('langSel').innerHTML = LANGS.map(([v, it, en]) => `<option value="${v}"${v ===
 $('langSel').addEventListener('change', e => { prefs.lang = e.target.value; savePrefs(); });
 
 // ---------------------------------------------------------------------------
-// Gemma.AI: i modelli scaricati in quell'app si possono usare qui per trascrivere
-// (motore LiteRT-LM dell'app Android, ponte window.KodaApp.llm)
-// ---------------------------------------------------------------------------
-const NATIVE = window.KodaApp?.llm || null;
-const GEMMA_PREFIX = 'gemma:';
-const isGemmaKey = key => String(key || '').startsWith(GEMMA_PREFIX);
-const gemmaIdOf = key => String(key || '').slice(GEMMA_PREFIX.length);
-const native = { models: [], loading: null, loaded: null, text: '', collecting: false, finish: null };
-const nativeWaiters = [];
-function waitNative(evs, timeout = 0) {
-    return new Promise((resolve, reject) => {
-        const w = { evs, resolve, reject };
-        nativeWaiters.push(w);
-        if (timeout) setTimeout(() => { const i = nativeWaiters.indexOf(w); if (i >= 0) { nativeWaiters.splice(i, 1); reject(new Error('timeout')); } }, timeout);
-    });
-}
-const nativeCall = (op, o = {}) => { try { NATIVE?.call(op, o); } catch (e) { /* ponte assente */ } };
-NATIVE?.on(d => {
-    if (!d || d.kind !== 'llm') return;
-    if (d.ev === 'status') { native.models = d.models || []; if (d.loaded !== undefined && d.loaded !== null) native.loaded = d.loaded; autoPickModel(); renderModels(); }
-    else if (d.ev === 'loading') native.loading = d.id;
-    else if (d.ev === 'loaded') { native.loading = null; native.loaded = d.id; }
-    else if (d.ev === 'token' && native.collecting) {
-        const tok = String(d.text || '');
-        native.text = native.text && tok.startsWith(native.text) ? tok : native.text + tok;
-    }
-    else if (d.ev === 'done' && native.collecting) native.finish({ text: native.text.trim(), stopped: !!d.stopped });
-    else if (d.ev === 'error' && native.collecting) native.finish({ text: native.text.trim(), failed: true });
-    for (const w of nativeWaiters.slice()) if (w.evs.includes(d.ev)) { nativeWaiters.splice(nativeWaiters.indexOf(w), 1); d.ev === 'error' ? w.reject(Object.assign(new Error(d.code || 'error'), { data: d })) : w.resolve(d); }
-});
-const modelUsable = key => {
-    if (isGemmaKey(key)) { const m = native.models.find(x => x.id === gemmaIdOf(key)); return !!(NATIVE && m && m.audio); }
-    return MODEL_LIST.some(m => m.key === key);
-};
-// Scelta iniziale: se in Gemma.AI c'è già un modello che ascolta, si usa quello
-function autoPickModel() {
-    if (prefs.pick) { if (!modelUsable(prefs.model)) prefs.model = 'whisper-small-ita'; return; }
-    const ready = native.models.find(m => m.state === 'ready' && m.audio);
-    prefs.model = ready ? GEMMA_PREFIX + ready.id : 'whisper-small-ita';
-    savePrefs();
-}
-
-// ---------------------------------------------------------------------------
 // Modelli: scaricati una volta e conservati sul telefono (cache "scriba-models-v1")
 // ---------------------------------------------------------------------------
 const MODEL_CACHE = 'scriba-models-v1';
@@ -460,7 +416,7 @@ const MODEL_LIST = [
     { key: 'whisper-small-ita', name: T('Whisper italiano', 'Italian Whisper'), desc: T('Addestrato su riunioni e telefonate in italiano (Litus AI)', 'Trained on Italian meetings and calls (Litus AI)'), mb: 406,
       prefix: 'https://huggingface.co/onnx-community/whisper-small-ita-ONNX/', main: ['resolve/main/onnx/encoder_model_quantized.onnx', 'resolve/main/onnx/decoder_model_merged_quantized.onnx'] }
 ];
-prefs.model ||= 'whisper-small-ita';
+prefs.model = 'whisper-small-ita';
 const modelState = {};   // key -> 'ok' | 'missing' | 'downloading'
 let dlWorker = null, dlKey = null;
 const openModelCache = () => caches.open(MODEL_CACHE);
@@ -484,7 +440,6 @@ async function migrateOldCache() {
     } catch (e) { /* cache non disponibile */ }
 }
 async function refreshModels() {
-    if (NATIVE) nativeCall('status');
     try {
         const cache = await openModelCache();
         for (const m of MODEL_LIST) {
@@ -496,19 +451,10 @@ async function refreshModels() {
         const used = MODEL_LIST.filter(m => modelState[m.key] === 'ok').reduce((a, m) => a + m.mb, 0) + (engine ? 22 : 0);
         $('storageInfo').textContent = used ? T(`${used} MB sul telefono`, `${used} MB on the phone`) : '';
     } catch (e) { MODEL_LIST.forEach(m => { modelState[m.key] ||= 'missing'; }); }
-    autoPickModel(); renderModels();
-}
-// Riga di un modello di Gemma.AI: si scarica e si elimina in quell'app
-function gemmaRow(m) {
-    const key = GEMMA_PREFIX + m.id, ready = m.state === 'ready';
-    const status = ready ? `<span class="st ok">${T('Sul telefono', 'On the phone')} · ${Math.round(m.bytes / 1e6)} MB</span>`
-        : `<span class="st" style="color:#f5b942">${T('Da scaricare in Gemma.AI', 'To download in Gemma.AI')}</span>`;
-    const desc = m.audio ? T('Da Gemma.AI: ascolta e trascrive sul telefono', 'From Gemma.AI: listens and transcribes on the phone')
-        : T('Solo testo: non può ascoltare l\'audio', 'Text only: it cannot listen to audio');
-    return `<div class="model" role="radio" tabindex="0" data-key="${key}" aria-pressed="${prefs.model === key}"${m.audio ? '' : ' style="opacity:.55"'}><i class="dot"></i><div><b>${esc(m.name)}</b><span>${desc}</span>${status}</div></div>`;
+    renderModels();
 }
 function renderModels() {
-    const rows = MODEL_LIST.map(m => {
+    $('models').innerHTML = MODEL_LIST.map(m => {
         const st = modelState[m.key] || 'missing';
         const status = st === 'ok' ? `<span class="st ok">${T('Sul telefono', 'On the phone')} · ${m.mb} MB</span>`
             : st === 'downloading' ? `<span class="st">${T('Scaricamento…', 'Downloading…')}</span>`
@@ -517,23 +463,13 @@ function renderModels() {
             : st === 'downloading' ? `<button type="button" class="act" data-cancel="${m.key}">${T('Annulla', 'Cancel')}</button>`
             : `<button type="button" class="act" data-dl="${m.key}">${T('Scarica', 'Download')}</button>`;
         return `<div class="model" role="radio" tabindex="0" data-key="${m.key}" aria-pressed="${prefs.model === m.key}"><i class="dot"></i><div><b>${m.name}</b><span>${m.desc}</span>${status}</div>${act}${st === 'downloading' ? `<div class="bar"><i id="bar-${m.key}"></i></div>` : ''}</div>`;
-    });
-    // I modelli di Gemma.AI vengono prima: sono quelli che di solito sono già sul telefono
-    $('models').innerHTML = [...(NATIVE ? native.models.map(gemmaRow) : []), ...rows].join('');
+    }).join('');
 }
 $('models').addEventListener('click', async e => {
     const dl = e.target.closest('[data-dl]'), del = e.target.closest('[data-del]'), cancel = e.target.closest('[data-cancel]');
     if (dl) { e.stopPropagation(); downloadModel(dl.dataset.dl); return; }
     if (cancel) { e.stopPropagation(); if (dlWorker) { dlWorker.terminate(); dlWorker = null; } modelState[dlKey] = 'missing'; dlKey = null; refreshModels(); return; }
     if (del) { e.stopPropagation(); deleteModel(del.dataset.del); return; }
-    const row = e.target.closest('.model[data-key]'); if (!row) return;
-    const key = row.dataset.key;
-    if (isGemmaKey(key)) {
-        const m = native.models.find(x => x.id === gemmaIdOf(key));
-        if (m && !m.audio) { toast(T('Questo modello è solo testo: non può ascoltare l\'audio', 'This model is text only: it cannot listen to audio')); return; }
-        if (!m || m.state !== 'ready') toast(T('Scarica questo modello in Gemma.AI, poi torna qui', 'Download this model in Gemma.AI, then come back here'));
-    }
-    prefs.model = key; prefs.pick = true; savePrefs(); renderModels();
 });
 async function downloadModel(key) {
     if (dlKey || working) { toast(T('Attendi che finisca l\'operazione in corso', 'Wait for the current operation to finish')); return; }
@@ -681,102 +617,27 @@ function stopRecording(fromHistory = false) {
 $('micBtn').addEventListener('click', () => { if (working) return; recording ? stopRecording() : startRecording(); });
 
 // ---------------------------------------------------------------------------
-// Trascrizione: un modello di Gemma.AI (app Android) oppure Whisper (worker)
+// Trascrizione (Whisper in un worker)
 // ---------------------------------------------------------------------------
-let worker = null, job = 0, segments = [], openId = null, nativeStop = false;
-// Audio → pezzi WAV 16 kHz mono 16 bit di al massimo 29,5 s (Gemma ascolta 30 s per volta),
-// tagliati nel punto più silenzioso. `start` e `end` sono i secondi nell'audio intero.
-function wavBase64(pcm, rate) {
-    const out = new DataView(new ArrayBuffer(44 + pcm.length * 2));
-    const wr = (o, str) => [...str].forEach((ch, k) => out.setUint8(o + k, ch.charCodeAt(0)));
-    wr(0, 'RIFF'); out.setUint32(4, 36 + pcm.length * 2, true); wr(8, 'WAVE'); wr(12, 'fmt '); out.setUint32(16, 16, true);
-    out.setUint16(20, 1, true); out.setUint16(22, 1, true); out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
-    wr(36, 'data'); out.setUint32(40, pcm.length * 2, true);
-    for (let k = 0; k < pcm.length; k++) out.setInt16(44 + k * 2, Math.max(-1, Math.min(1, pcm[k])) * 0x7FFF, true);
-    const bytes = new Uint8Array(out.buffer); let b = '';
-    for (let k = 0; k < bytes.length; k += 0x8000) b += String.fromCharCode.apply(null, bytes.subarray(k, k + 0x8000));
-    return btoa(b);
-}
-function wavChunks(pcm, rate) {
-    const max = Math.floor(29.5 * rate), search = 4 * rate, win = Math.floor(0.05 * rate), out = [];
-    let start = 0;
-    while (start < pcm.length) {
-        let end = Math.min(start + max, pcm.length);
-        if (end < pcm.length) {
-            let best = end, bestE = Infinity;
-            for (let p = end - search; p + win <= end; p += win >> 1) {
-                let e = 0; for (let i = p; i < p + win; i++) e += pcm[i] * pcm[i];
-                if (e < bestE) { bestE = e; best = p + (win >> 1); }
-            }
-            end = best;
-        }
-        out.push({ b64: wavBase64(pcm.subarray(start, end), rate), start: start / rate, end: end / rate });
-        start = end;
-    }
-    return out;
-}
-// Frasi di un pezzo di audio, con i tempi distribuiti in proporzione alla lunghezza del testo
-function textSegments(text, start, end) {
-    const safe = String(text || '').replace(/(\d)\.(?=\d)/g, '$1\u2024');
-    const parts = (safe.match(/[^.!?…]+[.!?…]+["»)]*|[^.!?…]+$/g) || [safe]).map(p => p.replace(/\u2024/g, '.').trim()).filter(Boolean);
-    if (!parts.length) return [];
-    const total = parts.reduce((a, p) => a + p.length, 0) || 1, span = Math.max(0.3, end - start);
-    let used = 0;
-    return parts.map(p => {
-        const s = start + span * used / total; used += p.length;
-        return { start: +s.toFixed(2), end: +(start + span * used / total).toFixed(2), text: p };
-    });
-}
-const TRANSCRIBE_SYSTEM = T('Sei un trascrittore. Trascrivi fedelmente l\'audio nella lingua in cui è parlato, parola per parola. Non tradurre, non riassumere e non aggiungere commenti.', 'You are a transcriber. Transcribe the audio faithfully, word for word, in the language spoken. Do not translate, summarize or add comments.');
-// Un pezzo di audio al modello; si chiude con 'done' (o con un errore del motore)
-function listenNative(b64) {
-    return new Promise(resolve => {
-        native.collecting = true; native.text = '';
-        native.finish = res => { if (!native.collecting) return; native.collecting = false; native.finish = null; resolve(res); };
-        nativeCall('send', { text: T('Trascrivi parola per parola questo audio. Scrivi solo il testo.', 'Transcribe this audio word for word. Write only the text.'), audio: b64 });
-    });
-}
-async function nativeRun(audio, myJob) {
-    const id = gemmaIdOf(prefs.model), model = native.models.find(m => m.id === id);
-    if (!model || model.state !== 'ready') return { stage: 'error', error: 'nomodel' };
-    nativeStop = false;
-    if (native.loaded !== id) {
-        $('progText').textContent = T('Avvio del modello…', 'Starting the model…');
-        nativeCall('load', { id, backend: 'gpu' });
-        try { await waitNative(['loaded', 'error'], 240000); } catch (e) { return { stage: 'error', error: 'load' }; }
-    }
-    if (myJob !== job) return { stage: 'error', error: 'stopped' };
-    const chunks = wavChunks(audio, SR), segs = [], bar = $('prog');
-    for (let k = 0; k < chunks.length; k++) {
-        if (myJob !== job || nativeStop) break;
-        $('progText').textContent = T(`Ascolto la parte ${k + 1} di ${chunks.length}…`, `Listening to part ${k + 1} of ${chunks.length}…`);
-        nativeCall('reset', { system: TRANSCRIBE_SYSTEM, history: [], temperature: 0.2 });
-        try { await waitNative(['ready', 'error'], 90000); } catch (e) { return { stage: 'error', error: 'reset' }; }
-        if (myJob !== job || nativeStop) break;
-        const res = await listenNative(chunks[k].b64);
-        if (myJob !== job) return { stage: 'error', error: 'stopped' };
-        if (res.failed) return { stage: 'error', error: 'generate' };
-        if (res.stopped) break;
-        if (res.text) {
-            segs.push(...textSegments(res.text, chunks[k].start, chunks[k].end));
-            $('live').textContent = segs.map(s => s.text).join(' ');
-            $('live').scrollTop = $('live').scrollHeight;
-        }
-        bar.classList.remove('indet');
-        bar.firstElementChild.style.width = `${Math.round((k + 1) / chunks.length * 100)}%`;
-        $('progPct').textContent = `${k + 1}/${chunks.length}`;
-    }
-    if (nativeStop || myJob !== job) return { stage: 'error', error: 'stopped' };
-    return { stage: 'done', segments: segs };
-}
-// Whisper: il modello gira nel worker (Transformers.js)
-async function workerRun(audio, myJob) {
-    const bar = $('prog');
+let worker = null, job = 0, segments = [], openId = null;
+async function transcribe() {
+    if (!current.blob || working) return;
+    working = true; keepAwake(true);
+    const myJob = ++job;
+    $('audioBox').hidden = true; $('recBox').hidden = true; $('resultBox').hidden = true;
+    $('progBox').hidden = false; $('live').textContent = ''; $('progPct').textContent = '';
+    const bar = $('prog'); bar.classList.add('indet'); bar.firstElementChild.style.width = '0';
+    $('progText').textContent = T('Preparo l\'audio…', 'Preparing the audio…');
+    let audio;
+    try { audio = await decodeTo16k(current.blob); }
+    catch (e) { finishWork(); toast(T('Non riesco a leggere l\'audio di questo file', 'Cannot read the audio of this file')); $('audioBox').hidden = false; $('recBox').hidden = false; $('progBox').hidden = true; return; }
+    current.duration = audio.length / SR;
     if (!worker) worker = new Worker('scriba-worker.js', { type: 'module' });
     const haveModel = modelState[prefs.model] === 'ok';
     $('progText').textContent = haveModel ? T('Carico il modello dal telefono…', 'Loading the model from the phone…') : T('Scarico il modello (solo la prima volta)…', 'Downloading the model (first time only)…');
     if (!haveModel) navigator.storage?.persist?.().catch(() => {});
-    return await new Promise(resolve => {
+    const t0 = performance.now();
+    const res = await new Promise(resolve => {
         worker.onmessage = e => {
             const m = e.data || {};
             if (m.id !== myJob) return;
@@ -798,33 +659,13 @@ async function workerRun(audio, myJob) {
         worker.onerror = () => resolve({ stage: 'error', error: 'worker' });
         worker.postMessage({ id: myJob, audio, model: prefs.model, language: prefs.lang }, [audio.buffer]);
     });
-}
-async function transcribe() {
-    if (!current.blob || working) return;
-    working = true; keepAwake(true);
-    const myJob = ++job;
-    $('audioBox').hidden = true; $('recBox').hidden = true; $('resultBox').hidden = true;
-    $('progBox').hidden = false; $('live').textContent = ''; $('progPct').textContent = '';
-    const bar = $('prog'); bar.classList.add('indet'); bar.firstElementChild.style.width = '0';
-    $('progText').textContent = T('Preparo l\'audio…', 'Preparing the audio…');
-    let audio;
-    try { audio = await decodeTo16k(current.blob); }
-    catch (e) { finishWork(); toast(T('Non riesco a leggere l\'audio di questo file', 'Cannot read the audio of this file')); $('audioBox').hidden = false; $('recBox').hidden = false; $('progBox').hidden = true; return; }
-    current.duration = audio.length / SR;
-    const t0 = performance.now();
-    const res = isGemmaKey(prefs.model) ? await nativeRun(audio, myJob) : await workerRun(audio, myJob);
     if (myJob !== job) return;
     finishWork();
     $('progBox').hidden = true;
     setTimeout(refreshModels, 800);
     if (res.stage !== 'done') {
         $('audioBox').hidden = false; $('recBox').hidden = false;
-        const why = res.error === 'nomodel' ? T('Scarica il modello in Gemma.AI e riprova', 'Download the model in Gemma.AI and try again')
-            : res.error === 'load' ? T('Il modello non si è avviato: chiudi le altre app e riprova', 'The model did not start: close the other apps and try again')
-            : res.error === 'generate' ? T('Il modello si è fermato durante la trascrizione', 'The model stopped during the transcription')
-            : navigator.onLine === false ? T('La prima volta serve internet per scaricare il modello', 'The first time an internet connection is needed to download the model')
-            : T('Trascrizione non riuscita', 'Transcription failed');
-        toast(why);
+        toast(navigator.onLine === false ? T('La prima volta serve internet per scaricare il modello', 'The first time an internet connection is needed to download the model') : T('Trascrizione non riuscita', 'Transcription failed'));
         return;
     }
     segments = res.segments;
@@ -841,10 +682,6 @@ async function transcribe() {
 function finishWork() { working = false; keepAwake(false); }
 $('goBtn').addEventListener('click', transcribe);
 $('stopBtn').addEventListener('click', () => {
-    if (isGemmaKey(prefs.model)) {
-        nativeStop = true; nativeCall('stop');
-        if (native.collecting) native.finish({ text: '', stopped: true });
-    }
     if (worker) { worker.terminate(); worker = null; }
     job++; finishWork();
     $('progBox').hidden = true; $('audioBox').hidden = false; $('recBox').hidden = false;
@@ -961,7 +798,7 @@ const settingsSheet = $('settingsSheet');
 function openSettings() {
     if (working) { toast(T('Attendi la fine della trascrizione', 'Wait for the transcription to finish')); return; }
     settingsSheet.hidden = false;
-    nativeCall('status'); renderModels();
+    renderModels();
     history.pushState({ scSheet: true }, '');
 }
 function closeSettings(fromHistory = false) {

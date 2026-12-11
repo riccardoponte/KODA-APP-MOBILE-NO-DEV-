@@ -137,12 +137,16 @@
 
     /* Anteprima degli allegati: toccando l'immagine o il file si apre a tutto schermo o in un foglio */
     .attach-row .pv, .attach-row .att-chip { cursor: zoom-in; }
-    #lightbox { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; background: rgba(0, 0, 0, .94); animation: fade .15s ease both; }
-    #lightbox .lb-bar { display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px; color: #fff; font-size: 13px; }
-    #lightbox .lb-bar b { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #lightbox .lb-bar button { width: 40px; height: 40px; flex: 0 0 auto; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: #fff; display: grid; place-items: center; cursor: pointer; }
-    #lightbox .lb-bar button svg { width: 20px; height: 20px; }
+    #lightbox, #pdfview { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; background: rgba(0, 0, 0, .94); animation: fade .15s ease both; }
+    #lightbox .lb-bar, #pdfview .lb-bar { display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px; color: #fff; font-size: 13px; }
+    #lightbox .lb-bar b, #pdfview .lb-bar b { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #lightbox .lb-bar button, #pdfview .lb-bar button { width: 40px; height: 40px; flex: 0 0 auto; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: #fff; display: grid; place-items: center; cursor: pointer; }
+    #lightbox .lb-bar button svg, #pdfview .lb-bar button svg { width: 20px; height: 20px; }
     #lightbox img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+    /* Pagine vere del PDF, una sotto l'altra; ognuna si disegna quando arriva sullo schermo */
+    #pdfview .pdf-pages { flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; }
+    #pdfview .pdf-page { min-height: 220px; border-radius: 10px; background: rgba(255, 255, 255, .06); }
+    #pdfview .pdf-page canvas { width: 100%; height: auto; display: block; border-radius: 10px; background: #fff; }
     .filetext { margin: 0; padding: 12px; border-radius: 14px; background: var(--card-2); font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 56vh; overflow: auto; -webkit-user-select: text; user-select: text; }
 
     /* Testo formattato delle risposte */
@@ -957,6 +961,61 @@ function closeLightbox(fromHistory = false) {
     w.remove();
     if (!fromHistory && history.state?.gLight) history.back();
 }
+// PDF: si vedono le pagine vere, disegnate da PDF.js sul telefono
+let pdfPreviewToken = 0;
+async function openPdfPreview(file, name) {
+    const w = document.createElement('div');
+    w.id = 'pdfview';
+    w.innerHTML = `<div class="lb-bar"><b>${esc(name || 'PDF')}</b><button type="button" data-lbclose aria-label="${T('Chiudi', 'Close')}">${ICON.x}</button></div><div class="pdf-pages"></div>`;
+    w.addEventListener('click', e => { if (e.target.closest('[data-lbclose]')) closePdfPreview(); });
+    document.body.appendChild(w);
+    history.pushState({ gPdf: true }, '');
+    const box = w.querySelector('.pdf-pages'), token = ++pdfPreviewToken;
+    try {
+        const lib = await ensurePdfJs();
+        const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+        if (token !== pdfPreviewToken) return;
+        const slots = [];
+        for (let n = 1; n <= pdf.numPages; n++) {
+            const d = document.createElement('div');
+            d.className = 'pdf-page';
+            d.dataset.page = n;
+            box.appendChild(d);
+            slots.push(d);
+        }
+        const draw = async slot => {
+            if (slot.dataset.done) return;
+            slot.dataset.done = '1';
+            try {
+                const page = await pdf.getPage(+slot.dataset.page);
+                const base = page.getViewport({ scale: 1 });
+                const width = Math.max(260, Math.min(box.clientWidth || 320, 1000));
+                const vp = page.getViewport({ scale: (width / base.width) * Math.min(2, window.devicePixelRatio || 1) });
+                const c = document.createElement('canvas');
+                c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+                await page.render({ canvasContext: ctx, viewport: vp }).promise;
+                if (token !== pdfPreviewToken) return;
+                slot.style.minHeight = '0';
+                slot.appendChild(c);
+            } catch (e) { slot.dataset.done = ''; }
+        };
+        const io = new IntersectionObserver(entries => { for (const en of entries) if (en.isIntersecting) draw(en.target); }, { root: box, rootMargin: '700px 0px' });
+        slots.forEach(s => io.observe(s));
+        w._io = io;
+    } catch (e) {
+        toast(e?.name === 'PasswordException' ? T('Il PDF è protetto da password', 'The PDF is password protected') : T('PDF non leggibile', 'Unreadable PDF'));
+        closePdfPreview();
+    }
+}
+function closePdfPreview(fromHistory = false) {
+    const w = $('pdfview'); if (!w) return;
+    pdfPreviewToken++;
+    w._io?.disconnect();
+    w.remove();
+    if (!fromHistory && history.state?.gPdf) history.back();
+}
 function previewAttachment(m, ai) {
     const a = m?.attachments?.[ai]; if (!a) return;
     if (a.kind === 'image') {
@@ -966,6 +1025,9 @@ function previewAttachment(m, ai) {
         return;
     }
     if (a.kind !== 'file') return;
+    // PDF appena allegato: si aprono le pagine vere. Dopo il riavvio resta il testo letto dal modello
+    const src = (mediaCache.get(m.at) || [])[ai];
+    if (a.pdf && src?.pdfFile) { openPdfPreview(src.pdfFile, a.name); return; }
     const w = openSheet('filepreview', `<h2>${T('File allegato', 'Attached file')}</h2>
         <p class="sub" style="font-weight:700;word-break:break-word">${esc(a.name || '')}</p>
         <p class="note">${a.truncated ? T('Il modello ha letto solo l\'inizio del file.', 'The model read only the beginning of the file.') : T('Testo letto dal modello.', 'Text read by the model.')}</p>
@@ -1154,7 +1216,8 @@ async function addPdf(f) {
     if (text.replace(/\s/g, '').length >= 80) {
         const truncated = text.length > MAX_FILE_CHARS || pagesRead < pdf.numPages;
         if (truncated) { text = text.slice(0, MAX_FILE_CHARS); toast(T('PDF lungo: leggo le prime pagine', 'Long PDF: reading the first pages')); }
-        pending.push({ kind: 'file', name: f.name, text, truncated });
+        // Il file originale resta in memoria: serve per mostrare le pagine vere in anteprima
+        pending.push({ kind: 'file', name: f.name, text, truncated, pdf: true, pdfFile: f });
         renderPending(); return;
     }
     // Nessun testo: è una scansione
@@ -1457,7 +1520,7 @@ async function sendMessage(regen = false) {
     if (!regen) {
         const text = input.value.trim();
         if (!text && !pending.length) return;
-        userMsg = { role: 'user', text, attachments: pending.map(a => a.kind === 'image' ? { kind: 'image', thumb: a.thumb } : a.kind === 'audio' ? { kind: 'audio', seconds: a.seconds } : a), at: Date.now() };
+        userMsg = { role: 'user', text, attachments: pending.map(a => a.kind === 'image' ? { kind: 'image', thumb: a.thumb } : a.kind === 'audio' ? { kind: 'audio', seconds: a.seconds } : { kind: 'file', name: a.name, text: a.text, truncated: a.truncated, pdf: !!a.pdf }), at: Date.now() };
         var media = pending.slice();   // tutti gli allegati: così gli indici combaciano con il messaggio (anteprima)
         if (media.length) mediaCache.set(userMsg.at, media);
         current.messages.push(userMsg);
@@ -1783,6 +1846,7 @@ const IN_KODA = window.parent !== window;
 window.addEventListener('popstate', e => {
     const s = e.state || {};
     if (!$('modal').hidden) { $('modalNo').click(); return; }
+    if ($('pdfview') && !s.gPdf) { closePdfPreview(true); return; }
     if ($('lightbox') && !s.gLight) { closeLightbox(true); return; }
     if ($('sheet') && !s.gSheet) { closeSheet(false, true); return; }
     if ($('drawer').classList.contains('open') && !s.gDrawer) { closeDrawer(true); return; }
