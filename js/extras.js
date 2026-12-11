@@ -120,6 +120,7 @@ const readPagePreference = (key, fallback, isValid = () => true) =>
         document.getElementById('privacy-reminder-checkbox-label').textContent = t.privacyReminderDontShow;
         privacyReadBtn.textContent = t.privacyReminderReadBtn;
         privacyContinueBtn.textContent = t.privacyReminderContinueBtn;
+        ['welcomePoint1', 'welcomePoint2', 'welcomePoint3'].forEach((k, n) => { const el = document.getElementById(`kw-point-${n + 1}`); if (el && t[k]) el.textContent = t[k]; });
     }
 
         function hidePrivacyModal() {

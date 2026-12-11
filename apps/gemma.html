@@ -113,6 +113,15 @@
     .att-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .att-chip svg { width: 16px; height: 16px; color: var(--accent); }
     .msg-tools { display: flex; gap: 2px; margin-left: -6px; }
+    .md .tbl { overflow-x: auto; margin: 0 0 10px; }
+    .md .tbl table { display: table; margin: 0; min-width: 100%; }
+    .file-out { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card-2); max-width: 100%; }
+    .file-out .fi { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); font: 800 11px/1 inherit; letter-spacing: .3px; flex: none; }
+    .file-out .fn { flex: 1; min-width: 0; }
+    .file-out .fn b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .file-out .fn span { font-size: 12px; color: var(--muted); }
+    .file-out button { border: 0; border-radius: 999px; padding: 8px 12px; font: 700 13px inherit; cursor: pointer; background: var(--accent); color: #000; }
+    .file-out button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
     .msg-tools button { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 6px; border-radius: 8px; display: grid; place-items: center; }
     .msg-tools button svg { width: 17px; height: 17px; }
     .msg-tools .meta { color: var(--muted); font-size: 11.5px; align-self: center; padding-left: 4px; }
@@ -470,6 +479,7 @@ NATIVE?.on(d => {
             break;
         case 'loading': st.loading = d.id; renderModelChip(); break;
         case 'loaded': st.loading = null; st.loaded = d.id; st.backend = d.backend; renderModelChip(); break;
+        case 'sent': if (expectAudio && !d.audioBytes && answer) toast(T('L\'audio non è arrivato al modello', 'The audio did not reach the model'), 3500); expectAudio = false; break;
         case 'token': if (collector) collector.add(d.text || ''); else onToken(d.text || ''); break;
         case 'done': if (collector) collector.finish(!!d.stopped); else onDone(!!d.stopped); break;
         case 'error': onNativeError(d); break;
@@ -644,6 +654,10 @@ function inline(s) {
         .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
         .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
 }
+// Tabelle: riga con | seguita da una riga di trattini (|---|:---:|), con o senza barre ai lati
+const TABLE_SEP = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
+function isTableStart(lines, i) { return lines[i].includes('|') && i + 1 < lines.length && TABLE_SEP.test(lines[i + 1]) && lines[i + 1].includes('-'); }
+function tableRow(line) { return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim()); }
 function markdown(src) {
     const lines = esc(src).split('\n'), out = [];
     let i = 0;
@@ -654,11 +668,10 @@ function markdown(src) {
             while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
             i++; out.push(`<pre><code>${buf.join('\n')}</code></pre>`); continue;
         }
-        if (/^\s*\|.*\|\s*$/.test(l) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {
-            const row = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => inline(c.trim()));
-            const head = row(l); i += 2; const body = [];
-            while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) body.push(row(lines[i++]));
-            out.push(`<table><thead><tr>${head.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+        if (isTableStart(lines, i)) {
+            const head = tableRow(l).map(inline); i += 2; const body = [];
+            while (i < lines.length && lines[i].includes('|') && lines[i].trim()) body.push(tableRow(lines[i++]).map(inline));
+            out.push(`<div class="tbl"><table><thead><tr>${head.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr>${head.map((_, k) => `<td>${r[k] ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
             continue;
         }
         const h = l.match(/^(#{1,3})\s+(.*)$/);
@@ -673,10 +686,217 @@ function markdown(src) {
         if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) { out.push('<hr>'); i++; continue; }
         if (!l.trim()) { i++; continue; }
         const p = [];
-        while (i < lines.length && lines[i].trim() && !/^(```|#{1,3}\s|\s*([-*+]|\d+[.)])\s+|&gt;)/.test(lines[i])) p.push(inline(lines[i++]));
+        while (i < lines.length && lines[i].trim() && !/^(```|#{1,3}\s|\s*([-*+]|\d+[.)])\s+|&gt;)/.test(lines[i]) && !isTableStart(lines, i)) p.push(inline(lines[i++]));
         out.push(`<p>${p.join('<br>')}</p>`);
     }
     return out.join('');
+}
+
+// ---------------------------------------------------------------------------
+// Documenti creati dal modello: Markdown e PDF (generati sul telefono con pdf-lib)
+// ---------------------------------------------------------------------------
+function wantsFile(text) {
+    const t = (text || '').toLowerCase();
+    if (!/\b(crea|creami|genera|generami|fai|fammi|prepara|preparami|scrivi|scrivimi|esporta|trasforma|converti|salva|metti|voglio|make|create|generate|export|write|save|turn|convert|give me)\b/.test(t)) return null;
+    if (/\bpdf\b/.test(t)) return 'pdf';
+    if (/\b(markdown|md)\b|\.md\b/.test(t)) return 'md';
+    return null;
+}
+// Contenuto del documento: se il modello l'ha messo in un blocco ```markdown, si usa solo quello
+function docContent(m) {
+    const fence = m.text.match(/```(?:markdown|md)?\s*\n([\s\S]*?)\n```/i);
+    if (fence && fence[1].trim().length > m.text.length * 0.5) return fence[1].trim();
+    return m.text.trim();
+}
+function docName(m) {
+    const h = docContent(m).match(/^#{1,3}\s+(.+)$/m);
+    const base = (h ? h[1] : current.title || 'Documento').replace(/[*_`#]/g, '').trim();
+    return base.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').slice(0, 60) || 'Documento';
+}
+function bytesToBase64(bytes) { let b = ''; for (let k = 0; k < bytes.length; k += 0x8000) b += String.fromCharCode.apply(null, bytes.subarray(k, k + 0x8000)); return btoa(b); }
+async function saveBlob(blob, filename, share = false) {
+    if (share) {
+        try {
+            const f = new File([blob], filename, { type: blob.type });
+            if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: filename }); return; }
+        } catch (e) { if (e?.name === 'AbortError') return; }
+        const ns = window.KodaApp?.shareFile || window.parent?.KodaApp?.shareFile;
+        if (typeof ns === 'function') { ns({ filename, mimeType: blob.type, content: bytesToBase64(new Uint8Array(await blob.arrayBuffer())) }); return; }
+    }
+    const nativeSave = window.KodaApp?.saveFile || window.parent?.KodaApp?.saveFile;
+    if (typeof nativeSave === 'function') {
+        nativeSave({ filename, mimeType: blob.type || 'application/octet-stream', content: bytesToBase64(new Uint8Array(await blob.arrayBuffer())), encoding: 'base64' });
+        return;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 8000);
+    toast(T('File salvato', 'File saved'));
+}
+let pdfLibP = null;
+const ensurePdfLib = () => pdfLibP ||= new Promise((res, rej) => {
+    if (window.PDFLib) return res(window.PDFLib);
+    const sc = document.createElement('script'); sc.src = new URL('../vendor/pdf-lib/pdf-lib.min.js', document.baseURI).href;
+    sc.onload = () => res(window.PDFLib); sc.onerror = () => { pdfLibP = null; rej(new Error('pdf-lib')); };
+    document.head.appendChild(sc);
+});
+async function exportDoc(m, kind, share) {
+    if (!m?.text) return;
+    const name = docName(m);
+    try {
+        if (kind === 'md') return await saveBlob(new Blob([docContent(m) + '\n'], { type: 'text/markdown' }), `${name}.md`, share);
+        toast(T('Creo il PDF…', 'Creating the PDF…'));
+        const bytes = await markdownToPdf(docContent(m), name);
+        await saveBlob(new Blob([bytes], { type: 'application/pdf' }), `${name}.pdf`, share);
+    } catch (e) { toast(T('File non creato', 'File not created')); }
+}
+function openExportMenu(anchor, msg) {
+    const m = $('chatMenu');
+    m.innerHTML = `<button type="button" data-act="pdf">${ICON.file}<span>${T('Salva come PDF', 'Save as PDF')}</span></button>
+        <button type="button" data-act="md">${ICON.file}<span>${T('Salva come Markdown', 'Save as Markdown')}</span></button>
+        <button type="button" data-act="sharepdf">${ICON.share}<span>${T('Condividi PDF', 'Share PDF')}</span></button>`;
+    m.hidden = false;
+    const rc = anchor.getBoundingClientRect();
+    m.style.left = Math.min(window.innerWidth - m.offsetWidth - 10, Math.max(10, rc.left - 10)) + 'px';
+    m.style.top = (rc.top - m.offsetHeight - 6 > 10 ? rc.top - m.offsetHeight - 6 : rc.bottom + 6) + 'px';
+    m.style.bottom = 'auto'; m.style.zIndex = 55;
+    m.onclick = e => {
+        const b = e.target.closest('[data-act]'); if (!b) return;
+        m.hidden = true;
+        if (b.dataset.act === 'pdf') exportDoc(msg, 'pdf', false);
+        if (b.dataset.act === 'md') exportDoc(msg, 'md', false);
+        if (b.dataset.act === 'sharepdf') exportDoc(msg, 'pdf', true);
+    };
+}
+// I caratteri fuori dalla codifica dei font standard del PDF (emoji, simboli rari) si tolgono o si sostituiscono
+const PDF_OK = /[\x20-\x7E\xA0-\xFF€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/;
+function pdfSafe(t) {
+    return [...t.replace(/[→⇒➜]/g, '->').replace(/[←]/g, '<-').replace(/[✓✔]/g, 'v').replace(/[✗✘]/g, 'x').replace(/[≥]/g, '>=').replace(/[≤]/g, '<=').replace(/\t/g, '    ')]
+        .filter(ch => PDF_OK.test(ch)).join('');
+}
+// Testo in linea → pezzi con stile (grassetto / codice); link e corsivi diventano testo semplice
+function pdfRuns(t) {
+    t = t.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+    const runs = []; const re = /(\*\*[^*]+\*\*|`[^`]+`)/g; let last = 0, mm;
+    while ((mm = re.exec(t))) {
+        if (mm.index > last) runs.push({ t: t.slice(last, mm.index) });
+        runs.push(mm[0][0] === '`' ? { t: mm[0].slice(1, -1), code: true } : { t: mm[0].slice(2, -2), bold: true });
+        last = re.lastIndex;
+    }
+    if (last < t.length) runs.push({ t: t.slice(last) });
+    return runs.map(r => ({ ...r, t: pdfSafe(r.t.replace(/(^|[^*])\*([^*]+)\*/g, '$1$2').replace(/__([^_]+)__/g, '$1')) }));
+}
+async function markdownToPdf(src, title) {
+    const { PDFDocument, StandardFonts, rgb } = await ensurePdfLib();
+    const doc = await PDFDocument.create();
+    doc.setTitle(pdfSafe(title)); doc.setCreator('Gemma.AI · Koda'); doc.setProducer('Koda');
+    const F = { r: await doc.embedFont(StandardFonts.Helvetica), b: await doc.embedFont(StandardFonts.HelveticaBold), c: await doc.embedFont(StandardFonts.Courier), i: await doc.embedFont(StandardFonts.HelveticaOblique) };
+    const W = 595.28, H = 841.89, M = 56, CW = W - M * 2, ink = rgb(0.1, 0.1, 0.12), grey = rgb(0.42, 0.42, 0.46), line = rgb(0.82, 0.82, 0.85), soft = rgb(0.95, 0.95, 0.96);
+    let page, y;
+    const newPage = () => { page = doc.addPage([W, H]); y = H - M; };
+    const need = h => { if (y - h < M) newPage(); };
+    newPage();
+    const fontOf = r => r.code ? F.c : r.bold ? F.b : r.font || F.r;
+    // Va a capo parola per parola mantenendo gli stili; restituisce le righe come elenchi di pezzi
+    function layout(runs, size, width) {
+        const lines = [[]]; let w = 0;
+        for (const r of runs) {
+            const f = fontOf(r);
+            for (const word of r.t.split(/(\s+)/)) {
+                if (!word) continue;
+                const ww = f.widthOfTextAtSize(word, size);
+                if (/^\s+$/.test(word)) { if (lines.at(-1).length) { lines.at(-1).push({ ...r, t: ' ' }); w += f.widthOfTextAtSize(' ', size); } continue; }
+                if (w + ww > width && lines.at(-1).length) { const ln = lines.at(-1); while (ln.length && ln.at(-1).t === ' ') ln.pop(); lines.push([]); w = 0; }
+                if (ww > width) { // parola più lunga della riga: si spezza
+                    let part = '';
+                    for (const ch of word) { if (f.widthOfTextAtSize(part + ch, size) > width) { lines.at(-1).push({ ...r, t: part }); lines.push([]); part = ''; } part += ch; }
+                    lines.at(-1).push({ ...r, t: part }); w = f.widthOfTextAtSize(part, size); continue;
+                }
+                lines.at(-1).push({ ...r, t: word }); w += ww;
+            }
+        }
+        return lines;
+    }
+    function drawLine(ln, x, yy, size, color = ink) {
+        for (const r of ln) { const f = fontOf(r); page.drawText(r.t, { x, y: yy, size, font: f, color: r.code ? rgb(0.55, 0.15, 0.3) : color }); x += f.widthOfTextAtSize(r.t, size); }
+    }
+    function para(runs, { size = 11, x = M, width = CW, gap = 8, color = ink, lead = 1.45 } = {}) {
+        const lines = layout(runs, size, width), lh = size * lead;
+        for (const ln of lines) { need(lh); y -= lh; drawLine(ln, x, y + (lh - size) / 2 + 1, size, color); }
+        y -= gap;
+    }
+    // Intestazione: titolo del documento e data
+    const lines = src.replace(/\r/g, '').split('\n');
+    let i = 0;
+    if (!/^#\s+/.test(lines.find(l => l.trim()) || '')) { para([{ t: pdfSafe(title), font: F.b }], { size: 22, gap: 4, lead: 1.25 }); }
+    while (i < lines.length) {
+        const l = lines[i];
+        if (/^```/.test(l)) {
+            const buf = []; i++;
+            while (i < lines.length && !/^```/.test(lines[i])) buf.push(pdfSafe(lines[i++])); i++;
+            const size = 9.5, lh = size * 1.4;
+            for (const b of buf) {
+                const parts = layout([{ t: b || ' ', code: true }], size, CW - 16);
+                for (const ln of parts) { need(lh); page.drawRectangle({ x: M, y: y - lh, width: CW, height: lh, color: soft }); y -= lh; drawLine(ln.map(r => ({ ...r, code: false, font: F.c })), M + 8, y + (lh - size) / 2 + 1, size); }
+            }
+            y -= 10; continue;
+        }
+        if (isTableStart(lines, i)) {
+            const head = tableRow(l); i += 2; const body = [];
+            while (i < lines.length && lines[i].includes('|') && lines[i].trim()) body.push(tableRow(lines[i++]));
+            const n = head.length, size = 9.5, pad = 5, lh = size * 1.35;
+            // Larghezze proporzionali al testo più lungo di ogni colonna (con un minimo)
+            const lens = head.map((h, k) => Math.max(4, ...[h, ...body.map(r => r[k] || '')].map(c => Math.min(40, c.length))));
+            const tot = lens.reduce((a, b) => a + b, 0), cw = lens.map(v => CW * v / tot);
+            const drawRow = (cells, isHead) => {
+                const laid = cells.map((c, k) => layout(pdfRuns(c || '').map(r => isHead ? { ...r, bold: true } : r), size, cw[k] - pad * 2));
+                const h = Math.max(...laid.map(x => x.length)) * lh + pad * 2;
+                if (y - h < M) { newPage(); if (!isHead) drawRow(head, true); }
+                let x = M;
+                laid.forEach((cl, k) => {
+                    page.drawRectangle({ x, y: y - h, width: cw[k], height: h, color: isHead ? soft : undefined, borderColor: line, borderWidth: 0.7 });
+                    cl.forEach((ln, j) => drawLine(ln, x + pad, y - pad - (j + 1) * lh + (lh - size) / 2 + 1, size));
+                    x += cw[k];
+                });
+                y -= h;
+            };
+            need(lh * 3);
+            drawRow(head, true); body.forEach(r => drawRow(head.map((_, k) => r[k] || ''), false));
+            y -= 12; continue;
+        }
+        const h = l.match(/^(#{1,4})\s+(.*)$/);
+        if (h) {
+            const lvl = h[1].length, size = [0, 20, 15.5, 13, 11.5][lvl];
+            y -= lvl === 1 ? 2 : 8; need(size * 2.4);
+            para(pdfRuns(h[2]).map(r => ({ ...r, bold: true })), { size, gap: lvl === 1 ? 10 : 5, lead: 1.3 });
+            if (lvl === 1) { page.drawLine({ start: { x: M, y: y + 5 }, end: { x: M + CW, y: y + 5 }, thickness: 0.8, color: line }); y -= 6; }
+            i++; continue;
+        }
+        if (/^\s*([-*+]|\d+[.)])\s+/.test(l)) {
+            while (i < lines.length && /^\s*([-*+]|\d+[.)])\s+/.test(lines[i])) {
+                const li = lines[i++], indent = Math.min(3, Math.floor(li.match(/^\s*/)[0].length / 2)), num = li.match(/^\s*(\d+)[.)]/);
+                const mark = num ? `${num[1]}.` : '•', x = M + 4 + indent * 16, size = 11, lh = size * 1.45;
+                const parts = layout(pdfRuns(li.replace(/^\s*([-*+]|\d+[.)])\s+/, '')), size, CW - (x - M) - 16);
+                parts.forEach((ln, j) => { need(lh); y -= lh; if (!j) page.drawText(mark, { x, y: y + (lh - size) / 2 + 1, size, font: num ? F.b : F.r, color: grey }); drawLine(ln, x + 16, y + (lh - size) / 2 + 1, size); });
+                y -= 2;
+            }
+            y -= 6; continue;
+        }
+        if (/^>\s?/.test(l)) {
+            const q = []; while (i < lines.length && /^>\s?/.test(lines[i])) q.push(lines[i++].replace(/^>\s?/, ''));
+            const top = y; para(pdfRuns(q.join(' ')).map(r => ({ ...r, font: F.i })), { x: M + 14, width: CW - 14, color: grey, gap: 0 });
+            page.drawLine({ start: { x: M + 3, y: top - 2 }, end: { x: M + 3, y: y + 2 }, thickness: 2.5, color: line }); y -= 10; continue;
+        }
+        if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(l)) { need(16); y -= 8; page.drawLine({ start: { x: M, y }, end: { x: M + CW, y }, thickness: 0.7, color: line }); y -= 10; i++; continue; }
+        if (!l.trim()) { i++; continue; }
+        const p = [];
+        while (i < lines.length && lines[i].trim() && !/^(```|#{1,4}\s|\s*([-*+]|\d+[.)])\s+|>)/.test(lines[i]) && !isTableStart(lines, i)) p.push(lines[i++].trim());
+        para(pdfRuns(p.join(' ')));
+    }
+    // Numeri di pagina
+    const pages = doc.getPages();
+    pages.forEach((pg, k) => { const t = `${k + 1} / ${pages.length}`; pg.drawText(t, { x: W - M - F.r.widthOfTextAtSize(t, 8.5), y: 30, size: 8.5, font: F.r, color: grey }); });
+    return doc.save();
 }
 
 // ---------------------------------------------------------------------------
@@ -688,7 +908,8 @@ const ICON = {
     share: '<svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
     audio: '<svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
     file: '<svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>',
-    x: '<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+    x: '<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    download: '<svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>'
 };
 function attachHtml(atts = [], removable = false) {
     return atts.map((a, i) => {
@@ -715,8 +936,9 @@ function msgHtml(m, i, enter = false) {
         return `<div class="msg user${enter ? ' enter' : ''}" data-i="${i}">${m.attachments?.length ? `<div class="attach-row">${attachHtml(m.attachments)}</div>` : ''}${m.text ? `<div class="bubble">${esc(m.text)}</div>` : ''}</div>`;
     }
     const body = m.error ? `<div class="err-msg">${esc(m.error)}</div>` : m.text ? markdown(m.text) : `<div class="typing"><i></i><i></i><i></i></div>${m.status ? `<div class="status-line">${esc(m.status)}</div>` : ''}`;
-    const tools = m.text && !m.streaming ? `<div class="msg-tools"><button type="button" data-copy="${i}" aria-label="${T('Copia', 'Copy')}">${ICON.copy}</button><button type="button" data-share="${i}" aria-label="${T('Condividi', 'Share')}">${ICON.share}</button>${i === current.messages.length - 1 ? `<button type="button" data-redo="${i}" aria-label="${T('Rigenera', 'Regenerate')}">${ICON.redo}</button>` : ''}${m.meta ? `<span class="meta">${esc(m.meta)}</span>` : ''}</div>` : '';
-    return `<div class="msg model${enter ? ' enter' : ''}" data-i="${i}"><div class="bubble md">${body}</div>${tools}</div>`;
+    const fileCard = m.file && m.text && !m.streaming ? `<div class="file-out"><div class="fi">${m.file === 'pdf' ? 'PDF' : 'MD'}</div><div class="fn"><b>${esc(docName(m))}.${m.file}</b><span>${m.file === 'pdf' ? T('Documento PDF', 'PDF document') : T('File Markdown', 'Markdown file')}</span></div><button type="button" class="ghost" data-fshare="${i}">${T('Condividi', 'Share')}</button><button type="button" data-fsave="${i}">${T('Salva', 'Save')}</button></div>` : '';
+    const tools = m.text && !m.streaming ? `<div class="msg-tools"><button type="button" data-copy="${i}" aria-label="${T('Copia', 'Copy')}">${ICON.copy}</button><button type="button" data-share="${i}" aria-label="${T('Condividi', 'Share')}">${ICON.share}</button><button type="button" data-export="${i}" aria-label="${T('Esporta come file', 'Export as file')}">${ICON.download}</button>${i === current.messages.length - 1 ? `<button type="button" data-redo="${i}" aria-label="${T('Rigenera', 'Regenerate')}">${ICON.redo}</button>` : ''}${m.meta ? `<span class="meta">${esc(m.meta)}</span>` : ''}</div>` : '';
+    return `<div class="msg model${enter ? ' enter' : ''}" data-i="${i}"><div class="bubble md">${body}</div>${fileCard}${tools}</div>`;
 }
 function renderThread(animate = false) {
     const t = $('thread');
@@ -754,6 +976,9 @@ $('thread').addEventListener('click', e => {
     if (b.dataset.copy !== undefined) copyText(current.messages[+b.dataset.copy].text);
     else if (b.dataset.share !== undefined) { const text = current.messages[+b.dataset.share].text; (navigator.share ? navigator.share({ text }).catch(() => {}) : copyText(text)); }
     else if (b.dataset.redo !== undefined) regenerate();
+    else if (b.dataset.fsave !== undefined) { const m = current.messages[+b.dataset.fsave]; exportDoc(m, m.file, false); }
+    else if (b.dataset.fshare !== undefined) { const m = current.messages[+b.dataset.fshare]; exportDoc(m, m.file, true); }
+    else if (b.dataset.export !== undefined) openExportMenu(b, current.messages[+b.dataset.export]);
     else if (b.dataset.suggest !== undefined) { $('input').value = b.dataset.suggest; autoGrow(); updateComposer(); $('input').focus(); }
     else if (b.dataset.attach) pickAttachment(b.dataset.attach);
     else if (b.dataset.openModels !== undefined) openModels();
@@ -836,6 +1061,10 @@ async function audioToWav(blob) {
     const off = new OfflineAudioContext(1, Math.ceil(secs * SR), SR);
     const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start();
     const pcm = (await off.startRendering()).getChannelData(0);
+    // Registrazioni basse (microfono lontano) si alzano; un audio muto si segnala invece di mandarlo
+    let peak = 0; for (let k = 0; k < pcm.length; k++) { const v = Math.abs(pcm[k]); if (v > peak) peak = v; }
+    if (peak < 0.003) throw new Error('silent');
+    if (peak < 0.5) { const g = Math.min(20, 0.9 / peak); for (let k = 0; k < pcm.length; k++) pcm[k] *= g; }
     return { chunks: splitPcm(pcm, SR).map(p => wavBase64(p, SR)), seconds: secs, cut: decoded.duration > MAX_LONG_AUDIO_S + 0.5 };
 }
 async function addAudio(blob) {
@@ -846,7 +1075,7 @@ async function addAudio(blob) {
         pending.push({ kind: 'audio', data: a.chunks[0], chunks: a.chunks, seconds: a.seconds });
         if (a.cut) toast(T('Audio ridotto ai primi 10 minuti', 'Audio trimmed to 10 minutes'));
         renderPending();
-    } catch (e) { toast(T('Audio non leggibile', 'Unreadable audio')); }
+    } catch (e) { toast(e?.message === 'silent' ? T('L\'audio è muto: controlla il microfono', 'The audio is silent: check the microphone') : T('Audio non leggibile', 'Unreadable audio'), 3000); }
 }
 $('audInput').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) addAudio(f); });
 // PDF: si estrae il testo sul telefono (PDF.js); se è una scansione senza testo, si mandano le prime pagine come foto
@@ -1001,13 +1230,24 @@ async function ensureReady() {
     }
     return true;
 }
+function baseSystem() {
+    const caps = modelCaps();
+    const media = caps.audio ? T('Puoi vedere le immagini e ascoltare gli audio che l\'utente allega al messaggio: quando c\'è un allegato, usalo per rispondere e non dire che non puoi vederlo o sentirlo. ', 'You can see images and listen to audio the user attaches: when there is an attachment, use it to answer and never say you cannot see or hear it. ')
+        : caps.image ? T('Puoi vedere le immagini che l\'utente allega: usale per rispondere. ', 'You can see images the user attaches: use them to answer. ') : '';
+    const base = T('Sei Gemma, un assistente che funziona direttamente sul telefono dell\'utente, nell\'app Koda. ', 'You are Gemma, an assistant running directly on the user\'s phone, inside the Koda app. ') + media +
+        T('Puoi creare documenti: se l\'utente chiede un file PDF o Markdown, scrivi direttamente il contenuto completo del documento in Markdown, iniziando con un titolo (#), poi titoletti, elenchi e tabelle; l\'app lo trasforma nel file da salvare. Non dire che non puoi creare file. Per le tabelle usa sempre la sintassi Markdown con le barre verticali e la riga di trattini.',
+          'You can create documents: if the user asks for a PDF or Markdown file, write the full document content directly in Markdown, starting with a title (#), then headings, lists and tables; the app turns it into the file to save. Never say you cannot create files. For tables always use Markdown syntax with pipes and the dashes row.');
+    return prefs.system?.trim() ? `${base}\n\n${prefs.system.trim()}` : base;
+}
 async function ensureConversation(history) {
     if (st.convFor === current.id) return true;
-    call('reset', { system: prefs.system, history, temperature: prefs.temperature ?? undefined });
+    call('reset', { system: baseSystem(), history, temperature: prefs.temperature ?? undefined });
     try { await waitFor(['ready', 'error'], 60000); st.convFor = current.id; return true; }
     catch (e) { toast(T('Conversazione non avviata', 'Conversation not started')); return false; }
 }
 let answer = null, t0 = 0, firstTokenAt = 0;
+const mediaCache = new Map();
+let expectAudio = false;
 async function sendMessage(regen = false) {
     if (st.generating) return;
     let userMsg;
@@ -1016,11 +1256,12 @@ async function sendMessage(regen = false) {
         if (!text && !pending.length) return;
         userMsg = { role: 'user', text, attachments: pending.map(a => a.kind === 'image' ? { kind: 'image', thumb: a.thumb } : a.kind === 'audio' ? { kind: 'audio', seconds: a.seconds } : a), at: Date.now() };
         var media = pending.filter(a => a.kind !== 'file');
+        if (media.length) mediaCache.set(userMsg.at, media);
         current.messages.push(userMsg);
         input.value = ''; autoGrow(); pending = []; renderPending();
     } else {
         userMsg = current.messages[current.messages.length - 1];
-        var media = [];
+        var media = mediaCache.get(userMsg.at) || [];
     }
     answer = { role: 'model', text: '', streaming: true, at: Date.now() };
     current.messages.push(answer);
@@ -1033,6 +1274,7 @@ async function sendMessage(regen = false) {
     const longAudio = media.find(a => a.kind === 'audio' && a.chunks?.length > 1);
     if (longAudio) { await answerLongAudio(userMsg, longAudio, media, before); return; }
     t0 = performance.now(); firstTokenAt = 0;
+    expectAudio = media.some(a => a.kind === 'audio');
     call('send', { text: promptText(userMsg), images: media.filter(a => a.kind === 'image').map(a => a.data), audio: media.find(a => a.kind === 'audio')?.data || '' });
 }
 
@@ -1097,6 +1339,7 @@ function onDone(stopped) {
     answer.streaming = false;
     const secs = (performance.now() - (firstTokenAt || t0)) / 1000, words = answer.text.split(/\s+/).filter(Boolean).length;
     answer.meta = stopped ? T('Interrotta', 'Stopped') : secs > 0.5 && words > 3 ? `${Math.round(words / secs * 10) / 10} ${T('parole/s', 'words/s')}` : '';
+    if (answer.text && !stopped) { const u = current.messages[current.messages.indexOf(answer) - 1]; const kind = u?.role === 'user' ? wantsFile(u.text) : null; if (kind) answer.file = kind; }
     if (!answer.text) answer.error = stopped ? T('Risposta interrotta.', 'Answer stopped.') : T('Nessuna risposta.', 'No answer.');
     answer = null; st.generating = false;
     updateComposer(); renderThread(); persistCurrent();

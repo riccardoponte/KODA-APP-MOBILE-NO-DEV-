@@ -172,49 +172,55 @@
 
 
 
-    <!-- Privacy Reminder Modal a tema Koda (Stile Koda) -->
-    <div class="modal-overlay" id="privacy-reminder-modal"
-        style="z-index: 10006; background: var(--Koda-bg); align-items: center; justify-content: center; padding: 20px;">
-        <div
-            style="width: 100%; max-width: 400px; display: flex; flex-direction: column; align-items: center; padding: 40px 24px; box-sizing: border-box;">
-
-            <!-- Logo Koda in alto -->
-            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"
-                style="width: 48px; height: 48px; margin-bottom: 32px; fill: var(--Koda-text);">
-                <circle cx="50" cy="50" r="48" stroke="currentColor" stroke-width="6" fill="none" />
-                <text x="50" y="65" font-size="42" font-weight="900" text-anchor="middle" fill="currentColor">K</text>
-            </svg>
-
-            <!-- Titolo enorme -->
-            <h1 id="privacy-reminder-title-text"
-                style="font-size: clamp(32px, 9vw, 42px); font-weight: 900; letter-spacing: -1.5px; text-align: center; line-height: 1.1; margin-bottom: 24px; color: var(--Koda-text);">
-            </h1>
-
-            <!-- Messaggio descrittivo -->
-            <p id="privacy-reminder-message-text"
-                style="color: var(--Koda-text-secondary); font-size: 15px; margin-bottom: 40px; line-height: 1.5; text-align: center;"></p>
-
-            <!-- Pulsanti uno di fianco all'altro: Privacy (secondario) e Continua (principale) -->
-            <div style="width: 100%; display: flex; flex-direction: row; gap: 12px;">
-                <button id="privacy-read-btn" aria-label="Privacy"
-                    style="flex: 1; padding: 14px 10px; border-radius: 500px; background-color: transparent; border: 1px solid #727272; color: var(--Koda-text); font-size: 16px; font-weight: 700; cursor: pointer; transition: border-color 0.2s ease;"
-                    onmouseover="this.style.borderColor='#fff';"
-                    onmouseout="this.style.borderColor='#727272';">Privacy</button>
-                <button id="privacy-continue-btn" aria-label="Continua"
-                    style="flex: 1; padding: 14px 10px; border-radius: 500px; background-color: var(--Koda-accent); color: #000; font-size: 16px; font-weight: 700; border: none; cursor: pointer; transition: transform 0.2s ease;"
-                    onmouseover="this.style.transform='scale(1.03)';"
-                    onmouseout="this.style.transform='scale(1)';">Continua</button>
+    <!-- Benvenuto di Koda (prima apertura): sfondo di Koda, logo, tre punti chiave, pulsanti affiancati -->
+    <style>
+        #privacy-reminder-modal { z-index: 10006; padding: 0; background: #070707; align-items: stretch; justify-content: center; overflow: hidden; }
+        #privacy-reminder-modal::before { content: ""; position: absolute; inset: -20px; background: url('images/sfondo-koda.webp') center / cover no-repeat; filter: blur(3px) saturate(1.1); opacity: .55; animation: kw-drift 40s ease-in-out infinite alternate; }
+        #privacy-reminder-modal::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 70% at 50% 0%, rgba(7,7,7,.15), rgba(7,7,7,.85) 60%, #070707 100%); }
+        @keyframes kw-drift { from { transform: scale(1.05); } to { transform: scale(1.15) translateY(-12px); } }
+        .kw-wrap { position: relative; z-index: 1; width: 100%; max-width: 420px; min-height: 100%; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top, 0px) + 56px) 24px calc(env(safe-area-inset-bottom, 0px) + 24px); box-sizing: border-box; }
+        .kw-top { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .kw-logo { position: relative; width: 92px; height: 92px; margin-bottom: 28px; animation: kw-in .7s cubic-bezier(.2,.8,.2,1) both; }
+        .kw-logo::before { content: ""; position: absolute; inset: -18px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--Koda-accent) 55%, transparent), transparent 70%); filter: blur(10px); animation: kw-breathe 3.2s ease-in-out infinite; }
+        .kw-logo img { position: relative; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 2px solid color-mix(in srgb, var(--Koda-accent) 70%, transparent); background: #000; }
+        @keyframes kw-breathe { 0%, 100% { opacity: .45; transform: scale(.92); } 50% { opacity: .9; transform: scale(1.05); } }
+        @keyframes kw-in { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+        #privacy-reminder-title-text { font-family: 'Montserrat', sans-serif; font-size: clamp(36px, 11vw, 48px); font-weight: 900; letter-spacing: -1.5px; line-height: 1.05; margin: 0 0 12px; color: #fff; animation: kw-in .7s .08s cubic-bezier(.2,.8,.2,1) both; }
+        #privacy-reminder-message-text { color: rgba(255,255,255,.7); font-size: 15px; line-height: 1.5; margin: 0 0 30px; max-width: 320px; animation: kw-in .7s .14s cubic-bezier(.2,.8,.2,1) both; }
+        .kw-points { width: 100%; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+        .kw-point { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 18px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #fff; font-size: 14.5px; font-weight: 600; animation: kw-in .6s cubic-bezier(.2,.8,.2,1) both; }
+        .kw-point:nth-child(1) { animation-delay: .22s; } .kw-point:nth-child(2) { animation-delay: .3s; } .kw-point:nth-child(3) { animation-delay: .38s; }
+        .kw-point svg { width: 22px; height: 22px; flex: none; color: var(--Koda-accent); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .kw-actions { display: flex; gap: 12px; margin-top: 28px; animation: kw-in .6s .45s cubic-bezier(.2,.8,.2,1) both; }
+        .kw-actions button { flex: 1; padding: 15px 10px; border-radius: 999px; font-size: 16px; font-weight: 800; cursor: pointer; transition: transform .15s ease, background-color .2s ease; }
+        .kw-actions button:active { transform: scale(.97); }
+        #privacy-read-btn { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #fff; }
+        #privacy-continue-btn { background: var(--Koda-accent); border: 0; color: #000; box-shadow: 0 8px 28px color-mix(in srgb, var(--Koda-accent) 35%, transparent); }
+        .kw-check { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 18px; }
+        .kw-check input { width: 18px; height: 18px; cursor: pointer; accent-color: var(--Koda-accent); }
+        #privacy-reminder-checkbox-label { font-size: 13.5px; color: rgba(255,255,255,.6); cursor: pointer; user-select: none; }
+        @media (prefers-reduced-motion: reduce) { #privacy-reminder-modal *, #privacy-reminder-modal::before { animation: none !important; } }
+    </style>
+    <div class="modal-overlay" id="privacy-reminder-modal" role="dialog" aria-modal="true" aria-labelledby="privacy-reminder-title-text">
+        <div class="kw-wrap">
+            <div class="kw-top">
+                <div class="kw-logo"><img src="images/logo-koda-dark.webp" alt="Koda" width="92" height="92"></div>
+                <h1 id="privacy-reminder-title-text"></h1>
+                <p id="privacy-reminder-message-text"></p>
+                <div class="kw-points">
+                    <div class="kw-point"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span id="kw-point-1">Scopri e confronta gli strumenti AI</span></div>
+                    <div class="kw-point"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span id="kw-point-2">App utili con l'AI sul telefono</span></div>
+                    <div class="kw-point"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="kw-point-3">I tuoi file restano sul dispositivo</span></div>
+                </div>
             </div>
-
-            <!-- Checkbox Non mostrare più -->
-            <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 32px;">
-                <input type="checkbox" id="dont-show-again-checkbox"
-                    style="width: 20px; height: 20px; cursor: pointer; accent-color: var(--Koda-accent);">
-                <label for="dont-show-again-checkbox" id="privacy-reminder-checkbox-label"
-                    style="font-size: 14px; color: var(--Koda-text-secondary); cursor: pointer; user-select: none; transition: color 0.2s;"
-                    onmouseover="this.style.color='var(--Koda-text)'" onmouseout="this.style.color='var(--Koda-text-secondary)'"></label>
+            <div class="kw-actions">
+                <button type="button" id="privacy-read-btn">Privacy</button>
+                <button type="button" id="privacy-continue-btn">Continua</button>
             </div>
-
+            <div class="kw-check">
+                <input type="checkbox" id="dont-show-again-checkbox">
+                <label for="dont-show-again-checkbox" id="privacy-reminder-checkbox-label"></label>
+            </div>
         </div>
     </div>
 

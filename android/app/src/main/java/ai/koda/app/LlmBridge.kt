@@ -277,12 +277,19 @@ object LlmBridge {
             msg.optJSONArray("images")?.let { arr ->
                 for (i in 0 until arr.length()) decodeImage(arr.optString(i))?.let { contents += Content.ImageBytes(encodeTga(it)) }
             }
+            var audioBytes = 0
             msg.optString("audio").takeIf { it.isNotBlank() }?.let {
-                runCatching { Base64.decode(it, Base64.DEFAULT) }.getOrNull()?.let { wav -> contents += Content.AudioBytes(wav) }
+                runCatching { Base64.decode(it, Base64.DEFAULT) }
+                    .onFailure { t -> Log.w(TAG, "Audio non decodificato", t) }
+                    .getOrNull()?.let { wav -> audioBytes = wav.size; contents += Content.AudioBytes(wav) }
             }
+            val imageCount = contents.count { it is Content.ImageBytes }
             val text = msg.optString("text")
             if (text.isNotBlank()) contents += Content.Text(text)
             if (contents.isEmpty()) return@execute
+            // Conferma alla pagina cosa riceve il modello (utile se un allegato si perde per strada)
+            Log.i(TAG, "Invio: $imageCount immagini, audio $audioBytes byte, testo ${text.length} caratteri")
+            emit("sent", JSONObject().put("images", imageCount).put("audioBytes", audioBytes))
             generating = true
             try {
                 conv.sendMessageAsync(Contents.of(contents), object : MessageCallback {
