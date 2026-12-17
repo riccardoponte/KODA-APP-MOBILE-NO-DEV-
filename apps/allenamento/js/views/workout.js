@@ -1119,13 +1119,29 @@ function startWorkTimer(seconds, name, onDone) {
     if (history.state?.allenOverlay !== 'work') cleanup(true);
   }
   window.addEventListener('popstate', onWorkPop);
-  function cleanup(fromHistory = false) {
+  function cleanup(fromHistory = false, done = null) {
     if (workClosed) return;
     workClosed = true;
     clearInterval(t);
     window.removeEventListener('popstate', onWorkPop);
     ov.remove();
-    if (!fromHistory && history.state?.allenOverlay === 'work') history.back();
+    if (!fromHistory && history.state?.allenOverlay === 'work') {
+      // Aspetta il popstate del back: se onDone apre subito un altro overlay
+      // (es. recupero), il pushState verrebbe annullato dal back in sospeso.
+      let settled = false;
+      const run = () => {
+        if (settled) return;
+        settled = true;
+        window.removeEventListener('popstate', afterBack);
+        if (done) done();
+      };
+      const afterBack = () => { if (history.state?.allenOverlay !== 'work') run(); };
+      window.addEventListener('popstate', afterBack);
+      history.back();
+      setTimeout(run, 200);
+      return;
+    }
+    if (done) done();
   }
   const t = setInterval(() => {
     r--;
@@ -1133,17 +1149,16 @@ function startWorkTimer(seconds, name, onDone) {
     clk.classList.toggle('warning', r <= 3 && r > 0);
     if (r <= 3 && r > 0 && settings.get().sound) beep(660, 0.08);
     if (r <= 0) {
-      cleanup(false);
       if (settings.get().sound) beepSequence([[880, 0.15], [1320, 0.25, 0.05]]);
       if (settings.get().vibration) vibrate([100, 40, 200]);
-      if (onDone) onDone();
+      cleanup(false, onDone);
     }
   }, 1000);
   ov.addEventListener('click', e => {
     const act = e.target.dataset?.act;
     if (act === '-5') { r = Math.max(1, r - 5); clk.textContent = fmtMMSS(r); }
     else if (act === '+5') { r += 5; clk.textContent = fmtMMSS(r); }
-    else if (act === 'stop') { cleanup(false); if (onDone) onDone(); }
+    else if (act === 'stop') { cleanup(false, onDone); }
   });
 }
 
