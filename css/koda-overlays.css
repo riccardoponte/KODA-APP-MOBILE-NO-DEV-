@@ -36,10 +36,10 @@
     transition: opacity .35s ease, transform .35s ease;
 }
 #koda-splash.is-out { opacity: 0; transform: scale(1.04); pointer-events: none; }
-#koda-splash { --k-color: #1DB954; }
+#koda-splash { --k-color: var(--Koda-accent); }
 #koda-splash svg { width: min(42vw, 180px); height: auto; overflow: visible; filter: drop-shadow(0 0 16px color-mix(in srgb, var(--k-color) 35%, transparent)); }
 #koda-splash .k-line {
-    fill: var(--k-color); fill-opacity: 0; stroke: var(--k-color); stroke-width: 7; stroke-linejoin: round; stroke-linecap: round;
+    fill: #fff; fill-opacity: 0; stroke: var(--k-color); stroke-width: 7; stroke-linejoin: round; stroke-linecap: round;
     stroke-dasharray: 1; stroke-dashoffset: 1;
     animation: kodaDraw .7s ease-out forwards, kodaFill .35s ease-out forwards;
 }
@@ -52,14 +52,14 @@
 }
 #koda-splash .k-name span { color: var(--k-color); margin-left: .25em; }
 @keyframes kodaDraw { to { stroke-dashoffset: 0; } }
-@keyframes kodaFill { to { fill-opacity: 1; } }
+@keyframes kodaFill { to { fill-opacity: 1; stroke-opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
     .chat-bubble.loading,
 .nav-btn.active .icon {
         animation: none !important; clip-path: none !important; opacity: 1 !important; transform: none !important;
     }
-    #koda-splash .k-line { animation: none !important; stroke-dashoffset: 0; fill-opacity: 1; }
+    #koda-splash .k-line { animation: none !important; stroke-dashoffset: 0; fill-opacity: 1; stroke-opacity: 0; }
     #koda-splash .k-name { animation: none !important; opacity: 1; transform: none; }
 }
 
