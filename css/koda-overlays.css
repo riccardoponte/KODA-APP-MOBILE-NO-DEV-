@@ -498,25 +498,16 @@ body.koda-devs-active #main-content > .user-chat-header { position: relative; z-
     width: 100%;
     aspect-ratio: 1 / 1;
     overflow: hidden;
-    background: #08131f;
+    background: radial-gradient(ellipse at 50% 40%, #182631 0%, #080e15 75%);
     border-bottom: 1px solid color-mix(in srgb, var(--Koda-text) 12%, transparent);
 }
 .koda-dev-media img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-.koda-dev-canvas {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    display: none;
-}
-.koda-dev-canvas.is-ready { display: block; }
-@media (prefers-reduced-motion: reduce) {
-    .koda-dev-canvas.is-ready { display: none; }
+    inset: 18%;
+    width: 64%;
+    height: 64%;
+    object-fit: contain;
+    display: block;
 }
 .koda-dev-info {
     display: flex;

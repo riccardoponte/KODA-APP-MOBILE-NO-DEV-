@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <defs>
+    <path id="mark" d="M35 48 C35 40 40 33 47 27 L55 21 V109 L44 122 C41 125 38 127 35 127 Z M61 43 L77 26 C81 22 85 21 91 21 H107 C122 21 130 30 130 45 V87 C130 98 126 105 117 114 L108 123 C105 126 101 127 95 127 H61 V107 H96 L108 93 C110 90 111 87 111 83 V47 C111 44 109 42 105 42 H80 L61 62 Z"/>
+    <clipPath id="clip"><use href="#mark"/></clipPath>
+    <linearGradient id="shine">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#9ee8ff" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <use href="#mark" fill="#f3f6f7"/>
+  <g clip-path="url(#clip)">
+    <rect class="shine" x="-60" y="-25" width="38" height="210" fill="url(#shine)" transform="rotate(18 80 80)"/>
+  </g>
+  <style>
+    .shine { animation: sweep 6s ease-in-out infinite; }
+    @keyframes sweep {
+      0%, 55% { transform: translateX(0) rotate(18deg); }
+      85%, 100% { transform: translateX(235px) rotate(18deg); }
+    }
+    @media (prefers-reduced-motion: reduce) { .shine { animation: none; } }
+  </style>
+</svg>
