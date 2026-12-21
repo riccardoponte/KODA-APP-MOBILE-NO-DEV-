@@ -43,7 +43,7 @@
         /* 1) Contorni che si disegnano */
         /* La K usa il colore principale di Koda (MainActivity sostituisce --accent con quello salvato) */
         .k-line {
-            fill: var(--accent);
+            fill: var(--text);
             fill-opacity: 0;
             stroke: var(--accent);
             stroke-width: 7;
@@ -104,7 +104,7 @@
         .k-dots i:nth-child(3) { animation-delay: 0.4s; }
 
         @keyframes kDraw  { to { stroke-dashoffset: 0; } }
-        @keyframes kFill  { to { fill-opacity: 1; } }
+        @keyframes kFill  { to { fill-opacity: 1; stroke-opacity: 0; } }
         @keyframes kLight { to { opacity: 1; } }
         @keyframes kRise  { to { opacity: 1; transform: none; } }
         @keyframes kShine {
@@ -122,7 +122,7 @@
 
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation: none !important; }
-            .k-line { stroke-dashoffset: 0; fill-opacity: 1; }
+            .k-line { stroke-dashoffset: 0; fill-opacity: 1; stroke-opacity: 0; }
             .k-name, .k-dots { opacity: 1; transform: none; }
         }
     </style>
