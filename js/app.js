@@ -4546,19 +4546,15 @@ ${filtersHTML}
                 } else if (currentView === 'developers') {
                     // Pagina Sviluppatori
                     const developers = [
-                        { name: 'Riccardo Ponte', role: t.devRoleRiccardo, description: t.devBioRiccardo, img: 'images/developers/logo-r.svg', linkedin: 'https://www.linkedin.com/in/riccardo-ponte/' },
-                        { name: 'Davide Narracci', role: t.devRoleDavide, description: t.devBioDavide, img: 'images/developers/logo-d.svg', linkedin: 'https://www.linkedin.com/in/davide-fabio-narracci-13b550221/' }
+                        { name: 'Riccardo Ponte', role: t.devRoleRiccardo, description: t.devBioRiccardo, mark: 'M35 48 C35 40 40 33 47 27 L55 21 V109 L44 122 C41 125 38 127 35 127 Z M61 43 L77 26 C81 22 85 21 91 21 H111 C123 21 129 28 129 40 V53 C129 64 124 70 114 77 L94 90 L80 76 L104 57 C107 54 108 52 108 48 V43 H79 L61 62 Z M86 87 L101 75 L131 127 H112 C107 127 104 124 101 119 L83 93 Z', linkedin: 'https://www.linkedin.com/in/riccardo-ponte/' },
+                        { name: 'Davide Narracci', role: t.devRoleDavide, description: t.devBioDavide, mark: 'M35 48 C35 40 40 33 47 27 L55 21 V109 L44 122 C41 125 38 127 35 127 Z M61 43 L77 26 C81 22 85 21 91 21 H107 C122 21 130 30 130 45 V87 C130 98 126 105 117 114 L108 123 C105 126 101 127 95 127 H61 V107 H96 L108 93 C110 90 111 87 111 83 V47 C111 44 109 42 105 42 H80 L61 62 Z', linkedin: 'https://www.linkedin.com/in/davide-fabio-narracci-13b550221/' }
                     ];
                     const linkedinIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>';
                     contentArea.innerHTML = `
                         <section class="koda-devs" aria-label="${escapeHTML(t.devPageLabel)}">
                             <header class="koda-devs-header">
                                 <span class="koda-devs-mark" aria-hidden="true">
-                                    <svg viewBox="310 195 310 320" fill="currentColor">
-                                        <path d="M398 210 V424 Q398 432 392 439 L352 490 Q342 503 326 503 V296 Q326 281 335 271 L379 220 Q387 210 398 210 Z"/>
-                                        <path d="M601 210 L422 415 V307 L482 234 Q502 210 524 210 Z"/>
-                                        <path d="M497 364 L598 503 H519 Q500 503 489 488 L450 428 Q447 421 452 416 Z"/>
-                                    </svg>
+                                    <img src="images/logo-koda-dark.webp" alt="" width="44" height="44">
                                 </span>
                                 <div><h1 class="koda-devs-title">${escapeHTML(t.devTitle)}</h1><p class="koda-devs-sub">${escapeHTML(t.devSubtitle)}</p></div>
                             </header>
@@ -4566,7 +4562,7 @@ ${filtersHTML}
                             <div class="koda-devs-grid">
                                 ${developers.map(dev => `
                                 <article class="koda-dev-card">
-                                    <div class="koda-dev-media" style="--dev-mark: url('${dev.img}')" aria-hidden="true"><span class="koda-dev-monogram"></span></div>
+                                    <div class="koda-dev-media" aria-hidden="true"><svg class="koda-dev-monogram" viewBox="0 0 160 160" fill="currentColor"><path d="${dev.mark}"/></svg></div>
                                     <div class="koda-dev-info">
                                         <h2 class="koda-dev-name">${escapeHTML(dev.name)}</h2>
                                         <p class="koda-dev-role">${escapeHTML(dev.role)}</p>
