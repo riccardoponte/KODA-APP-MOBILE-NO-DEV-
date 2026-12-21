@@ -4158,8 +4158,6 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
                     const t0 = performance.now();
                     const render = (now) => {
                         const time = (now - t0) / 1000;
-                        const sweep = (time * 0.18) % 1;
-                        const tri = sweep < 0.5 ? sweep * 2 : (1 - sweep) * 2;
                         for (const m of models) {
                             const ctx = m.ctx;
                             const g = ctx.createRadialGradient(size * 0.5, size * 0.42, 8, size * 0.5, size * 0.5, size * 0.78);
@@ -4170,13 +4168,10 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
                             for (const d of m.dots) {
                                 const x = d.x + Math.sin(time * d.s1 + d.p1) * d.amp;
                                 const y = d.y + Math.cos(time * d.s2 + d.p2) * d.amp;
-                                const diag = (x + y) / (size * 2);
-                                const dist = Math.abs(diag - tri);
-                                const h = dist < 0.07 ? (1 - dist / 0.07) * 0.75 : 0;
                                 const tw = 0.72 + 0.28 * Math.sin(time * d.ts + d.tp);
-                                ctx.globalAlpha = Math.min(1, d.a * tw + h * 0.55);
+                                ctx.globalAlpha = Math.min(1, d.a * tw);
                                 ctx.fillStyle = d.color;
-                                const r = d.r * (1 + h * 0.8);
+                                const r = d.r;
                                 ctx.fillRect(x - r / 2, y - r / 2, r, r);
                             }
                             ctx.globalAlpha = 1;
@@ -4367,7 +4362,7 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
 
                 // La home lascia scorrere solo il pannello messaggi, mantenendo fermo lo sfondo.
                 el.mainContent.classList.toggle('chatbot-view', currentView === 'home');
-                el.mainContent.style.overflowY = currentView === 'home' ? 'hidden' : 'auto';
+                el.mainContent.style.overflowY = (currentView === 'home' || currentView === 'developers') ? 'hidden' : 'auto';
 
                 // Close any open dropdowns when navigating
                 closeUserProfileDropdown();

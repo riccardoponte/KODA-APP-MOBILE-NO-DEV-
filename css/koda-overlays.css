@@ -408,6 +408,7 @@ body.light-mode .koda-launcher-label { text-shadow: none; }
     opacity: .5;
 }
 body.light-mode .koda-devs-matrix { opacity: .38; }
+body.koda-devs-active #main-content { overflow-y: hidden !important; overscroll-behavior: none; }
 body.koda-devs-active #main-content > .user-chat-header { position: relative; z-index: 2; }
 .koda-devs {
     position: relative;
@@ -548,6 +549,14 @@ body.koda-devs-active #main-content > .user-chat-header { position: relative; z-
     .koda-dev-name { font-size: 15px; }
     .koda-dev-role { font-size: 11.5px; }
     .koda-dev-link { font-size: 13px; padding: 10px 8px; }
+}
+@media (max-height: 740px) {
+    .koda-devs { padding: 4px 0 10px; gap: 4px; }
+    .koda-devs-title { font-size: clamp(22px, 6vw, 28px); margin: 6px 0 2px; }
+    .koda-devs-sub { margin-bottom: 14px; font-size: 14px; }
+    .koda-dev-info { padding-top: 10px; gap: 6px; }
+    .koda-dev-name { font-size: 15px; }
+    .koda-dev-link { padding: 9px 10px; font-size: 13px; margin-top: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
     .koda-dev-card { animation: none; }
