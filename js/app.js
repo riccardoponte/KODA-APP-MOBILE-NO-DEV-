@@ -4208,7 +4208,7 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
                             if (cell.row < 0 || cell.row > rows) continue;
                             const a = i === 0 ? 0.95 : Math.max(0.05, 0.6 * (1 - i / s.len));
                             if (i === 0) {
-                                ctx.fillStyle = `rgba(${Math.min(255, ar + 120)}, ${Math.min(255, ag + 110)}, ${Math.min(255, ab + 120)}, ${a})`;
+                                ctx.fillStyle = `rgba(${ar}, ${ag}, ${ab}, ${a})`;
                             } else {
                                 ctx.fillStyle = `rgba(${ar}, ${ag}, ${ab}, ${a})`;
                             }

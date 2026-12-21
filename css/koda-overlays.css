@@ -420,10 +420,9 @@ body.light-mode .koda-launcher-label { text-shadow: none; }
     height: 100vh;
     z-index: 0;
     pointer-events: none;
-    opacity: .18;
+    opacity: .62;
 }
-body.light-mode .koda-devs-matrix { opacity: .12; }
-body.koda-devs-active #main-content { overflow-y: auto !important; overscroll-behavior: contain; }
+body.light-mode .koda-devs-matrix { opacity: .38; }
 body.koda-devs-active #main-content > .user-chat-header { position: relative; z-index: 2; }
 /* Team page */
 body.koda-devs-active #main-content {
@@ -441,6 +440,23 @@ body.koda-devs-active #content-area {
     justify-content: center;
     padding: clamp(8px, 2dvh, 20px) clamp(12px, 3vw, 36px) !important;
     box-sizing: border-box;
+}
+body.koda-devs-active #content-area::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 30% 35%, color-mix(in srgb, var(--Koda-accent) 24%, transparent), transparent 60%);
+    background-size: 170% 170%;
+    animation: koda-team-background 16s ease-in-out infinite alternate;
+}
+@keyframes koda-team-background {
+    from { background-position: 0% 0%; }
+    to { background-position: 100% 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    body.koda-devs-active #content-area::before { animation: none; }
 }
 .koda-devs {
     position: relative;
