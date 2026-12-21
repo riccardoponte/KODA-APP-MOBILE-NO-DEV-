@@ -324,19 +324,20 @@ body.light-mode .koda-launcher-label { text-shadow: none; }
     display: none;
     align-items: center;
     justify-content: center;
-    background: transparent;
+    background: #000;
     border: none;
-    border-radius: 12px;
+    border-radius: 11px;
+    overflow: hidden;
     cursor: pointer;
     z-index: 1002;
     transition: transform .18s ease;
-    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .42));
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 6px 16px rgba(0, 0, 0, .45);
 }
 #dev-fab img {
-    width: 100%;
-    height: 100%;
+    width: 78%;
+    height: 78%;
+    object-fit: contain;
     display: block;
-    border-radius: 11px;
 }
 #dev-fab:hover { transform: scale(1.06); }
 #dev-fab:active { transform: scale(.95); }
