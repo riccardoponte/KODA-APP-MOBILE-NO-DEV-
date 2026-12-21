@@ -1542,7 +1542,6 @@ body.light-mode .video-options-item.danger {
     }
     #koda-home .koda-home-logo {
         font-size: clamp(54px, 5.5vw, 76px) !important;
-        letter-spacing: -2px !important;
         margin-bottom: 0 !important;
     }
     #koda-home .koda-home-bar {
