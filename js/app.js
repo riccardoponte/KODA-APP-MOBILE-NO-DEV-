@@ -4142,102 +4142,7 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
             };
             window.openNotificationsModal = openNotificationsModal;
 
-            // --- SFONDO MATRIX DELLA PAGINA SVILUPPATORI (colore principale di Koda) ---
-            let kodaDevsMatrixStop = null;
-            const startKodaDevsMatrix = (canvas) => {
-                const ctx = canvas.getContext('2d');
-                if (!ctx) return;
-                let ar = 29, ag = 185, ab = 84;
-                try {
-                    const accentRaw = getComputedStyle(document.body).getPropertyValue('--Koda-accent').trim() || '#1db954';
-                    const probe = document.createElement('span');
-                    probe.style.color = accentRaw;
-                    probe.style.display = 'none';
-                    document.body.appendChild(probe);
-                    const rgb = getComputedStyle(probe).color.match(/\d+(\.\d+)?/g);
-                    probe.remove();
-                    if (rgb && rgb.length >= 3) { ar = +rgb[0]; ag = +rgb[1]; ab = +rgb[2]; }
-                } catch (e) { /* noop */ }
-                const font = 15;
-                const glyphs = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン0123456789ABCDEFGHJKLMNPQRSTUVWXYZ<>[]{}/\\=+-*#$%&';
-                const randChar = () => glyphs[(Math.random() * glyphs.length) | 0];
-                let cols = 0, rows = 0, states = [], raf = 0, last = 0, alive = true;
-                const setup = () => {
-                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-                    const w = window.innerWidth, h = window.innerHeight;
-                    canvas.width = Math.round(w * dpr);
-                    canvas.height = Math.round(h * dpr);
-                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                    cols = Math.ceil(w / font);
-                    rows = Math.ceil(h / font);
-                    states = Array.from({ length: cols }, () => {
-                        const y = Math.random() * rows;
-                        const len = 6 + Math.floor(Math.random() * 12);
-                        const trail = [];
-                        for (let k = 0; k < len; k++) trail.push({ row: Math.floor(y) - k, ch: randChar() });
-                        return { y, speed: 4 + Math.random() * 9, len, trail };
-                    });
-                };
-                const draw = (dt) => {
-                    const w = window.innerWidth, h = window.innerHeight;
-                    ctx.clearRect(0, 0, w, h);
-                    ctx.font = `600 ${font}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
-                    ctx.textBaseline = 'top';
-                    for (let c = 0; c < cols; c++) {
-                        const s = states[c];
-                        if (s.trail.length === 0) s.trail.push({ row: Math.floor(s.y), ch: randChar() });
-                        const targetRow = Math.floor(s.y);
-                        const lastRow = s.trail[0].row;
-                        if (targetRow !== lastRow) {
-                            const steps = Math.min(4, Math.max(1, targetRow - lastRow));
-                            for (let k = 0; k < steps; k++) s.trail.unshift({ row: lastRow + k + 1, ch: randChar() });
-                            s.trail.length = Math.min(s.trail.length, s.len);
-                        } else if (Math.random() < 0.08) {
-                            s.trail[0].ch = randChar();
-                        }
-                        if (s.y > rows + s.len) {
-                            s.y = -Math.random() * rows * 0.5;
-                            s.speed = 4 + Math.random() * 9;
-                            s.len = 6 + Math.floor(Math.random() * 12);
-                            s.trail = [];
-                        }
-                        if (dt) s.y += s.speed * dt;
-                        const x = c * font + 1;
-                        for (let i = s.trail.length - 1; i >= 0; i--) {
-                            const cell = s.trail[i];
-                            if (cell.row < 0 || cell.row > rows) continue;
-                            const a = i === 0 ? 0.95 : Math.max(0.05, 0.6 * (1 - i / s.len));
-                            if (i === 0) {
-                                ctx.fillStyle = `rgba(${ar}, ${ag}, ${ab}, ${a})`;
-                            } else {
-                                ctx.fillStyle = `rgba(${ar}, ${ag}, ${ab}, ${a})`;
-                            }
-                            ctx.fillText(cell.ch, x, cell.row * font);
-                        }
-                    }
-                };
-                setup();
-                draw(0);
-                if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-                const onResize = () => { setup(); draw(0); };
-                window.addEventListener('resize', onResize);
-                const loop = (now) => {
-                    if (!alive) return;
-                    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
-                    last = now;
-                    draw(dt);
-                    raf = requestAnimationFrame(loop);
-                };
-                raf = requestAnimationFrame(loop);
-                kodaDevsMatrixStop = () => {
-                    alive = false;
-                    cancelAnimationFrame(raf);
-                    window.removeEventListener('resize', onResize);
-                };
-            };
-
             const renderView = () => {
-                if (kodaDevsMatrixStop) { kodaDevsMatrixStop(); kodaDevsMatrixStop = null; }
                 document.body.classList.remove('koda-devs-active');
                 const initialLoader = document.getElementById('initial-loader');
                 if (initialLoader) {
@@ -4572,13 +4477,8 @@ ${filtersHTML}
                                 </article>`).join('')}
                             </div>
                         </section>`;
-                    const matrixCanvas = document.createElement('canvas');
-                    matrixCanvas.className = 'koda-devs-matrix';
-                    matrixCanvas.setAttribute('aria-hidden', 'true');
-                    contentArea.prepend(matrixCanvas);
                     el.mainContent.appendChild(contentArea);
                     document.body.classList.add('koda-devs-active');
-                    startKodaDevsMatrix(matrixCanvas);
                 } else if (currentView === 'explore') {
                     // Load AI filter state
                     const aiSelectedCategories = readStoredJSON('ai-selected-categories', []);
