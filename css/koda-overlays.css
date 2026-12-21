@@ -471,7 +471,7 @@ body.koda-devs-active #content-area::before {
     align-items: center;
     gap: clamp(10px, 2vw, 20px);
     padding-bottom: clamp(8px, 1.8dvh, 18px);
-    border-bottom: 1px solid color-mix(in srgb, var(--Koda-accent) 40%, transparent);
+    border-bottom: 1px solid var(--Koda-accent);
 }
 .koda-devs-mark {
     display: grid;
@@ -482,7 +482,7 @@ body.koda-devs-active #content-area::before {
     overflow: hidden;
     border-radius: 11px;
     background: #000;
-    border: 1px solid color-mix(in srgb, var(--Koda-accent) 40%, transparent);
+    border: 1px solid var(--Koda-accent);
 }
 .koda-devs-mark img {
     display: block;
@@ -501,7 +501,7 @@ body.koda-devs-active #content-area::before {
 }
 .koda-devs-sub {
     margin: 2px 0 0;
-    color: color-mix(in srgb, var(--Koda-accent) 65%, var(--Koda-text));
+    color: var(--Koda-accent);
     font-size: clamp(12px, 2dvh, 16px);
 }
 .koda-devs-intro {
@@ -523,14 +523,14 @@ body.koda-devs-active #content-area::before {
     overflow: hidden;
     border-radius: clamp(12px, 2vw, 18px);
     background: var(--Koda-card);
-    border: 1px solid color-mix(in srgb, var(--Koda-accent) 28%, transparent);
+    border: 1px solid var(--Koda-accent);
 }
 .koda-dev-media {
     display: grid;
     place-items: center;
     height: clamp(54px, 17dvh, 150px);
     background: #080808;
-    border-bottom: 1px solid color-mix(in srgb, var(--Koda-accent) 30%, transparent);
+    border-bottom: 1px solid var(--Koda-accent);
 }
 .koda-dev-monogram {
     height: 88%;
@@ -557,7 +557,7 @@ body.koda-devs-active #content-area::before {
 }
 .koda-dev-role {
     margin: 0;
-    color: color-mix(in srgb, var(--Koda-accent) 65%, var(--Koda-text));
+    color: var(--Koda-accent);
     font-size: clamp(12px, 2dvh, 15px);
     font-weight: 600;
 }
