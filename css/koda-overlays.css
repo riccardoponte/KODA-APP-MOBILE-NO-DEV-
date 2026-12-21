@@ -488,15 +488,11 @@ body.koda-devs-active #main-content > .user-chat-header { position: relative; z-
     background: #08131f;
     border-bottom: 1px solid color-mix(in srgb, var(--Koda-accent) 26%, transparent);
 }
-.koda-dev-media img,
-.koda-dev-canvas {
+.koda-dev-media img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
-}
-.koda-dev-canvas {
-    background: #08131f;
 }
 .koda-dev-info {
     display: flex;
