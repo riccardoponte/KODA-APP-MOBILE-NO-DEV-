@@ -334,10 +334,11 @@ body.light-mode .koda-launcher-label { text-shadow: none; }
     box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 6px 16px rgba(0, 0, 0, .45);
 }
 #dev-fab img {
-    width: 78%;
-    height: 78%;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
     display: block;
+    transform: scale(1.8);
 }
 #dev-fab:hover { transform: scale(1.06); }
 #dev-fab:active { transform: scale(.95); }

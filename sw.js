@@ -7,7 +7,7 @@
      app chiusa (best-effort, supportato principalmente su Chrome/Android)
    ===================================================================== */
 
-const CACHE_VERSION = 'koda-v179';
+const CACHE_VERSION = 'koda-v180';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 // Librerie, font e modelli OCR locali (cartella vendor/): cambiano solo quando si aggiorna una libreria.
@@ -81,6 +81,8 @@ const STARTUP_DEPENDENCIES = [
     './vendor/fonts/montserrat-latin-ext.woff2',
     './images/logo-koda.webp',
     './images/logo-koda-dark.webp',
+    './images/developers/riccardo.png',
+    './images/developers/davide.png',
     './images/sfondo-koda.webp'
 ];
 
