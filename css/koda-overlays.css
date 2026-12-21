@@ -311,3 +311,243 @@ body.light-mode .koda-launcher-label { text-shadow: none; }
         animation: none;
     }
 }
+
+/* ===== FAB Sviluppatori (Home) ===== */
+#dev-fab {
+    position: fixed;
+    right: 18px;
+    bottom: calc(var(--bottom-nav-height, 64px) + var(--safe-bottom, 0px) + 18px);
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    z-index: 1002;
+    transition: transform .18s ease;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .42));
+}
+#dev-fab img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 11px;
+}
+#dev-fab:hover { transform: scale(1.06); }
+#dev-fab:active { transform: scale(.95); }
+.dev-fab-hint {
+    position: fixed;
+    right: 74px;
+    bottom: calc(var(--bottom-nav-height, 64px) + var(--safe-bottom, 0px) + 18px + 22px);
+    transform: translateY(50%);
+    z-index: 1002;
+    display: none;
+    align-items: center;
+    padding: 9px 14px;
+    border-radius: 16px 16px 4px 16px;
+    background: var(--Koda-card);
+    color: var(--Koda-text);
+    border: 1px solid color-mix(in srgb, var(--Koda-accent) 50%, transparent);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .38);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    animation: devHintFloat 2.6s ease-in-out infinite;
+}
+.dev-fab-hint::after {
+    content: "";
+    position: absolute;
+    right: -5.5px;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    background: var(--Koda-card);
+    border-right: 1px solid color-mix(in srgb, var(--Koda-accent) 50%, transparent);
+    border-top: 1px solid color-mix(in srgb, var(--Koda-accent) 50%, transparent);
+    transform: translateY(-50%) rotate(45deg);
+    border-radius: 2px;
+}
+.dev-fab-hint:active { transform: translateY(50%) scale(.96); }
+@keyframes devHintFloat {
+    0%, 100% { transform: translateY(50%); }
+    50% { transform: translateY(calc(50% - 4px)); }
+}
+@media (min-width: 900px) {
+    #dev-fab {
+        right: 32px;
+        bottom: 28px;
+        width: 46px;
+        height: 46px;
+    }
+    .dev-fab-hint {
+        right: 92px;
+        bottom: calc(28px + 23px);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .dev-fab-hint { animation: none; }
+}
+
+/* ===== Pagina Sviluppatori ===== */
+.koda-devs-matrix {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 0;
+    pointer-events: none;
+    opacity: .5;
+}
+body.light-mode .koda-devs-matrix { opacity: .38; }
+body.koda-devs-active #main-content > .user-chat-header { position: relative; z-index: 2; }
+.koda-devs {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 12px 0 28px;
+    box-sizing: border-box;
+}
+.koda-devs-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--Koda-card) 82%, transparent);
+    border: 1px solid color-mix(in srgb, var(--Koda-accent) 35%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--Koda-accent);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+}
+.koda-devs-badge svg { width: 15px; height: 15px; fill: currentColor; }
+.koda-devs-title {
+    margin: 10px 0 4px;
+    font-size: clamp(26px, 7vw, 34px);
+    font-weight: 800;
+    letter-spacing: -0.8px;
+    line-height: 1.15;
+    color: var(--Koda-text);
+    text-shadow: 0 2px 16px var(--Koda-bg), 0 0 28px var(--Koda-bg);
+}
+.koda-devs-sub {
+    margin: 0 0 22px;
+    max-width: 440px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--Koda-text-secondary);
+    text-shadow: 0 1px 10px var(--Koda-bg);
+    text-wrap: balance;
+}
+.koda-devs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 14px;
+    width: 100%;
+}
+.koda-dev-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 0 18px;
+    border-radius: 24px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--Koda-card) 90%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border: 1px solid color-mix(in srgb, var(--Koda-accent) 30%, transparent);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, .35);
+    animation: koda-home-bar-in .5s cubic-bezier(.2, .8, .2, 1) both;
+}
+.koda-dev-card:nth-child(2) { animation-delay: .08s; }
+.koda-dev-media {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: #08131f;
+    border-bottom: 1px solid color-mix(in srgb, var(--Koda-accent) 26%, transparent);
+}
+.koda-dev-media img,
+.koda-dev-canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.koda-dev-canvas {
+    background: #08131f;
+}
+.koda-dev-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 14px 12px 0;
+    text-align: center;
+}
+.koda-dev-name {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.25;
+    color: var(--Koda-text);
+}
+.koda-dev-role {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--Koda-text-secondary);
+}
+.koda-dev-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    max-width: 190px;
+    margin-top: 6px;
+    padding: 11px 12px;
+    border-radius: 999px;
+    background: var(--Koda-accent);
+    color: #000;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--Koda-accent) 28%, transparent);
+    transition: transform .15s ease, filter .2s ease;
+}
+.koda-dev-link:hover { filter: brightness(1.1); }
+.koda-dev-link:active { transform: scale(.97); }
+.koda-dev-link:focus-visible { outline: 2px solid var(--Koda-text); outline-offset: 3px; }
+.koda-dev-link svg { width: 17px; height: 17px; flex: none; fill: currentColor; }
+@media (max-width: 380px) {
+    .koda-devs-grid { gap: 10px; }
+    .koda-dev-card { border-radius: 20px; padding-bottom: 14px; }
+    .koda-dev-info { padding: 12px 8px 0; }
+    .koda-dev-name { font-size: 15px; }
+    .koda-dev-role { font-size: 11.5px; }
+    .koda-dev-link { font-size: 13px; padding: 10px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .koda-dev-card { animation: none; }
+}

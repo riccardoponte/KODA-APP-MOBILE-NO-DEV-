@@ -4142,7 +4142,197 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
             };
             window.openNotificationsModal = openNotificationsModal;
 
+            // --- RITRATTI ANIMATI DELLA PAGINA SVILUPPATORI (puntini che si muovono) ---
+            let kodaDevsPortraitsStop = null;
+            const startKodaDevsPortraits = () => {
+                const canvases = Array.from(document.querySelectorAll('.koda-dev-canvas'));
+                if (!canvases.length) return;
+                const size = 300;
+                const step = 4;
+                let alive = true, raf = 0, started = false;
+                const models = [];
+                let pending = canvases.length;
+                const startLoop = () => {
+                    if (started || !alive) return;
+                    started = true;
+                    const t0 = performance.now();
+                    const render = (now) => {
+                        const time = (now - t0) / 1000;
+                        const sweep = (time * 0.18) % 1;
+                        const tri = sweep < 0.5 ? sweep * 2 : (1 - sweep) * 2;
+                        for (const m of models) {
+                            const ctx = m.ctx;
+                            const g = ctx.createRadialGradient(size * 0.5, size * 0.42, 8, size * 0.5, size * 0.5, size * 0.78);
+                            g.addColorStop(0, '#0d1e31');
+                            g.addColorStop(1, '#050c16');
+                            ctx.fillStyle = g;
+                            ctx.fillRect(0, 0, size, size);
+                            for (const d of m.dots) {
+                                const x = d.x + Math.sin(time * d.s1 + d.p1) * d.amp;
+                                const y = d.y + Math.cos(time * d.s2 + d.p2) * d.amp;
+                                const diag = (x + y) / (size * 2);
+                                const dist = Math.abs(diag - tri);
+                                const h = dist < 0.07 ? (1 - dist / 0.07) * 0.75 : 0;
+                                const tw = 0.72 + 0.28 * Math.sin(time * d.ts + d.tp);
+                                ctx.globalAlpha = Math.min(1, d.a * tw + h * 0.55);
+                                ctx.fillStyle = d.color;
+                                const r = d.r * (1 + h * 0.8);
+                                ctx.fillRect(x - r / 2, y - r / 2, r, r);
+                            }
+                            ctx.globalAlpha = 1;
+                        }
+                    };
+                    render(t0);
+                    const frame = (now) => {
+                        if (!alive) return;
+                        render(now);
+                        raf = requestAnimationFrame(frame);
+                    };
+                    raf = requestAnimationFrame(frame);
+                };
+                canvases.forEach((canvas) => {
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+                    const img = new Image();
+                    img.onload = () => {
+                        if (!alive) return;
+                        const off = document.createElement('canvas');
+                        off.width = size;
+                        off.height = size;
+                        const octx = off.getContext('2d');
+                        octx.drawImage(img, 0, 0, size, size);
+                        const data = octx.getImageData(0, 0, size, size).data;
+                        const dots = [];
+                        for (let gy = 2; gy < size; gy += step) {
+                            for (let gx = 2; gx < size; gx += step) {
+                                const i = (gy * size + gx) * 4;
+                                const r = data[i], g = data[i + 1], b = data[i + 2];
+                                const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                                if (lum < 38) continue;
+                                if (Math.random() < 0.06) continue;
+                                dots.push({
+                                    x: gx, y: gy,
+                                    color: `rgb(${Math.min(255, r + 18)},${Math.min(255, g + 22)},${Math.min(255, b + 22)})`,
+                                    a: Math.min(1, (lum - 22) / 140 + 0.34),
+                                    r: 1.5 + Math.min(2.2, ((lum - 38) / 165) * 2.0),
+                                    amp: 0.4 + Math.random() * 1.5,
+                                    s1: 0.4 + Math.random() * 0.9,
+                                    s2: 0.4 + Math.random() * 0.9,
+                                    p1: Math.random() * Math.PI * 2,
+                                    p2: Math.random() * Math.PI * 2,
+                                    ts: 0.8 + Math.random() * 1.8,
+                                    tp: Math.random() * Math.PI * 2
+                                });
+                            }
+                        }
+                        models.push({ ctx, dots });
+                        pending--;
+                        if (pending <= 0) startLoop();
+                    };
+                    img.onerror = () => { pending--; if (pending <= 0) startLoop(); };
+                    img.src = canvas.dataset.src || '';
+                });
+                kodaDevsPortraitsStop = () => { alive = false; cancelAnimationFrame(raf); };
+            };
+
+            // --- SFONDO MATRIX DELLA PAGINA SVILUPPATORI (colore principale di Koda) ---
+            let kodaDevsMatrixStop = null;
+            const startKodaDevsMatrix = (canvas) => {
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                let ar = 29, ag = 185, ab = 84;
+                try {
+                    const accentRaw = getComputedStyle(document.body).getPropertyValue('--Koda-accent').trim() || '#1db954';
+                    const probe = document.createElement('span');
+                    probe.style.color = accentRaw;
+                    probe.style.display = 'none';
+                    document.body.appendChild(probe);
+                    const rgb = getComputedStyle(probe).color.match(/\d+(\.\d+)?/g);
+                    probe.remove();
+                    if (rgb && rgb.length >= 3) { ar = +rgb[0]; ag = +rgb[1]; ab = +rgb[2]; }
+                } catch (e) { /* noop */ }
+                const font = 15;
+                const glyphs = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン0123456789ABCDEFGHJKLMNPQRSTUVWXYZ<>[]{}/\\=+-*#$%&';
+                const randChar = () => glyphs[(Math.random() * glyphs.length) | 0];
+                let cols = 0, rows = 0, states = [], raf = 0, last = 0, alive = true;
+                const setup = () => {
+                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    const w = window.innerWidth, h = window.innerHeight;
+                    canvas.width = Math.round(w * dpr);
+                    canvas.height = Math.round(h * dpr);
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    cols = Math.ceil(w / font);
+                    rows = Math.ceil(h / font);
+                    states = Array.from({ length: cols }, () => {
+                        const y = Math.random() * rows;
+                        const len = 6 + Math.floor(Math.random() * 12);
+                        const trail = [];
+                        for (let k = 0; k < len; k++) trail.push({ row: Math.floor(y) - k, ch: randChar() });
+                        return { y, speed: 4 + Math.random() * 9, len, trail };
+                    });
+                };
+                const draw = (dt) => {
+                    const w = window.innerWidth, h = window.innerHeight;
+                    ctx.clearRect(0, 0, w, h);
+                    ctx.font = `600 ${font}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+                    ctx.textBaseline = 'top';
+                    for (let c = 0; c < cols; c++) {
+                        const s = states[c];
+                        if (s.trail.length === 0) s.trail.push({ row: Math.floor(s.y), ch: randChar() });
+                        const targetRow = Math.floor(s.y);
+                        const lastRow = s.trail[0].row;
+                        if (targetRow !== lastRow) {
+                            const steps = Math.min(4, Math.max(1, targetRow - lastRow));
+                            for (let k = 0; k < steps; k++) s.trail.unshift({ row: lastRow + k + 1, ch: randChar() });
+                            s.trail.length = Math.min(s.trail.length, s.len);
+                        } else if (Math.random() < 0.08) {
+                            s.trail[0].ch = randChar();
+                        }
+                        if (s.y > rows + s.len) {
+                            s.y = -Math.random() * rows * 0.5;
+                            s.speed = 4 + Math.random() * 9;
+                            s.len = 6 + Math.floor(Math.random() * 12);
+                            s.trail = [];
+                        }
+                        if (dt) s.y += s.speed * dt;
+                        const x = c * font + 1;
+                        for (let i = s.trail.length - 1; i >= 0; i--) {
+                            const cell = s.trail[i];
+                            if (cell.row < 0 || cell.row > rows) continue;
+                            const a = i === 0 ? 0.95 : Math.max(0.05, 0.6 * (1 - i / s.len));
+                            if (i === 0) {
+                                ctx.fillStyle = `rgba(${Math.min(255, ar + 120)}, ${Math.min(255, ag + 110)}, ${Math.min(255, ab + 120)}, ${a})`;
+                            } else {
+                                ctx.fillStyle = `rgba(${ar}, ${ag}, ${ab}, ${a})`;
+                            }
+                            ctx.fillText(cell.ch, x, cell.row * font);
+                        }
+                    }
+                };
+                setup();
+                draw(0);
+                const onResize = () => { setup(); draw(0); };
+                window.addEventListener('resize', onResize);
+                const loop = (now) => {
+                    if (!alive) return;
+                    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+                    last = now;
+                    draw(dt);
+                    raf = requestAnimationFrame(loop);
+                };
+                raf = requestAnimationFrame(loop);
+                kodaDevsMatrixStop = () => {
+                    alive = false;
+                    cancelAnimationFrame(raf);
+                    window.removeEventListener('resize', onResize);
+                };
+            };
+
             const renderView = () => {
+                if (kodaDevsMatrixStop) { kodaDevsMatrixStop(); kodaDevsMatrixStop = null; }
+                if (kodaDevsPortraitsStop) { kodaDevsPortraitsStop(); kodaDevsPortraitsStop = null; }
+                document.body.classList.remove('koda-devs-active');
                 const initialLoader = document.getElementById('initial-loader');
                 if (initialLoader) {
                     initialLoader.remove();
@@ -4156,6 +4346,23 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
                 } else {
                     el.bottomNav.style.display = 'flex';
                     el.mainContent.style.paddingBottom = `var(--bottom-nav-height)`;
+                }
+
+                // FAB Sviluppatori: visibile solo nella Home, con la nuvoletta di invito
+                const devFab = document.getElementById('dev-fab');
+                if (devFab) {
+                    devFab.style.display = currentView === 'home' ? 'flex' : 'none';
+                    devFab.title = currentLanguage === 'it' ? 'Sviluppatori' : 'Developers';
+                    devFab.setAttribute('aria-label', devFab.title);
+                }
+                const devFabHint = document.getElementById('dev-fab-hint');
+                if (devFabHint) {
+                    const hintLabel = (translations[currentLanguage] || {}).devFabHint || '';
+                    devFabHint.style.display = currentView === 'home' ? 'inline-flex' : 'none';
+                    const devFabHintText = devFabHint.querySelector('.dev-fab-hint-text');
+                    if (devFabHintText) devFabHintText.textContent = hintLabel;
+                    devFabHint.setAttribute('aria-label', hintLabel);
+                    devFabHint.title = hintLabel;
                 }
 
                 // La home lascia scorrere solo il pannello messaggi, mantenendo fermo lo sfondo.
@@ -4172,7 +4379,7 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
                 const isGuest = !currentUser.uid;
                 // Check privileged status loaded from Firestore
                 const isPrivileged = currentUser.uid && currentUser.isPrivileged;
-                const pageTitles = { home: t.pageTitleHome, 'top-ai': t.pageTitleTopAI, explore: t.pageTitleSearch, favorites: t.pageTitleLibrary, cinema: t.pageTitleCinema, news: t.pageTitleNews, apps: t.pageTitleApps };
+                const pageTitles = { home: t.pageTitleHome, 'top-ai': t.pageTitleTopAI, explore: t.pageTitleSearch, favorites: t.pageTitleLibrary, cinema: t.pageTitleCinema, news: t.pageTitleNews, apps: t.pageTitleApps, developers: t.pageTitleDevelopers };
 
                 // Top bar is only rendered for non-home views
                 if (currentView !== 'home') {
@@ -4219,6 +4426,19 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
                         <div id="global-controls">
                             ${globalControls.otherControls.replace(/<button id="video-catalog-btn"[^>]*>[\s\S]*?<\/button>/g, '')}
                         </div>
+                    </div>`;
+                        el.mainContent.insertAdjacentHTML('beforeend', topBarHTML);
+                    } else if (currentView === 'developers') {
+                        // Top bar della pagina Sviluppatori con pulsante indietro verso la Home
+                        const topBarHTML = `<div class="user-chat-header">
+                        <button class="chat-header-btn" data-action="close-developers" title="${t.back || 'Indietro'}" aria-label="${t.back || 'Indietro'}">
+                            <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" fill="currentColor">
+                                <path d="M0 0h24v24H0z" fill="none"/>
+                                <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+                            </svg>
+                        </button>
+                        <div class="user-chat-info" style="flex-grow: 1; margin-left: 8px;"><span style="font-weight: 600; font-size: 18px;">${escapeHTML(pageTitle || 'Sviluppatori')}</span></div>
+                        <div id="global-controls">${globalControls.otherControls}</div>
                     </div>`;
                         el.mainContent.insertAdjacentHTML('beforeend', topBarHTML);
                     } else {
@@ -4417,6 +4637,38 @@ ${filtersHTML}
                     renderVideoDetailPage(contentArea, t);
                     el.mainContent.appendChild(contentArea);
 
+                } else if (currentView === 'developers') {
+                    // Pagina Sviluppatori: due schede affiancate con ritratto grande e pulsante LinkedIn
+                    const developers = [
+                        { name: 'Riccardo Ponte', role: t.devRoleRiccardo, img: 'images/developers/riccardo.png?v=3', linkedin: 'https://www.linkedin.com/in/riccardo-ponte/' },
+                        { name: 'Davide Narracci', role: t.devRoleDavide, img: 'images/developers/davide.png?v=2', linkedin: 'https://www.linkedin.com/in/davide-fabio-narracci-13b550221/' }
+                    ];
+                    const linkedinIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>';
+                    contentArea.innerHTML = `
+                        <section class="koda-devs" aria-label="${escapeHTML(t.devPageLabel)}">
+                            <span class="koda-devs-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>${escapeHTML(t.devBadge)}</span>
+                            <h1 class="koda-devs-title">${escapeHTML(t.devTitle)}</h1>
+                            <p class="koda-devs-sub">${escapeHTML(t.devSubtitle)}</p>
+                            <div class="koda-devs-grid">
+                                ${developers.map(dev => `
+                                <article class="koda-dev-card">
+                                    <div class="koda-dev-media"><canvas class="koda-dev-canvas" data-src="${dev.img}" role="img" aria-label="${escapeHTML(dev.name)}" width="300" height="300"></canvas></div>
+                                    <div class="koda-dev-info">
+                                        <h2 class="koda-dev-name">${escapeHTML(dev.name)}</h2>
+                                        <p class="koda-dev-role">${escapeHTML(dev.role)}</p>
+                                        <a class="koda-dev-link" href="${dev.linkedin}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn ${escapeHTML(dev.name)}">${linkedinIcon}LinkedIn</a>
+                                    </div>
+                                </article>`).join('')}
+                            </div>
+                        </section>`;
+                    const matrixCanvas = document.createElement('canvas');
+                    matrixCanvas.className = 'koda-devs-matrix';
+                    matrixCanvas.setAttribute('aria-hidden', 'true');
+                    contentArea.prepend(matrixCanvas);
+                    el.mainContent.appendChild(contentArea);
+                    document.body.classList.add('koda-devs-active');
+                    startKodaDevsMatrix(matrixCanvas);
+                    startKodaDevsPortraits();
                 } else if (currentView === 'explore') {
                     // Load AI filter state
                     const aiSelectedCategories = readStoredJSON('ai-selected-categories', []);
@@ -7766,6 +8018,19 @@ ${filtersHTML}
                     const action = actionTarget.dataset.action;
 
                     switch (action) {
+                        // Pagina Sviluppatori: apertura dal FAB della Home e ritorno alla Home
+                        case 'open-developers':
+                            currentView = 'developers';
+                            history.pushState({ page: 'developers' }, '', '#developers');
+                            renderView();
+                            el.mainContent.scrollTop = 0;
+                            break;
+                        case 'close-developers':
+                            currentView = 'home';
+                            history.pushState({ page: 'home' }, '', '#home');
+                            renderView();
+                            el.mainContent.scrollTop = 0;
+                            break;
                         // AZIONI CATALOGO VIDEO (UTENTE) - Ora naviga alla pagina cinema
                         case 'open-video-catalog':
                             // Azzera il badge quando si apre il Cinema
