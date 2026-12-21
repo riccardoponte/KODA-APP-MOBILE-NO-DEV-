@@ -433,7 +433,9 @@ body.koda-devs-active #main-content > .user-chat-header { position: relative; z-
     align-items: stretch;
     text-align: left;
     gap: 0;
-    max-width: 840px;
+    justify-content: center;
+    min-height: calc(100dvh - 190px);
+    max-width: 960px;
     margin: 0 auto;
     padding: clamp(18px, 4vw, 40px) 0 28px;
     box-sizing: border-box;
@@ -463,6 +465,8 @@ body.koda-devs-active #main-content > .user-chat-header { position: relative; z-
     line-height: 1.15;
     color: var(--Koda-text);
     text-shadow: none;
+    border-left: 4px solid var(--Koda-accent);
+    padding-left: 12px;
 }
 .koda-devs-sub {
     margin: 0 0 24px;
@@ -480,6 +484,7 @@ body.koda-devs-active #main-content > .user-chat-header { position: relative; z-
     width: 100%;
 }
 .koda-dev-card {
+    --dev-color: #35c9e8;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -491,15 +496,19 @@ body.koda-devs-active #main-content > .user-chat-header { position: relative; z-
     border: 1px solid color-mix(in srgb, var(--Koda-text) 14%, transparent);
     box-shadow: none;
     animation: koda-home-bar-in .5s cubic-bezier(.2, .8, .2, 1) both;
+    container-type: inline-size;
 }
-.koda-dev-card:nth-child(2) { animation-delay: .08s; }
+.koda-dev-card:nth-child(2) {
+    --dev-color: #a78bfa;
+    animation-delay: .08s;
+}
 .koda-dev-media {
     position: relative;
     width: 100%;
     aspect-ratio: 1 / 1;
     overflow: hidden;
-    background: radial-gradient(ellipse at 50% 40%, #182631 0%, #080e15 75%);
-    border-bottom: 1px solid color-mix(in srgb, var(--Koda-text) 12%, transparent);
+    background: radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--dev-color) 45%, #101823) 0%, #080e15 78%);
+    border-bottom: 2px solid color-mix(in srgb, var(--dev-color) 70%, transparent);
 }
 .koda-dev-media img {
     position: absolute;
@@ -508,6 +517,7 @@ body.koda-devs-active #main-content > .user-chat-header { position: relative; z-
     height: 64%;
     object-fit: contain;
     display: block;
+    filter: drop-shadow(0 0 12px color-mix(in srgb, var(--dev-color) 35%, transparent));
 }
 .koda-dev-info {
     display: flex;
@@ -520,7 +530,8 @@ body.koda-devs-active #main-content > .user-chat-header { position: relative; z-
 }
 .koda-dev-name {
     margin: 0;
-    font-size: clamp(16px, 3vw, 23px);
+    font-size: clamp(12px, 8.5cqw, 23px);
+    white-space: nowrap;
     font-weight: 700;
     letter-spacing: -.4px;
     line-height: 1.25;
@@ -530,7 +541,7 @@ body.koda-devs-active #main-content > .user-chat-header { position: relative; z-
     margin: 0;
     font-size: 14px;
     font-weight: 400;
-    color: var(--Koda-text-secondary);
+    color: color-mix(in srgb, var(--dev-color) 60%, var(--Koda-text));
 }
 .koda-dev-link {
     display: inline-flex;
@@ -557,7 +568,6 @@ body.koda-devs-active #main-content > .user-chat-header { position: relative; z-
     .koda-devs-grid { gap: 10px; }
     .koda-dev-card { border-radius: 12px; }
     .koda-dev-info { padding: 10px 8px; }
-    .koda-dev-name { font-size: 15px; }
     .koda-dev-role { font-size: 11.5px; }
     .koda-dev-link { font-size: 13px; }
 }
@@ -566,8 +576,12 @@ body.koda-devs-active #main-content > .user-chat-header { position: relative; z-
     .koda-devs-title { font-size: clamp(22px, 6vw, 28px); margin: 6px 0 2px; }
     .koda-devs-sub { margin-bottom: 14px; font-size: 14px; }
     .koda-dev-info { padding: 10px 12px; gap: 4px; }
-    .koda-dev-name { font-size: 15px; }
     .koda-dev-link { padding: 4px 0; font-size: 13px; margin-top: 4px; }
+}
+@media (min-width: 900px) {
+    .koda-devs { min-height: calc(100dvh - 110px); }
+    .koda-dev-media { aspect-ratio: 1.25 / 1; }
+    .koda-dev-media img { inset: 18% 24%; width: 52%; height: 64%; }
 }
 @media (prefers-reduced-motion: reduce) {
     .koda-dev-card { animation: none; }
