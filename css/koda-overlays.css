@@ -76,10 +76,24 @@
 body.light-mode .koda-home-logo { color: var(--Koda-text); text-shadow: 0 2px 16px rgba(255, 255, 255, .6); }
 
 .koda-home::before {
-    content: ''; position: absolute; inset: -5%; z-index: -1;
+    content: ''; position: absolute; inset: -8%; z-index: -2; pointer-events: none;
     background-image: linear-gradient(rgba(18, 18, 18, .45), rgba(18, 18, 18, .65)), url('../images/sfondo-koda.webp');
     background-size: cover; background-position: center;
-    animation: kenburnsZoom 30s ease-in-out infinite;
+    animation: koda-home-background 18s ease-in-out infinite;
+}
+.koda-home::after {
+    content: ''; position: absolute; inset: -8%; z-index: -1; pointer-events: none;
+    background: radial-gradient(ellipse at 30% 35%, color-mix(in srgb, var(--Koda-accent) 15%, transparent), transparent 55%);
+    opacity: .7;
+    animation: koda-home-light 12s ease-in-out infinite alternate;
+}
+@keyframes koda-home-background {
+    0%, 100% { transform: scale(1.02) translate(0, 0); }
+    50% { transform: scale(1.12) translate(-2%, 1.5%); }
+}
+@keyframes koda-home-light {
+    from { transform: translate(-8%, -4%); opacity: .35; }
+    to { transform: translate(12%, 8%); opacity: .8; }
 }
 body.light-mode .koda-home::before { background-image: linear-gradient(rgba(255, 255, 255, .25), rgba(255, 255, 255, .45)), url('../images/sfondo-koda.webp'); }
 .koda-home-bar {
@@ -103,7 +117,7 @@ body.light-mode .koda-home::before { background-image: linear-gradient(rgba(255,
     0%, 100% { box-shadow: 0 14px 40px rgba(0, 0, 0, .35), 0 0 0 0 color-mix(in srgb, var(--Koda-accent) 0%, transparent); }
     50% { box-shadow: 0 14px 40px rgba(0, 0, 0, .35), 0 0 0 6px color-mix(in srgb, var(--Koda-accent) 22%, transparent); }
 }
-@media (prefers-reduced-motion: reduce) { .koda-home::before, .koda-home-bar, .koda-home-logo { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .koda-home::before, .koda-home::after, .koda-home-bar, .koda-home-logo { animation: none; } }
 
 /* ===== Koda Apps & Mini-App Window ===== */
 /* Sezione Apps: schermata iniziale di un telefono dentro Koda */
