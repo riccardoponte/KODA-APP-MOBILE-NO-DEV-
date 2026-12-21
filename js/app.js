@@ -4142,6 +4142,96 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
             };
             window.openNotificationsModal = openNotificationsModal;
 
+            // --- RITRATTI ANIMATI DELLA PAGINA SVILUPPATORI (puntini che si muovono) ---
+            let kodaDevsPortraitsStop = null;
+            const startKodaDevsPortraits = () => {
+                const canvases = Array.from(document.querySelectorAll('.koda-dev-canvas'));
+                if (!canvases.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                const size = 300;
+                const step = 4;
+                let alive = true, raf = 0, started = false;
+                const models = [];
+                let pending = canvases.length;
+                const startLoop = () => {
+                    if (started || !alive) return;
+                    started = true;
+                    const t0 = performance.now();
+                    const render = (now) => {
+                        const time = (now - t0) / 1000;
+                        for (const m of models) {
+                            const ctx = m.ctx;
+                            const g = ctx.createRadialGradient(size * 0.5, size * 0.42, 8, size * 0.5, size * 0.5, size * 0.78);
+                            g.addColorStop(0, '#0d1e31');
+                            g.addColorStop(1, '#050c16');
+                            ctx.fillStyle = g;
+                            ctx.fillRect(0, 0, size, size);
+                            for (const d of m.dots) {
+                                const x = d.x + Math.sin(time * d.s1 + d.p1) * d.amp;
+                                const y = d.y + Math.cos(time * d.s2 + d.p2) * d.amp;
+                                const tw = 0.72 + 0.28 * Math.sin(time * d.ts + d.tp);
+                                ctx.globalAlpha = Math.min(1, d.a * tw);
+                                ctx.fillStyle = d.color;
+                                const r = d.r;
+                                ctx.fillRect(x - r / 2, y - r / 2, r, r);
+                            }
+                            ctx.globalAlpha = 1;
+                        }
+                    };
+                    render(t0);
+                    const frame = (now) => {
+                        if (!alive) return;
+                        render(now);
+                        raf = requestAnimationFrame(frame);
+                    };
+                    raf = requestAnimationFrame(frame);
+                };
+                canvases.forEach((canvas) => {
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+                    const img = new Image();
+                    img.onload = () => {
+                        if (!alive) return;
+                        const off = document.createElement('canvas');
+                        off.width = size;
+                        off.height = size;
+                        const octx = off.getContext('2d');
+                        octx.drawImage(img, 0, 0, size, size);
+                        const data = octx.getImageData(0, 0, size, size).data;
+                        const dots = [];
+                        for (let gy = 2; gy < size; gy += step) {
+                            for (let gx = 2; gx < size; gx += step) {
+                                const i = (gy * size + gx) * 4;
+                                const r = data[i], g = data[i + 1], b = data[i + 2];
+                                const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                                if (lum < 38) continue;
+                                if (Math.random() < 0.06) continue;
+                                dots.push({
+                                    x: gx, y: gy,
+                                    color: `rgb(${Math.min(255, r + 18)},${Math.min(255, g + 22)},${Math.min(255, b + 22)})`,
+                                    a: Math.min(1, (lum - 22) / 140 + 0.34),
+                                    r: 1.5 + Math.min(2.2, ((lum - 38) / 165) * 2.0),
+                                    amp: 0.4 + Math.random() * 1.5,
+                                    s1: 0.4 + Math.random() * 0.9,
+                                    s2: 0.4 + Math.random() * 0.9,
+                                    p1: Math.random() * Math.PI * 2,
+                                    p2: Math.random() * Math.PI * 2,
+                                    ts: 0.8 + Math.random() * 1.8,
+                                    tp: Math.random() * Math.PI * 2
+                                });
+                            }
+                        }
+                        models.push({ ctx, dots });
+                        canvas.classList.add('is-ready');
+                        pending--;
+                        if (pending <= 0) startLoop();
+                    };
+                    img.onerror = () => { pending--; if (pending <= 0) startLoop(); };
+                    img.src = canvas.dataset.src || '';
+                });
+                kodaDevsPortraitsStop = () => { alive = false; cancelAnimationFrame(raf); };
+            };
+
             // --- SFONDO MATRIX DELLA PAGINA SVILUPPATORI (colore principale di Koda) ---
             let kodaDevsMatrixStop = null;
             const startKodaDevsMatrix = (canvas) => {
@@ -4236,6 +4326,7 @@ const kodaAdminModule = import('./admin.js').catch(error => { console.warn('Admi
             };
 
             const renderView = () => {
+                if (kodaDevsPortraitsStop) { kodaDevsPortraitsStop(); kodaDevsPortraitsStop = null; }
                 if (kodaDevsMatrixStop) { kodaDevsMatrixStop(); kodaDevsMatrixStop = null; }
                 document.body.classList.remove('koda-devs-active');
                 const initialLoader = document.getElementById('initial-loader');
@@ -4557,7 +4648,7 @@ ${filtersHTML}
                             <div class="koda-devs-grid">
                                 ${developers.map(dev => `
                                 <article class="koda-dev-card">
-                                    <div class="koda-dev-media"><img src="${dev.img}" alt="${escapeHTML(dev.name)}" width="512" height="512" loading="lazy"></div>
+                                    <div class="koda-dev-media"><img src="${dev.img}" alt="${escapeHTML(dev.name)}" width="512" height="512"><canvas class="koda-dev-canvas" data-src="${dev.img}" aria-hidden="true" width="300" height="300"></canvas></div>
                                     <div class="koda-dev-info">
                                         <h2 class="koda-dev-name">${escapeHTML(dev.name)}</h2>
                                         <p class="koda-dev-role">${escapeHTML(dev.role)}</p>
@@ -4573,6 +4664,7 @@ ${filtersHTML}
                     el.mainContent.appendChild(contentArea);
                     document.body.classList.add('koda-devs-active');
                     startKodaDevsMatrix(matrixCanvas);
+                    startKodaDevsPortraits();
                 } else if (currentView === 'explore') {
                     // Load AI filter state
                     const aiSelectedCategories = readStoredJSON('ai-selected-categories', []);

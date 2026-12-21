@@ -317,8 +317,8 @@ body.light-mode .koda-launcher-label { text-shadow: none; }
     position: fixed;
     right: 18px;
     bottom: calc(var(--bottom-nav-height, 64px) + var(--safe-bottom, 0px) + 18px);
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
     margin: 0;
     padding: 0;
     display: none;
@@ -344,8 +344,8 @@ body.light-mode .koda-launcher-label { text-shadow: none; }
 #dev-fab:active { transform: scale(.95); }
 .dev-fab-hint {
     position: fixed;
-    right: 74px;
-    bottom: calc(var(--bottom-nav-height, 64px) + var(--safe-bottom, 0px) + 18px + 22px);
+    right: 66px;
+    bottom: calc(var(--bottom-nav-height, 64px) + var(--safe-bottom, 0px) + 18px + 18px);
     transform: translateY(50%);
     z-index: 1002;
     display: none;
@@ -386,12 +386,12 @@ body.light-mode .koda-launcher-label { text-shadow: none; }
     #dev-fab {
         right: 32px;
         bottom: 28px;
-        width: 46px;
-        height: 46px;
+        width: 38px;
+        height: 38px;
     }
     .dev-fab-hint {
-        right: 92px;
-        bottom: calc(28px + 23px);
+        right: 82px;
+        bottom: calc(28px + 19px);
     }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -483,6 +483,7 @@ body.koda-devs-active #main-content > .user-chat-header { position: relative; z-
 }
 .koda-dev-card:nth-child(2) { animation-delay: .08s; }
 .koda-dev-media {
+    position: relative;
     width: 100%;
     aspect-ratio: 1 / 1;
     overflow: hidden;
@@ -494,6 +495,17 @@ body.koda-devs-active #main-content > .user-chat-header { position: relative; z-
     height: 100%;
     object-fit: cover;
     display: block;
+}
+.koda-dev-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+}
+.koda-dev-canvas.is-ready { display: block; }
+@media (prefers-reduced-motion: reduce) {
+    .koda-dev-canvas.is-ready { display: none; }
 }
 .koda-dev-info {
     display: flex;
