@@ -849,9 +849,47 @@ function applyExerciseReplacement(ex, data, root) {
   if (data.instructions) ex.instructions = data.instructions;
   if (data.bodyPart) ex.bodyPart = data.bodyPart;
   if (data.equipment) ex.equipment = data.equipment;
+  if (Array.isArray(data.targetReps) && data.targetReps.length) {
+    applyReplacementTargets(ex, data);
+  }
   save();
   toast('Sostituito', 'success');
   render(root);
+}
+
+// Copia serie, ripetizioni e carichi target dall'esercizio di un workout precedente.
+// Le serie gia compilate o completate nel workout in corso non vengono toccate.
+function applyReplacementTargets(ex, data) {
+  const prevCount = data.targetReps.length;
+  const hasProgress = ex.sets.some(s =>
+    s.done || s.weight || s.reps || s.rpe || s.note ||
+    (Array.isArray(s.subs) && s.subs.some(x => x.done || x.reps || x.weight))
+  );
+  if (!hasProgress && !ex.superset && prevCount !== ex.sets.length) {
+    const pat = Array.isArray(data.pattern) ? data.pattern : null;
+    ex.sets = Array.from({ length: prevCount }, (_, i) => makeSetState(null, pat?.[i] || null));
+  }
+  const n = ex.sets.length;
+  const pick = (arr, i) => {
+    if (!Array.isArray(arr) || !arr.length) return '';
+    const v = arr[i] ?? arr[arr.length - 1];
+    return v == null ? '' : String(v).trim();
+  };
+  const repsArr = Array.from({ length: n }, (_, i) => pick(data.targetReps, i));
+  const weightsArr = Array.from({ length: n }, (_, i) => pick(data.targetWeights, i));
+  ex.setReps = repsArr.some(r => r !== '') ? repsArr : null;
+  ex.setWeights = weightsArr.some(w => w !== '') ? weightsArr : null;
+  if (Array.isArray(data.pattern) && data.pattern.length) {
+    ex.pattern = Array.from({ length: n }, (_, i) => data.pattern[i] ?? 'W');
+  } else {
+    ex.pattern = null;
+  }
+  if (data.reps) {
+    ex.reps = data.reps;
+  } else if (ex.setReps) {
+    const uniq = [...new Set(ex.setReps.filter(Boolean))];
+    if (uniq.length) ex.reps = uniq.join('-');
+  }
 }
 
 // Esercizi gia svolti in workout salvati (esclusi quelli mai completati o saltati)
@@ -867,6 +905,23 @@ function previousWorkoutExercises() {
       if (!doneSets.length) return;
       const key = wex.name.trim().toLowerCase();
       if (seen.has(key)) return;
+      const targetReps = doneSets.map((s, i) => {
+        const r = String(s.reps ?? '').trim();
+        if (r) return r;
+        const sr = Array.isArray(wex.setReps) ? String(wex.setReps[i] ?? '').trim() : '';
+        return sr || String(wex.reps ?? '').trim();
+      });
+      const targetWeights = doneSets.map((s, i) => {
+        const w = String(s.weight ?? '').trim();
+        if (w) return w;
+        return Array.isArray(wex.setWeights) ? String(wex.setWeights[i] ?? '').trim() : '';
+      });
+      const repUniq = [...new Set(targetReps.filter(Boolean))];
+      const repsSummary = String(wex.reps ?? '').trim() ||
+        (repUniq.length === 1 ? repUniq[0] : repUniq.join('-'));
+      const pattern = Array.isArray(wex.pattern) && wex.pattern.length
+        ? doneSets.map((_, i) => wex.pattern[i] ?? 'W')
+        : null;
       seen.set(key, {
         name: wex.name,
         ref: wex.ref || wex.name,
@@ -877,6 +932,10 @@ function previousWorkoutExercises() {
         instructions: wex.instructions || '',
         bodyPart: wex.bodyPart || '',
         equipment: wex.equipment || '',
+        reps: repsSummary,
+        targetReps,
+        targetWeights,
+        pattern,
         lastDate: w.endedAt || w.startedAt
       });
     });
