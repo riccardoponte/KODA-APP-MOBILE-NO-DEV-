@@ -838,7 +838,116 @@ function openAddExercise(root) {
   });
 }
 
+function applyExerciseReplacement(ex, data, root) {
+  ex.name = data.name;
+  ex.ref = data.ref || data.name;
+  ex.notes = data.notes || '';
+  if (data.color) ex.color = data.color;
+  if (data.timed) ex.timed = data.timed;
+  else ex.timed = 0;
+  if (data.rest != null) ex.rest = data.rest;
+  if (data.instructions) ex.instructions = data.instructions;
+  if (data.bodyPart) ex.bodyPart = data.bodyPart;
+  if (data.equipment) ex.equipment = data.equipment;
+  save();
+  toast('Sostituito', 'success');
+  render(root);
+}
+
+// Esercizi gia svolti in workout salvati (esclusi quelli mai completati o saltati)
+function previousWorkoutExercises() {
+  const seen = new Map();
+  const list = workouts.all()
+    .slice()
+    .sort((a, b) => ((b.endedAt || b.startedAt) || 0) - ((a.endedAt || a.startedAt) || 0));
+  list.forEach(w => {
+    (w.exercises || []).forEach(wex => {
+      if (!wex || !wex.name || wex.skipped) return;
+      const doneSets = (wex.sets || []).filter(s => s.done);
+      if (!doneSets.length) return;
+      const key = wex.name.trim().toLowerCase();
+      if (seen.has(key)) return;
+      seen.set(key, {
+        name: wex.name,
+        ref: wex.ref || wex.name,
+        notes: wex.notes || '',
+        color: wex.color || null,
+        timed: wex.timed || 0,
+        rest: wex.rest,
+        instructions: wex.instructions || '',
+        bodyPart: wex.bodyPart || '',
+        equipment: wex.equipment || '',
+        lastDate: w.endedAt || w.startedAt
+      });
+    });
+  });
+  return Array.from(seen.values());
+}
+
 function openReplaceExercise(ex, root) {
+  const prevList = previousWorkoutExercises();
+  const body = el('div', { class: 'ed' });
+  const listWrap = el('div', { class: 'mwp-ex-list' });
+  let m = null;
+
+  const drawList = (query = '') => {
+    listWrap.innerHTML = '';
+    if (!prevList.length) {
+      listWrap.appendChild(el('div', { class: 'small muted' }, 'Nessun esercizio da workout precedenti.'));
+      return;
+    }
+    const q = query.trim().toLowerCase();
+    const items = prevList.filter(item => !q || item.name.toLowerCase().includes(q));
+    if (!items.length) {
+      listWrap.appendChild(el('div', { class: 'small muted' }, 'Nessun risultato.'));
+      return;
+    }
+    items.forEach(item => {
+      const row = el('div', {
+        class: 'wp-idx-row',
+        onclick: () => {
+          applyExerciseReplacement(ex, item, root);
+          m.close();
+        }
+      },
+        el('div', { class: 'lead' },
+          el('div', { class: 'title' }, item.name),
+          el('div', { class: 'sub' }, `📅 ${fmtDate(item.lastDate)}`)
+        )
+      );
+      if (item.color) row.style.setProperty('--ec', item.color);
+      listWrap.appendChild(row);
+    });
+  };
+
+  if (prevList.length) {
+    body.appendChild(el('div', { class: 'ed-label' }, 'Workout precedenti'));
+    const search = el('input', { class: 'input', placeholder: 'Cerca esercizio...', autocomplete: 'off' });
+    search.oninput = () => drawList(search.value);
+    body.appendChild(search);
+  }
+  drawList();
+  body.appendChild(listWrap);
+
+  let openCustom = false;
+  m = modal({
+    title: 'Sostituisci esercizio',
+    body,
+    className: 'editor-full',
+    onAfterClose: () => {
+      if (openCustom) { openCustom = false; openReplacementEditor(ex, root); }
+    },
+    actions: [
+      { label: 'Chiudi', class: 'ghost' },
+      {
+        label: 'Crea esercizio personalizzato', class: 'primary',
+        onClick: () => { openCustom = true; }
+      }
+    ]
+  });
+}
+
+function openReplacementEditor(ex, root) {
   openExerciseEditor({
     exercise: {
       name: '',
@@ -850,16 +959,7 @@ function openReplaceExercise(ex, root) {
     },
     isNew: true,
     onSave: exData => {
-      ex.name = exData.name;
-      ex.ref = exData.name;
-      ex.notes = exData.notes || '';
-      if (exData.color) ex.color = exData.color;
-      if (exData.timed) ex.timed = exData.timed;
-      else ex.timed = 0;
-      if (exData.rest != null) ex.rest = exData.rest;
-      save();
-      toast('Sostituito', 'success');
-      render(root);
+      applyExerciseReplacement(ex, { ...exData, ref: exData.name }, root);
     }
   });
 }
@@ -918,13 +1018,23 @@ function openQuickEditExercise(ex, idx, root) {
 // ===== Menu esercizio (testi essenziali) =====
 function openExerciseMenu(ex, idx, root) {
   const body = el('div', { class: 'stack' });
+  let afterClose = null;
   const next = state.exercises[idx + 1];
   const canLinkGroup = !ex.superset && next && !next.superset && !(ex.supersetGroup && ex.supersetGroup === next.supersetGroup);
   const opts = [
     { label: ex.skipped ? 'Reinserisci' : 'Salta', class: 'ghost', onClick: () => { ex.skipped = !ex.skipped; save(); render(root); } },
     { label: 'Sostituisci', class: 'ghost', onClick: () => { openReplaceExercise(ex, root); return true; } },
     { label: 'Rinomina', class: 'ghost', onClick: () => { renameExercise(ex, root); return false; } },
-    { label: 'Timer', class: 'ghost', onClick: () => { startWorkTimer(ex.timed || 30, ex.name); return true; } }
+    {
+      label: 'Timer', class: 'ghost',
+      onClick: () => {
+        // Avvia il timer solo dopo la chiusura del menu: il back della cronologia
+        // del modale chiuderebbe subito l'overlay del timer.
+        afterClose = () => startWorkTimer(ex.timed || 30, ex.name);
+        m.close();
+        return false;
+      }
+    }
   ];
   if (canLinkGroup) opts.push({
     label: 'Superset', class: 'ghost',
@@ -979,7 +1089,16 @@ function openExerciseMenu(ex, idx, root) {
     class: 'btn ' + o.class + ' full',
     onclick: () => { const r = o.onClick(); if (r !== false) m.close(); }
   }, o.label)));
-  const m = modal({ title: ex.name, body });
+  const m = modal({
+    title: ex.name,
+    body,
+    onAfterClose: () => {
+      if (!afterClose) return;
+      const fn = afterClose;
+      afterClose = null;
+      fn();
+    }
+  });
 }
 
 function unmakeSuperset(idx, root) {
